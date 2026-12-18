@@ -1,0 +1,64 @@
+{
+  "items": [
+    {
+      "id": "2026-12-v34-update-4in1",
+      "target": "all",
+      "title": "✨ Cập nhật v3.4.1: Gộp 4 Skin trong 1, Chuyển Sinh, Nén Phiên & Chống Lag mới",
+      "body": "Chào mọi người! Bản All-in-One v3.4.1 gộp trọn 3 bản cũ (Grimoire v2.3.13 · Cat Studio v1.3 · Y2K v3.6.3) thành 1 script duy nhất và nâng cấp toàn diện:\n• 4 Skin đổi 1 chạm (Tab 1 · Theme): Grimoire (đọc liền mạch, 17 bảng màu) · Cat Studio (9 theme Y2K/Pico/Lolita/Dreamy/Ocean/Vampire/Cổ trang...) · Y2K Old Tech (12 theme & 6 khung OS/Winamp/Flip Phone/PicoChat) · Dreamcore (3 nhánh Tận Thế · Thí Nghiệm · Thiên Thần).\n• Chuyển sinh & Nén phiên tại chỗ: Tự tạo Bản Lưu ký ức giữ 100% giọng văn để sang chat mới hoặc nén gọn lượt cũ ngay trong phiên.\n• Siêu mượt cho chat dài: Bộ điều phối GrimSched tự giãn nhịp khi cuộn/gõ/AI đang viết, Đóng băng System Prompt, Gọn luồng tự động & tương thích Prompt Studio.\n• An toàn dữ liệu & Auto-Update GitHub: Tự cập nhật từ GitHub; Sao lưu tách 3 gói (Gói Theme · Đầy đủ · Custom CSS) có bảng lọc thay đổi + tự tạo Rollback; Bảng chẩn đoán 6 khối & tự cứu Bản nháp.",
+      "date": "2026-12-18",
+      "until": "2027-12-31",
+      "url": "https://github.com/harukiciel-hub/Grimorie",
+      "linkLabel": "Xem kho GitHub ↗"
+    },
+    {
+      "id": "2026-12-reborn-guide",
+      "target": "all",
+      "title": "🌱 Hướng dẫn Chuyển Sinh sang phiên mới (Giữ 100% ký ức & giọng văn)",
+      "body": "Dùng khi chat quá dài (trăm nghìn token), AI bắt đầu quên chi tiết hoặc phản hồi chậm:\n\n1. Mở bảng Chuyển sinh:\n• Chạm nút nổi → chọn ô [Chuyển sinh] (nếu ẩn, bấm [Rút gọn] ở mục Ghim nhanh để bật ra, hoặc vào Cài đặt → Tab 6 · Tiện ích).\n\n2. Xuất Bản Lưu ở tab [🌱 Chuyển sinh]:\n• Chọn mẫu lệnh phù hợp: Chung (mọi bot), Thế giới mở (v9.3.2), Bot 1 nhân vật (v9.3.2), gửi /save, hoặc tự nhập mẫu riêng.\n• Bấm [✨ Tự động xuất Bản Lưu]: hệ thống tự gửi lệnh, tự ghép nhiều phần nếu dài và tự dọn lệnh tạm cuối phiên cũ (hoặc bấm [📝 Chèn lệnh] gửi tay rồi bấm [📥 Lấy tin cuối]).\n\n3. Kiểm tra & chọn gói mang theo:\n• Xem dòng trạng thái báo \"✅ Đủ cấu trúc\" và chỉnh sửa nhanh nếu muốn.\n• Tùy chọn kèm thêm +2 hoặc +4 tin cuối phiên cũ để nối mượt nhịp truyện.\n• Tick [Mang System Prompt] và [Mang Tên & Avatar]; chọn Chế độ A (AI xác nhận đồng bộ trước) hoặc Chế độ B (viết tiếp ngay).\n\n4. Sang phiên mới 1 chạm:\n• Bấm [🚀 Mở chat mới & Tự dán]. Khi tab chat mới mở ra, bấm [✨ Dán ngay] trên thanh nổi phía trên: Grimoire sẽ tự điền System Prompt, Tên/Avatar và Bản Lưu vào ô chat — bạn chỉ cần kiểm lại rồi bấm Gửi!",
+      "date": "2026-12-18",
+      "until": "2027-12-31",
+      "url": "https://github.com/harukiciel-hub/Grimorie",
+      "linkLabel": "Xem kho GitHub ↗"
+    },
+    {
+      "id": "2026-12-compress-chat-guide",
+      "target": "all",
+      "title": "📦 Hướng dẫn Tóm Gọn Chat (Nén phiên tại chỗ · Dọn token · Gọn luồng)",
+      "body": "Có 3 cách làm nhẹ chat tùy nhu cầu của bạn:\n\n1. Nén phiên tại chỗ (Giảm token thật · Giữ nguyên giọng văn):\n• Mở [Chuyển sinh] → chuyển sang tab [📦 Nén phiên (Giữ giọng)].\n• Nên bấm [🌿 Rẽ nhánh trước] (góc phải) để giữ 1 bản dự phòng an toàn.\n• Chọn số cặp giữ lại cuối phiên (3 / 4 / 6 cặp = 6–12 tin mới nhất giữ nguyên làm mỏ neo giọng văn).\n• Chọn nơi gắn ký ức nén: Cách 1 (Gắn vào Lượt #1) hoặc Cách 2 (Chèn cuối System Prompt).\n• Bấm [✨ Bước 1: Nhờ AI tóm tắt chặng cũ] → kiểm tra/chỉnh sửa bản ký ức.\n• Bấm [⚡ Bước 2: Gắn ký ức nén & Xóa lượt cũ]: hệ thống tự sao lưu dự phòng các lượt cũ, xác minh đã gắn xong ký ức rồi mới xóa ngược từ dưới lên!\n\n2. Dọn token & Xóa lượt theo khoảng:\n• Mở ô [Dọn token] trên Bảng điều khiển:\n  - Tab [💭 Dọn Thinking]: Quét & xóa thật các khối suy nghĩ cũ để giảm mạnh token mà giữ nguyên 100% nội dung truyện.\n  - Tab [🗑️ Xóa lượt theo khoảng]: Xóa nhanh một đoạn lượt dư (tự trích xuất bản dự phòng trước khi xóa).\n\n3. Gọn luồng chống lag (Không xóa dữ liệu):\n• Bật ô [Gọn luồng] trên Bảng điều khiển để thu gọn hiển thị tin cũ, chỉ dựng sẵn X tin mới nhất cho mượt máy; khi cuộn về cuối sẽ tự thu gọn lại.",
+      "date": "2026-12-18",
+      "until": "2027-12-31",
+      "url": "https://github.com/harukiciel-hub/Grimorie",
+      "linkLabel": "Xem kho GitHub ↗"
+    },
+    {
+      "id": "2026-12-hub-guide",
+      "target": "all",
+      "title": "🎛️ Hướng dẫn nhanh Bảng Điều Khiển (Ghim nhanh & Thao tác lượt)",
+      "body": "Chạm nút nổi (kéo thả tự do) để mở Bảng điều khiển:\n\n1. Thanh trên cùng:\n• [Tìm] (Ctrl+Shift+F): Tìm nhanh chữ trong hội thoại.\n• [↑ Đầu] / [↓ Cuối]: Nhảy tức thì lên đầu hoặc cuối truyện.\n\n2. Mục GHIM NHANH (bấm [Rút gọn] để tùy chọn 4 nút gọn hoặc hiện đủ 17 nút):\n• Đọc truyện (Zen) & Toàn cảnh: Ẩn thanh công cụ để đọc toàn trang (có nút ẩn/hiện lượt User).\n• Gọn luồng & Ẩn Thought: Thu gọn tin cũ chống lag và ẩn khối suy nghĩ.\n• Chuyển sinh & Dọn token: Sang phiên mới, nén phiên tại chỗ, xóa Thinking/lượt dư.\n• Đóng sách: Xuất truyện ra PDF, EPUB hoặc TXT (tự chia chương & lọc OOC).\n• Giữ phiên (PiP): Cửa sổ Mèo Pixel chạy nổi giữ kết nối khi thoát app & reo chuông khi AI xong.\n• Nút Shortcut & Kaomoji: Bật nút nổi ⚡ chèn lệnh OOC/Share Google Sheets & kho 769 Kaomoji (hỗ trợ gõ tắt & tự thêm thái độ).\n• Thanh trượt · Số đếm chat (No.) · Bản nháp · Link & Gmail · Che mắt nhanh (Alt+M) · Share link Drive · Cập nhật.\n\n3. Thao tác từng lượt:\n• Chạm vào khung phản hồi bất kỳ để mở thanh: Đọc (TTS) · Sửa · Copy · Reload · Nhánh · Bookmark · Xoá.",
+      "date": "2026-12-18",
+      "until": "2027-12-31",
+      "url": "https://github.com/harukiciel-hub/Grimorie",
+      "linkLabel": "Xem kho GitHub ↗"
+    },
+    {
+      "id": "2026-12-settings-7tabs-guide",
+      "target": "all",
+      "title": "⚙️ Hướng dẫn 7 Tab Cài Đặt & Chia sẻ Theme",
+      "body": "Mục CÀI ĐẶT ở nửa dưới Bảng điều khiển gồm 7 trang:\n\n• Tab 1 · Theme: Đổi tức thì 4 Skin (Grimoire · Cat Studio · Y2K · Dreamcore), chỉnh bố cục PC/Mobile, độ thoáng nút & đổi vị trí nút nổi.\n• Tab 2 · Giao diện: Chế độ Sáng/Tối (hỗ trợ tách bộ màu riêng), chọn theme/bảng màu/khung code của Skin đang dùng, tải ảnh nền từ máy hoặc dán link, chỉnh độ đục & làm mờ nền.\n• Tab 3 · Chữ & Màu: Chọn riêng 3 nhóm Font (Đọc · Tiêu đề · Code), cỡ chữ/giãn dòng, 10 kiểu nhấn mạnh & tô màu riêng cho Thoại, Chữ đậm, In nghiêng, Code.\n• Tab 4 · Hồ sơ: Đổi Tên & Avatar User/AI theo phiên hoặc mặc định, lưu tới 24 bộ hồ sơ nhân vật 1 chạm, quản lý Kho Link Char & Sổ Chat Gmail.\n• Tab 5 · Âm thanh: Chuông báo 3 giai đoạn (Gửi · Nghĩ · Xong) & Đọc giọng nói TTS 0 token.\n• Tab 6 · Tiện ích: Chống lag đường dài, hiệu ứng Pixel 30 FPS, Bản nháp tự lưu, Bookmark & Mục lục, Quét lệnh System (/), Che mắt nhanh & lối vào Chuyển sinh.\n• Tab 7 · Hệ thống: Xuất/nhập Mã Theme (GRIM1) & Custom CSS (tự lọc mã độc); Sao lưu JSON tách 3 gói (Theme · Đầy đủ · CSS) có bảng đối chiếu & Hoàn tác Rollback; Bảng chẩn đoán 6 khối & Safe Mode.",
+      "date": "2026-12-18",
+      "until": "2027-12-31",
+      "url": "https://github.com/harukiciel-hub/Grimorie",
+      "linkLabel": "Mở kho GitHub ↗"
+    },
+    {
+      "id": "2026-12-contact-meoxu",
+      "target": "all",
+      "title": "💌 Liên hệ, Báo lỗi & Góp ý với @Mèo-xù",
+      "body": "Cần hỗ trợ cài đặt, góp ý tính năng hoặc báo lỗi giao diện, bạn có thể:\n• Mở Bảng điều khiển → Cài đặt → Tab 7 (Hệ thống) → bấm [📋 Copy báo cáo] ở Bảng chẩn đoán 6 khối (không chứa nội dung truyện) hoặc bấm [✉️ Góp ý] để gửi trực tiếp.\n• Nếu gặp lỗi hiển thị tạm thời, dùng nút [⏸️ Tạm tắt Grimoire phiên này] hoặc [↩️ Hoàn tác lần nhập cuối] trong Tab 7.\n• Nhắn tin trực tiếp cho Mèo Xù qua Facebook: https://www.facebook.com/profile.php?id=61595412276197",
+      "date": "2026-12-18",
+      "until": "2027-12-31",
+      "url": "https://www.facebook.com/profile.php?id=61595412276197",
+      "linkLabel": "Facebook Mèo Xù ↗"
+    }
+  ]
+}
