@@ -2,10 +2,10 @@
 // @name         📖 Grimoire Personal (4-in-1 Lite)
 // @author       @Mèo-xù
 // @namespace    https://aistudio.google.com/
-// @version      3.5.0
+// @version      3.5.1
 // @updateURL    https://raw.githubusercontent.com/harukiciel-hub/Grimorie/main/grimoire.user.js
 // @downloadURL  https://raw.githubusercontent.com/harukiciel-hub/Grimorie/main/grimoire.user.js
-// @description  Grimoire Personal v3.5.0 — Bản cá nhân siêu nhẹ trên nền 4-in-1: 4 Skin (Grimoire · Cat Studio 10 theme + Simple · Y2K Old Tech · Dreamcore), nút bật cố định trên Thanh tiêu đề, gộp Shortcut (Lệnh Sys · Share lệnh · Link) & 769 Kaomoji vào 1 nút Line Icon, thu gọn ô nhập 1 dòng, tắt nhanh Loading & Hiệu ứng cho máy yếu, Âm thanh & TTS, Gọn luồng, Mèo PiP giữ phiên, Bản nháp, Share link & Cập nhật. (by @Mèo-xù)
+// @description  Grimoire Personal v3.5.1 — Bản cá nhân siêu nhẹ trên nền 4-in-1: 4 Skin (Grimoire · Cat Studio 10 theme + Simple · Y2K Old Tech · Dreamcore), nút bật cố định trên Thanh tiêu đề, gộp Shortcut (Lệnh Sys · Share lệnh · Link) & 769 Kaomoji vào 1 nút Line Icon, thu gọn ô nhập 1 dòng, tắt nhanh Loading & Hiệu ứng cho máy yếu, Âm thanh & TTS, Gọn luồng, Mèo PiP giữ phiên, Bản nháp, Share link & Cập nhật. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
@@ -31,7 +31,7 @@
   const LS_CFG = 'grimoireVN_cfg_v20';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '3.5.0';
+  const APP_VER = '3.5.1';
   const GRIM_AUTHOR = '@Mèo-xù';
   const GRIM_CMD_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1TEer1YYCKYD7_rvQX2mgQDGV3zRdf_84L_psYu4Liio/edit?gid=0#gid=0';
   const THEME_ID = 'grimoire';
@@ -3065,6 +3065,7 @@
       #grim-upd-bar span, #grim-ann-bar span { overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
       .grim-ann-item.is-new { border-left: 4px solid ${T.annBdr} !important; }
       .grim-sys-freeze-bar {
+        position: relative !important; z-index: 10 !important; width: 100% !important; box-sizing: border-box !important;
         display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 8px !important; flex-wrap: wrap !important;
         padding: 7px 10px !important; margin: 4px 0 6px 0 !important; border-radius: ${T.uiCardRad} !important;
         background: ${T.uiBg} !important; border: 1.8px dashed ${T.uiLine} !important; color: ${T.uiText} !important;
@@ -6599,6 +6600,7 @@
   }
 
   // ==================== BỘ QUÉT & NHẬP LỆNH TƯƠNG TÁC TỪ SYSTEM INSTRUCTIONS (0 TOKEN + NHỜ AI QUÉT) ====================
+  let _awaitingAiSysScan = false, _awaitingSysScanBaseKey = '';
   const AI_SCAN_SYS_PROMPT =
     '(OOC: Hãy quét toàn bộ System Instructions hiện tại và liệt kê TẤT CẢ lệnh tương tác mà người dùng có thể gõ trong phiên này — ví dụ dạng /lenh, [lenh], hoặc từ khóa kích hoạt. Chỉ trả lời đúng một khối code duy nhất, mỗi lệnh 1 dòng theo định dạng:\n' +
     'LỆNH | Tên ngắn | Mô tả ngắn\n' +
@@ -6939,11 +6941,7 @@
     _awaitingSysScanBaseKey = aiTurns.length ? turnKey(aiTurns[aiTurns.length - 1]) : '';
     setInputText(ta, AI_SCAN_SYS_PROMPT);
     _awaitingAiSysScan = true;
-    if (qaOpen && qaPanelEl) {
-      qaOpen = false;
-      qaPanelEl.classList.remove('is-open');
-      if (qaFabIconEl) qaFabIconEl.textContent = '⚡';
-    }
+    if (qaOpen) closeQaPanel();
     showToast('🤖 Đã điền lệnh nhờ AI quét System — bấm GỬI, xong sẽ hiện nút nhập 1 chạm!', 3600);
   }
 
@@ -9097,15 +9095,28 @@
   }
 
   function findSysPromptTextarea() {
-    const direct = document.querySelector(
-      'ms-system-instructions textarea, .system-instructions-card textarea, textarea[aria-label*="System instruction" i], textarea[placeholder*="System instruction" i], textarea[placeholder*="tone and style" i]'
-    );
-    if (direct && !direct.closest('#grim-modal-backdrop, .grim-submodal-backdrop, .pico-qa-panel, ms-chat-turn')) return direct;
-    const scopes = document.querySelectorAll('ms-right-side-panel textarea, ms-run-settings textarea');
-    for (let i = 0; i < scopes.length; i++) {
-      if (!scopes[i].closest('#grim-modal-backdrop, .grim-submodal-backdrop, .pico-qa-panel, ms-chat-turn')) return scopes[i];
-    }
-    return null;
+    const skipSel = '#grim-modal-backdrop, .grim-submodal-backdrop, .pico-qa-panel, #grim-qa-panel, ms-chat-turn, ms-prompt-box, ms-prompt-input, .prompt-box-container, .prompt-input-wrapper';
+    const pickBest = nodes => {
+      let fallback = null;
+      for (let i = 0; i < nodes.length; i++) {
+        const el = nodes[i];
+        if (!el || !el.isConnected) continue;
+        if (el.classList && el.classList.contains('cdk-textarea-autosize-measurer')) continue;
+        if (el.getAttribute('aria-hidden') === 'true' && el.tabIndex === -1) continue;
+        if (el.closest(skipSel)) continue;
+        if ((el.value || '').trim().length > 0) return el;
+        if (!fallback) fallback = el;
+      }
+      return fallback;
+    };
+    const direct = pickBest(document.querySelectorAll(
+      'ms-system-instructions textarea, ms-system-instructions-panel textarea, .system-instructions-card textarea, [class*="system-instruction" i] textarea, textarea[aria-label*="System instruction" i], textarea[placeholder*="System instruction" i], textarea[placeholder*="tone and style" i], textarea[aria-label*="hướng dẫn hệ thống" i], textarea[placeholder*="hướng dẫn hệ thống" i]'
+    ));
+    if (direct) return direct;
+    const scoped = pickBest(document.querySelectorAll(
+      '.cdk-overlay-pane textarea, mat-dialog-container textarea, .mat-mdc-dialog-surface textarea, [role="dialog"] textarea, ms-right-side-panel textarea, ms-run-settings textarea'
+    ));
+    return scoped || null;
   }
 
   function ensureSysPanelOpaque(ta) {
@@ -9159,9 +9170,9 @@
     if (!ta || !host) return;
     hardenTextareaPerf(ta);
     const len = (ta.value || '').length;
-    const shouldFreeze = !!(CFG.freezeSys && len >= 12000);
+    const shouldFreeze = !!(CFG.freezeSys && len >= 400);
 
-    let bar = host.querySelector(':scope > .grim-sys-freeze-bar');
+    let bar = host.querySelector('.grim-sys-freeze-bar');
     if (!shouldFreeze) {
       host.removeAttribute('data-grim-sys-frozen');
       if (bar) bar.remove();
@@ -9169,16 +9180,21 @@
     }
     const isFrozen = !sysTempUnlocked;
     host.setAttribute('data-grim-sys-frozen', isFrozen ? '1' : '0');
-    const tokK = Math.max(1, Math.round(len / 3400));
-    const sig = (isFrozen ? 'F:' : 'U:') + tokK;
+    const sizeLbl = len >= 3400 ? `~${Math.max(1, Math.round(len / 3400))}k tok` : `${len.toLocaleString('vi-VN')} ký tự`;
+    const sig = (isFrozen ? 'F:' : 'U:') + sizeLbl;
     if (!bar) {
       bar = h('div', { className: 'grim-sys-freeze-bar', 'data-pico': '1' });
-      host.insertBefore(bar, host.firstChild);
+      const taWrap = ta.closest('.mat-mdc-form-field, mat-form-field, .textarea-wrapper, .instructions-input') || ta;
+      if (taWrap && taWrap.parentElement && host.contains(taWrap.parentElement)) {
+        taWrap.parentElement.insertBefore(bar, taWrap);
+      } else {
+        host.insertBefore(bar, host.firstChild);
+      }
     }
     if (bar.dataset.sig === sig) return;
     bar.dataset.sig = sig;
     bar.replaceChildren(
-      h('span', {}, isFrozen ? `🧊 Đang đóng băng SysPrompt (~${tokK}k tok) cho mượt` : `🔓 Đang mở sửa SysPrompt (~${tokK}k tok)`),
+      h('span', {}, isFrozen ? `🧊 Đang đóng băng SysPrompt (${sizeLbl}) cho mượt` : `🔓 Đang mở sửa SysPrompt (${sizeLbl})`),
       h('button', {
         className: 'grim-btn' + (isFrozen ? ' on' : ''), type: 'button',
         style: 'padding:3px 9px;font-size:10px;flex:none;',
@@ -11384,6 +11400,12 @@
       if (Array.isArray(DRAFTS_MAP[k])) n += DRAFTS_MAP[k].length;
     }
     return n;
+  }
+  function fmtByteSize(b) {
+    const n = Math.max(0, Number(b) || 0);
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1048576).toFixed(2) + ' MB';
   }
   let draftsModalEl = null;
   function openDraftsModal() {
@@ -14619,11 +14641,11 @@
           ),
           makeStepperRow('Giữ mở X tin mới nhất:', () => CFG.antiLagKeep || 8, v => { CFG.antiLagKeep = Math.round(v); antiLagExtra = 0; saveCfg(); applyAntiLag(); }, 2, 100, 2, v => v + ' tin'),
           h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;' },
-            h('button', { className: 'grim-btn' + (CFG.turboRender ? ' on' : ''), type: 'button', textContent: 'Turbo Render', on: { click: () => { CFG.turboRender = !CFG.turboRender; saveCfg(); applyTurboMode(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.freezeSys ? ' on' : ''), type: 'button', textContent: 'Đóng băng SysPrompt', on: { click: () => { CFG.freezeSys = !CFG.freezeSys; saveCfg(); syncSysPromptFreeze(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.antiLagAuto ? ' on' : ''), type: 'button', textContent: 'Tự gọn khi >18 tin', on: { click: () => { CFG.antiLagAuto = !CFG.antiLagAuto; saveCfg(); applyAntiLag(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.turboRender ? ' on' : ''), type: 'button', textContent: 'Turbo Render', on: { click: () => { CFG.turboRender = !CFG.turboRender; saveCfg(); applyPerfAttrs(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.freezeSys ? ' on' : ''), type: 'button', textContent: 'Đóng băng SysPrompt', on: { click: () => { CFG.freezeSys = !CFG.freezeSys; sysTempUnlocked = false; saveCfg(); syncSysPromptFreeze(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.antiLagAuto ? ' on' : ''), type: 'button', textContent: 'Tự gọn khi >18 tin', on: { click: () => { CFG.antiLagAuto = !CFG.antiLagAuto; antiLagUserDisabled = false; saveCfg(); applyAntiLag(); renderPage(); } } }),
             h('button', { className: 'grim-btn' + (CFG.antiLagAutoFold ? ' on' : ''), type: 'button', textContent: 'Tự gọn khi cuộn xuống', on: { click: () => { CFG.antiLagAutoFold = !CFG.antiLagAutoFold; saveCfg(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.bgKeepAlive ? ' on' : ''), type: 'button', textContent: 'Giữ tab chạy nền', on: { click: () => { CFG.bgKeepAlive = !CFG.bgKeepAlive; saveCfg(); syncBgKeepAlive(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.bgKeepAlive ? ' on' : ''), type: 'button', textContent: 'Giữ tab chạy nền', on: { click: () => { CFG.bgKeepAlive = !CFG.bgKeepAlive; if (!CFG.bgKeepAlive) stopBgKeepAlive(0); saveCfg(); renderPage(); } } }),
             h('button', { className: 'grim-btn' + (CFG.idleSleep ? ' on' : ''), type: 'button', textContent: 'Ngủ đông khi đọc yên', on: { click: () => { CFG.idleSleep = !CFG.idleSleep; saveCfg(); renderPage(); } } })
           )
         );
@@ -15204,7 +15226,9 @@
         }
         resetGenTimer(); playSound('send');
       }
-      setTimeout(() => { safeRun('sysFreeze', syncSysPromptFreeze); safeRun('launchTrig', syncLaunchTriggers); }, 110);
+      setTimeout(() => { safeRun('sysFreeze', syncSysPromptFreeze); safeRun('launchTrig', syncLaunchTriggers); }, 120);
+      setTimeout(() => safeRun('sysFreeze', syncSysPromptFreeze), 420);
+      setTimeout(() => safeRun('sysFreeze', syncSysPromptFreeze), 900);
       const target = e.target instanceof Element ? e.target : e.target?.parentElement;
       if (!target) return;
       if (qaOpen && !target.closest('#grim-qa-panel, #grim-kao-quick-btn, #grim-hub-menu')) closeQaPanel();
@@ -15239,6 +15263,7 @@
       if (GRIM_PAUSED || document.hidden) return;
       checkGenTransition();
       safeRun('draft', checkDraftRecoveryPrompt);
+      if (CFG.freezeSys) safeRun('sysFreeze', syncSysPromptFreeze);
       const now = Date.now();
       const lastT = document.querySelector('ms-chat-turn:last-of-type');
       const needStyleLast = !!(pendingFinishStyle || (lastT && !isTurnContentStyled(lastT)));
