@@ -1,24 +1,22 @@
 // ==UserScript==
-// @name         📖 Grimoire Classic VN: All-in-One (Grimoire · Cat · Y2K · Dreamcore)
+// @name         📖 Grimoire Personal (4-in-1 Lite)
 // @author       @Mèo-xù
 // @namespace    https://aistudio.google.com/
-// @version      3.4.1
+// @version      3.5.0
 // @updateURL    https://raw.githubusercontent.com/harukiciel-hub/Grimorie/main/grimoire.user.js
 // @downloadURL  https://raw.githubusercontent.com/harukiciel-hub/Grimorie/main/grimoire.user.js
-// @description  Bản gộp 4-trong-1 lấy Grimoire làm gốc: Đổi tức thì 4 Skin (Grimoire · Cat Studio · Y2K Old Tech · Dreamcore [Tận Thế · Thí Nghiệm · Thiên Thần]), Bộ đếm log? bỏ qua Thought, Chia sẻ & Nhập mã Theme 1 chạm (GRIM1), Custom CSS, Quick Hub PC/Mobile, Đọc truyện Zen, Lệnh System, 769 Kaomoji, Bản nháp, PiP 4 kiểu Mèo, Backup JSON & Xuất sách PDF/EPUB. (by @Mèo-xù)
+// @description  Grimoire Personal v3.5.0 — Bản cá nhân siêu nhẹ trên nền 4-in-1: 4 Skin (Grimoire · Cat Studio 10 theme + Simple · Y2K Old Tech · Dreamcore), nút bật cố định trên Thanh tiêu đề, gộp Shortcut (Lệnh Sys · Share lệnh · Link) & 769 Kaomoji vào 1 nút Line Icon, thu gọn ô nhập 1 dòng, tắt nhanh Loading & Hiệu ứng cho máy yếu, Âm thanh & TTS, Gọn luồng, Mèo PiP giữ phiên, Bản nháp, Share link & Cập nhật. (by @Mèo-xù)
 // @match        https://aistudio.google.com/*
 // @run-at       document-idle
 // @noframes
 // @grant        GM_getValue
 // @grant        GM_setValue
-// @grant        GM_deleteValue
 // @grant        GM_addStyle
 // @grant        GM_setClipboard
 // @grant        GM_xmlhttpRequest
 // @connect      raw.githubusercontent.com
 // @connect      docs.google.com
 // @connect      googleusercontent.com
-// @connect      script.google.com
 // ==/UserScript==
 
 (function () {
@@ -31,41 +29,25 @@
   window.__ANOMALY_DEMO_ACTIVE__ = true;
 
   const LS_CFG = 'grimoireVN_cfg_v20';
-  const LS_CMDS = 'grim_cmds_v22';
   const LS_AV = 'picoY2K_av_v20';
   const LS_BG = 'grimoireVN_bg_v10';
-  const APP_VER = '3.4.1';
+  const APP_VER = '3.5.0';
   const GRIM_AUTHOR = '@Mèo-xù';
-  const GRIM_CMD_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1RaDQn2xk8Ul4z2HOeBgCkSRDQPwQ60UWaoMbwSCI3Lc/edit?gid=0#gid=0';
+  const GRIM_CMD_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1TEer1YYCKYD7_rvQX2mgQDGV3zRdf_84L_psYu4Liio/edit?gid=0#gid=0';
   const THEME_ID = 'grimoire';
   const GH_BASE = 'https://raw.githubusercontent.com/harukiciel-hub/Grimorie/main/';
   const GH_SCRIPT_URL = GH_BASE + 'grimoire.user.js';
-  const GH_ANN_URL = GH_BASE + 'tin.json';
-  const GH_FIX_URL = GH_BASE + 'fix.css';
-  const GRIM_FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSf6V-rKmVkUcoVKXqR3FgtyLrwrKMYy0EPE3kM7fy-vIuoHcw/viewform?usp=publish-editor';
 
-  // ==================== 1. BỘ LƯU TRỮ ĐỒNG BỘ CÓ REVISION & SELECTOR TẬP TRUNG (v3.3.0) ====================
+  // ==================== 1. BỘ LƯU TRỮ GỌN NHẸ (TƯƠNG THÍCH BẢN ĐẦY ĐỦ) ====================
   const AISTUDIO_SEL = {
     scroller: 'ms-autoscroll-container',
     turn: 'ms-chat-turn',
     userTurn: '.chat-turn-container.user, [data-turn-role="User"]',
     runBtn: 'button.run-button, ms-run-button button, run-button button',
-    dialog: '.mat-mdc-dialog-container, .cdk-overlay-pane [role="dialog"]',
     sysTextarea: 'ms-system-instructions textarea, .system-instructions-card textarea, textarea[aria-label*="System instruction" i], textarea[placeholder*="System instruction" i], textarea[placeholder*="tone and style" i]'
   };
-  const BACKUP_MAX_BYTES = 6 * 1024 * 1024;
-  const BACKUP_BG_AUTO_MAX_BYTES = Math.round(2.5 * 1024 * 1024);
-
   const LS_MIRROR_MAX_CHARS = 150000;
-  const GM_ONLY_HEAVY_KEYS = new Set([
-    LS_BG, LS_AV,
-    'picoY2K_av_map', 'picoY2K_av_def',
-    'grim_profiles_v1', 'grim_preImportRollback_v1',
-    'grim_del_bak_list_v2', 'grim_del_bak_v1',
-    'grim_reborn_pend_v1', 'grim_lookUndo_v1',
-    'grim_conflict_queue_v1', 'grim_drafts_trash_v1'
-  ]);
-  const GRIM_LS_PREFIX_RX = /^(?:grim_|grimoireVN_|picoY2K_|catThemeStudio_|y2kOldTech_)/;
+  const GM_ONLY_HEAVY_KEYS = new Set([LS_BG, LS_AV, 'picoY2K_av_map', 'picoY2K_av_def', 'grim_profiles_v1', 'grim_lookUndo_v1', 'grim_drafts_trash_v1']);
 
   function fnv1aHex(str) {
     const s = String(str == null ? '' : str);
@@ -77,158 +59,17 @@
     return (h >>> 0).toString(16).padStart(8, '0');
   }
 
+
   const Store = {
     hasGM: (typeof GM_getValue === 'function' && typeof GM_setValue === 'function'),
-    backend: (typeof GM_getValue === 'function' && typeof GM_setValue === 'function') ? 'GM + localStorage' : 'localStorage',
-    runtimeStatus: (typeof GM_getValue === 'function' && typeof GM_setValue === 'function') ? 'dual_ok' : 'ls_only',
-    writerId: 'tab_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
-    multiTabConflicts: 0,
-    conflictStats: { detected: 0, merged: 0, overwritten: 0 },
-    conflictLog: [],
-    _knownMeta: {},
-    syncWarning: '',
-    lastError: '',
-    lastOk: true,
-    lastWrite: null,
     _revSeq: 0,
-    _isHeavyKey(key, rawStr) {
-      const k = String(key || '');
-      if (GM_ONLY_HEAVY_KEYS.has(k) || k.startsWith('grim_swipe_v1:')) return true;
-      if (typeof rawStr === 'string' && rawStr.length > LS_MIRROR_MAX_CHARS) return true;
-      return false;
-    },
-    _checksumVal(val) {
-      try { return fnv1aHex(JSON.stringify(val)); } catch (e) { return ''; }
-    },
-    _cloneBounded(val, maxChars = 65000) {
-      if (val === undefined) return { saved: false, truncated: false, val: null };
-      try {
-        const s = JSON.stringify(val);
-        if (!s) return { saved: false, truncated: false, val: null };
-        if (s.length <= maxChars) return { saved: true, truncated: false, val: JSON.parse(s) };
-        return { saved: false, truncated: true, bytes: s.length * 2, val: null };
-      } catch (e) { return { saved: false, truncated: false, val: null }; }
-    },
-    _acquireLeaseLock(key, ttlMs = 1500) {
-      const lockKey = 'grim_lock_v1:' + String(key || 'global').slice(0, 64);
-      const now = Date.now();
-      try {
-        const raw = localStorage.getItem(lockKey);
-        if (raw) {
-          const cur = JSON.parse(raw);
-          if (cur && cur.wid && cur.wid !== this.writerId && (Number(cur.exp) || 0) > now) {
-            return { acquired: false, contested: true, holder: cur.wid, lockKey };
-          }
-        }
-        const mine = JSON.stringify({ wid: this.writerId, exp: now + ttlMs, ts: now });
-        localStorage.setItem(lockKey, mine);
-        const check = JSON.parse(localStorage.getItem(lockKey) || 'null');
-        if (check && check.wid === this.writerId) {
-          return { acquired: true, contested: false, holder: this.writerId, lockKey };
-        }
-        return { acquired: false, contested: true, holder: (check && check.wid) || 'other', lockKey };
-      } catch (e) {
-        return { acquired: true, contested: false, holder: this.writerId, lockKey: '' };
-      }
-    },
-    _releaseLeaseLock(lockKey) {
-      if (!lockKey) return;
-      try {
-        const raw = localStorage.getItem(lockKey);
-        if (!raw) return;
-        const cur = JSON.parse(raw);
-        if (cur && cur.wid === this.writerId) localStorage.removeItem(lockKey);
-      } catch (e) {}
-    },
-    async withDataLock(lockName, fn, ttlMs = 8000) {
-      const fullName = 'grim_tx_' + String(lockName || 'global');
-      try {
-        if (typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function') {
-          return await navigator.locks.request(fullName, { mode: 'exclusive' }, async () => await fn());
-        }
-      } catch (e) {}
-      const lease = this._acquireLeaseLock(fullName, ttlMs);
-      try { return await fn(lease); }
-      finally { this._releaseLeaseLock(lease.lockKey); }
-    },
-    getPendingConflicts() {
-      try {
-        let raw = null;
-        if (this.hasGM) raw = GM_getValue('grim_conflict_queue_v1', null);
-        if (raw == null) raw = localStorage.getItem('grim_conflict_queue_v1');
-        if (!raw) return [];
-        const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-        return Array.isArray(parsed) ? parsed : [];
-      } catch (e) { return []; }
-    },
-    _savePendingConflicts(list) {
-      const trimmed = Array.isArray(list) ? list.slice(0, 12) : [];
-      try {
-        const s = JSON.stringify(trimmed);
-        if (this.hasGM) {
-          GM_setValue('grim_conflict_queue_v1', s);
-          try { localStorage.removeItem('grim_conflict_queue_v1'); } catch (e2) {}
-        } else {
-          localStorage.setItem('grim_conflict_queue_v1', s);
-        }
-        return true;
-      } catch (e) { return false; }
-    },
-    dismissPendingConflict(conflictId) {
-      const list = this.getPendingConflicts().filter(c => c && c.id !== conflictId);
-      return this._savePendingConflicts(list);
-    },
-    _recordConflict(entry) {
-      this.multiTabConflicts++;
-      const status = entry.status || (entry.merged ? 'merged' : (entry.type === 'multi_tab_overwrite' ? 'overwritten' : 'detected'));
-      if (this.conflictStats && typeof this.conflictStats[status] === 'number') {
-        this.conflictStats[status]++;
-      }
-      try {
-        const prevC = this._cloneBounded(entry.savedPrev !== undefined ? entry.savedPrev : entry.remoteVal, 65000);
-        const localC = this._cloneBounded(entry.localVal, 65000);
-        const rec = {
-          id: 'cf_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
-          ts: Date.now(),
-          key: entry.key || '',
-          type: entry.type || 'concurrent_write',
-          status,
-          rev: Number(entry.rev) || 0,
-          localCs: entry.localCs || '',
-          remoteCs: entry.remoteCs || '',
-          remoteWid: entry.remoteWid || '',
-          merged: status === 'merged',
-          lockContested: !!entry.lockContested,
-          savedPrev: prevC.val,
-          savedLocal: localC.val,
-          prevTruncated: prevC.truncated,
-          localTruncated: localC.truncated
-        };
-        this.conflictLog.unshift(rec);
-        if (this.conflictLog.length > 24) this.conflictLog.length = 24;
-        if (rec.key && rec.key !== 'grim_conflict_queue_v1' && (status === 'detected' || status === 'overwritten') && (prevC.saved || localC.saved)) {
-          const q = this.getPendingConflicts();
-          const dup = q.findIndex(x => x && x.key === rec.key && x.localCs === rec.localCs && x.remoteCs === rec.remoteCs && x.status === rec.status);
-          if (dup >= 0) q.splice(dup, 1);
-          q.unshift(rec);
-          this._savePendingConflicts(q);
-        }
-      } catch (e) {}
-    },
     _unwrap(raw) {
       if (raw == null) return null;
-      const parsed = (typeof raw === 'string') ? JSON.parse(raw) : raw;
-      if (parsed && typeof parsed === 'object' && parsed.__grimEnv === 1 && ('v' in parsed)) {
-        return {
-          env: true,
-          ts: Number(parsed.ts) || 0,
-          rev: Number(parsed.rev) || 0,
-          wid: typeof parsed.wid === 'string' ? parsed.wid : '',
-          cs: typeof parsed.cs === 'string' ? parsed.cs : '',
-          v: parsed.v
-        };
+      const p = (typeof raw === 'string') ? JSON.parse(raw) : raw;
+      if (p && typeof p === 'object' && p.__grimEnv === 1 && ('v' in p)) {
+        return { env: true, ts: Number(p.ts) || 0, rev: Number(p.rev) || 0, v: p.v };
       }
-      return { env: false, ts: 0, rev: 0, wid: '', cs: '', v: parsed };
+      return { env: false, ts: 0, rev: 0, v: p };
     },
     _isNewer(a, b) {
       if (!b) return true;
@@ -237,548 +78,37 @@
       if (a.ts !== b.ts) return a.ts > b.ts;
       return a.rev >= b.rev;
     },
-    _isStrictlyNewer(a, b) {
-      if (!a) return false;
-      if (!b) return true;
-      if (a.env !== b.env) return a.env;
-      if (a.ts !== b.ts) return a.ts > b.ts;
-      return a.rev > b.rev;
-    },
-    _sameRevDiffCs(a, b) {
-      if (!a || !b || !a.env || !b.env) return false;
-      if (a.ts !== b.ts || a.rev !== b.rev) return false;
-      const csA = a.cs || this._checksumVal(a.v);
-      const csB = b.cs || this._checksumVal(b.v);
-      return !!(csA && csB && csA !== csB);
-    },
-    _rememberMeta(key, rec) {
-      if (!rec) return;
-      this._knownMeta[key] = {
-        env: !!rec.env,
-        ts: rec.ts || 0,
-        rev: rec.rev || 0,
-        wid: rec.wid || '',
-        cs: rec.cs || this._checksumVal(rec.v)
-      };
-    },
-    _readBoth(key) {
-      let gmRec = null, lsRec = null, gmErr = '', lsErr = '';
-      if (this.hasGM) {
-        try {
-          const raw = GM_getValue(key, null);
-          if (raw != null) gmRec = this._unwrap(raw);
-        } catch (e) { gmErr = 'GM read: ' + (e && e.message ? e.message : e); }
-      }
-      try {
-        const rawLs = localStorage.getItem(key);
-        if (rawLs != null) lsRec = this._unwrap(rawLs);
-      } catch (e) { lsErr = 'LS read: ' + (e && e.message ? e.message : e); }
-      return { gmRec, lsRec, gmErr, lsErr };
-    },
-    _syncToGmVerified(key, rec) {
-      if (!this.hasGM || !rec) return { ok: false, reason: 'GM không khả dụng' };
-      try {
-        const ts = rec.ts || Date.now();
-        const rev = rec.rev || 1;
-        const wid = rec.wid || this.writerId;
-        const cs = rec.cs || this._checksumVal(rec.v);
-        const envStr = JSON.stringify({ __grimEnv: 1, ts, rev, wid, cs, v: rec.v });
-        GM_setValue(key, envStr);
-        const rawBack = GM_getValue(key, null);
-        if (rawBack == null) return { ok: false, reason: 'GM đọc lại bị rỗng' };
-        const back = this._unwrap(rawBack);
-        const backCs = this._checksumVal(back ? back.v : null);
-        const verified = !!(back && back.env && back.ts === ts && back.rev === rev && back.cs === cs && backCs === cs);
-        if (!verified) {
-          this.syncWarning = `Đồng bộ "${key}" sang GM không khớp checksum — giữ nguyên bản localStorage.`;
-          return { ok: false, reason: 'GM checksum/revision không khớp sau khi ghi' };
-        }
-        return { ok: true, envStr, ts, rev, cs };
-      } catch (e) {
-        const msg = e && e.message ? String(e.message) : String(e);
-        this.syncWarning = `Lỗi đồng bộ "${key}" sang GM: ${msg}`;
-        return { ok: false, reason: msg };
-      }
-    },
     get(key, fallback) {
-      const { gmRec, lsRec, gmErr, lsErr } = this._readBoth(key);
-      if (gmErr && !lsRec) this.lastError = gmErr;
-      else if (lsErr && !gmRec) this.lastError = lsErr;
+      let gmRec = null, lsRec = null;
+      if (this.hasGM) {
+        try { const r = GM_getValue(key, null); if (r != null) gmRec = this._unwrap(r); } catch (e) {}
+      }
+      try { const r = localStorage.getItem(key); if (r != null) lsRec = this._unwrap(r); } catch (e) {}
       if (!gmRec && !lsRec) return fallback;
-      if (gmRec && !lsRec) {
-        this._rememberMeta(key, gmRec);
-        if (!this._isHeavyKey(key)) {
-          try {
-            const cs = gmRec.cs || this._checksumVal(gmRec.v);
-            const s = JSON.stringify({ __grimEnv: 1, ts: gmRec.ts || Date.now(), rev: gmRec.rev || 1, wid: gmRec.wid || this.writerId, cs, v: gmRec.v });
-            if (s.length <= LS_MIRROR_MAX_CHARS) localStorage.setItem(key, s);
-          } catch (e) {}
-        }
-        return gmRec.v;
-      }
-      if (lsRec && !gmRec) {
-        this._rememberMeta(key, lsRec);
-        if (this.hasGM) {
-          const syncRes = this._syncToGmVerified(key, lsRec);
-          if (syncRes.ok && this._isHeavyKey(key, syncRes.envStr)) {
-            try { localStorage.removeItem(key); } catch (e2) {}
-          }
-        }
-        return lsRec.v;
-      }
-      // Cùng (ts, rev) nhưng khác checksum giữa GM và localStorage -> KHÔNG tự xóa/ghi đè, lưu cả 2 bản để người dùng chọn
-      if (this._sameRevDiffCs(gmRec, lsRec)) {
-        const gmCs = gmRec.cs || this._checksumVal(gmRec.v);
-        const lsCs = lsRec.cs || this._checksumVal(lsRec.v);
-        this._recordConflict({
-          key, type: 'same_rev_checksum_mismatch', status: 'detected', rev: gmRec.rev || 0,
-          localCs: gmCs, remoteCs: lsCs, remoteWid: lsRec.wid || 'localStorage',
-          localVal: gmRec.v, remoteVal: lsRec.v
-        });
-        this.syncWarning = `Phát hiện xung đột cùng phiên bản (${gmRec.rev}) nhưng khác checksum ở khóa "${key}" — đã lưu cả 2 bản trong mục Giải quyết xung đột.`;
-        this._rememberMeta(key, gmRec);
-        return gmRec.v;
-      }
-      if (this._isStrictlyNewer(lsRec, gmRec)) {
-        this._rememberMeta(key, lsRec);
-        if (this.hasGM) {
-          const syncRes = this._syncToGmVerified(key, lsRec);
-          if (syncRes.ok && this._isHeavyKey(key, syncRes.envStr)) {
-            try { localStorage.removeItem(key); } catch (e2) {}
-          }
-        }
-        return lsRec.v;
-      }
-      this._rememberMeta(key, gmRec);
-      if (this.hasGM && this._isHeavyKey(key)) {
-        const gmCs = this._checksumVal(gmRec.v);
-        if (!gmRec.cs || gmRec.cs === gmCs) {
-          try { localStorage.removeItem(key); } catch (e) {}
-        }
-      } else if (this._isStrictlyNewer(gmRec, lsRec)) {
-        try {
-          const cs = gmRec.cs || this._checksumVal(gmRec.v);
-          const s = JSON.stringify({ __grimEnv: 1, ts: gmRec.ts, rev: gmRec.rev, wid: gmRec.wid || this.writerId, cs, v: gmRec.v });
-          if (s.length <= LS_MIRROR_MAX_CHARS) localStorage.setItem(key, s);
-          else if (this.hasGM && (!gmRec.cs || gmRec.cs === cs)) localStorage.removeItem(key);
-        } catch (e) {}
-      }
-      return gmRec.v;
+      if (gmRec && !lsRec) return gmRec.v;
+      if (lsRec && !gmRec) return lsRec.v;
+      return this._isNewer(gmRec, lsRec) ? gmRec.v : lsRec.v;
     },
-    set(key, val, opts = {}) {
-      let ts = Date.now();
-      let rev = ++this._revSeq;
-      let writeVal = val;
-      let conflictDetected = false;
-      let conflictMerged = false;
-      let conflictStatus = 'none';
-      const lease = this._acquireLeaseLock(key, 1500);
-      const lockContested = !!(lease && lease.contested);
-
-      try {
-        // Kiểm tra revision & checksum ngay trước khi commit dưới lớp khóa theo khóa
-        try {
-          const prev = this._readBoth(key);
-          if (prev.gmRec && prev.lsRec && this._sameRevDiffCs(prev.gmRec, prev.lsRec)) {
-            const gmCs = prev.gmRec.cs || this._checksumVal(prev.gmRec.v);
-            const lsCs = prev.lsRec.cs || this._checksumVal(prev.lsRec.v);
-            conflictDetected = true;
-            conflictStatus = 'detected';
-            this._recordConflict({
-              key, type: 'same_rev_checksum_mismatch', status: 'detected', rev: prev.gmRec.rev || 0,
-              localCs: gmCs, remoteCs: lsCs, remoteWid: prev.lsRec.wid || 'localStorage',
-              localVal: prev.gmRec.v, remoteVal: prev.lsRec.v, lockContested
-            });
-            this.syncWarning = `Phát hiện xung đột cùng revision (${prev.gmRec.rev}) khác checksum ở "${key}" — đã giữ cả 2 bản trong mục Giải quyết xung đột.`;
-          }
-          const latest = this._isNewer(prev.gmRec, prev.lsRec) ? prev.gmRec : prev.lsRec;
-          const known = this._knownMeta[key];
-          if (latest && latest.env) {
-            const remoteChanged = !!(lockContested || (latest.wid && latest.wid !== this.writerId && (
-              (known && (this._isStrictlyNewer(latest, known) || this._sameRevDiffCs(latest, known))) ||
-              (!known && latest.ts >= ts - 5000)
-            )));
-            if (remoteChanged) {
-              const localCsNow = this._checksumVal(writeVal);
-              const remoteCsNow = latest.cs || this._checksumVal(latest.v);
-              if (localCsNow !== remoteCsNow) {
-                conflictDetected = true;
-                const allowMerge = !!(opts && !opts.noMerge && typeof opts.mergeOnConflict === 'function');
-                if (allowMerge) {
-                  try {
-                    const mergedVal = opts.mergeOnConflict(latest.v, writeVal);
-                    if (mergedVal !== undefined) {
-                      writeVal = mergedVal;
-                      conflictMerged = true;
-                      conflictStatus = 'merged';
-                    }
-                  } catch (me) {}
-                }
-                if (!conflictMerged && opts && opts.abortOnConflict) {
-                  conflictStatus = 'detected';
-                  this._recordConflict({
-                    key, type: 'multi_tab_aborted', status: 'detected', rev: latest.rev || 0,
-                    localCs: localCsNow, remoteCs: remoteCsNow, remoteWid: latest.wid || lease.holder || 'other',
-                    localVal: writeVal, remoteVal: latest.v, lockContested
-                  });
-                  this.syncWarning = `Đã chặn ghi đè "${key}" do phát hiện tab khác vừa cập nhật — cả 2 bản đã được giữ trong mục Giải quyết xung đột.`;
-                  const abortRes = { ok: false, primaryOk: false, fallbackOk: false, mirrorSkipped: false, lsFallback: false, gmOnly: false, degraded: false, verified: false, verifyStatus: 'aborted_conflict', conflictDetected: true, conflictMerged: false, conflictStatus: 'detected', conflictAborted: true, lockContested, gmError: '', lsError: '', error: 'Xung đột nhiều tab — đã dừng ghi đè để bảo toàn cả 2 bản' };
-                  this.lastWrite = Object.assign({ key, ts }, abortRes);
-                  return abortRes;
-                }
-                if (!conflictMerged) conflictStatus = 'overwritten';
-                this._recordConflict({
-                  key,
-                  type: conflictMerged ? 'multi_tab_merged' : (lockContested ? 'lock_contested_overwrite' : 'multi_tab_overwrite'),
-                  status: conflictStatus,
-                  rev: latest.rev || 0,
-                  localCs: localCsNow,
-                  remoteCs: remoteCsNow,
-                  remoteWid: latest.wid || lease.holder || 'other',
-                  merged: conflictMerged,
-                  localVal: val,
-                  remoteVal: latest.v,
-                  lockContested
-                });
-                this.syncWarning = conflictMerged
-                  ? `Đã phát hiện và tự GỘP dữ liệu "${key}" giữa 2 tab (giữ nguyên bản cũ trong nhật ký).`
-                  : `Cảnh báo xung đột nhiều tab ở "${key}": đã ghi đè nhưng lưu trọn cả 2 phiên bản trong mục Giải quyết xung đột.`;
-              }
-            }
-            if (latest.ts > ts) ts = latest.ts;
-            if (latest.ts === ts && latest.rev >= rev) {
-              rev = latest.rev + 1;
-              this._revSeq = Math.max(this._revSeq, rev);
-            }
-          }
-        } catch (e) {}
-
-        let valJson = '';
-        try { valJson = JSON.stringify(writeVal); } catch (e) {
-          this.lastError = 'JSON: ' + (e && e.message ? e.message : e);
-          this.lastOk = false;
-          const failRes = { ok: false, primaryOk: false, fallbackOk: false, mirrorSkipped: false, lsFallback: false, gmOnly: false, degraded: false, verified: false, verifyStatus: 'failed', conflictDetected, conflictMerged, conflictStatus, lockContested, gmError: '', lsError: '', error: this.lastError };
-          this.lastWrite = Object.assign({ key, ts }, failRes);
-          return failRes;
-        }
-        const cs = fnv1aHex(valJson);
-
-        let s = '';
-        try { s = JSON.stringify({ __grimEnv: 1, ts, rev, wid: this.writerId, cs, v: writeVal }); } catch (e) {
-          this.lastError = 'JSON: ' + (e && e.message ? e.message : e);
-          this.lastOk = false;
-          const failRes = { ok: false, primaryOk: false, fallbackOk: false, mirrorSkipped: false, lsFallback: false, gmOnly: false, degraded: false, verified: false, verifyStatus: 'failed', conflictDetected, conflictMerged, conflictStatus, lockContested, gmError: '', lsError: '', error: this.lastError };
-          this.lastWrite = Object.assign({ key, ts }, failRes);
-          return failRes;
-        }
-      let primaryOk = false, fallbackOk = false, mirrorSkipped = false, gmError = '', lsError = '';
+    set(key, val) {
+      const ts = Date.now();
+      const rev = ++this._revSeq;
+      let s = '';
+      try { s = JSON.stringify({ __grimEnv: 1, ts, rev, v: val }); } catch (e) { return { ok: false }; }
+      let ok = false;
       if (this.hasGM) {
-        try { GM_setValue(key, s); primaryOk = true; }
-        catch (e) { gmError = 'GM write: ' + (e && e.message ? e.message : e); }
+        try { GM_setValue(key, s); ok = true; } catch (e) {}
       }
-      const isHeavy = this._isHeavyKey(key, s);
-      if (this.hasGM && primaryOk && isHeavy) {
-        // Chỉ gỡ bản sao nặng trên localStorage sau khi xác minh GM thực sự đọc lại khớp checksum
-        const gmChk = this._readBoth(key).gmRec;
-        const gmOkNow = !!(gmChk && gmChk.env && gmChk.rev === rev && gmChk.ts === ts && gmChk.cs === cs && this._checksumVal(gmChk.v) === cs);
-        if (gmOkNow) {
-          mirrorSkipped = true;
-          try { localStorage.removeItem(key); } catch (e) {}
-        } else {
-          primaryOk = false;
-          gmError = 'GM verify failed before skipping localStorage mirror';
-          try { localStorage.setItem(key, s); fallbackOk = true; }
-          catch (e) { lsError = 'LS write: ' + (e && e.message ? e.message : e); }
-        }
+      const isHeavy = GM_ONLY_HEAVY_KEYS.has(key) || s.length > LS_MIRROR_MAX_CHARS;
+      if (!this.hasGM || !ok || !isHeavy) {
+        try { localStorage.setItem(key, s); ok = true; } catch (e) {}
       } else {
-        try { localStorage.setItem(key, s); fallbackOk = true; }
-        catch (e) { lsError = 'LS write: ' + (e && e.message ? e.message : e); }
+        try { localStorage.removeItem(key); } catch (e) {}
       }
-
-      const verifyRequested = !!(opts && opts.verify);
-      let verifyStatus = 'not_requested';
-      let verified = false;
-      if (verifyRequested) {
-        const chk = this._readBoth(key);
-        const gmMatch = !!(primaryOk && chk.gmRec && chk.gmRec.env && chk.gmRec.rev === rev && chk.gmRec.ts === ts && chk.gmRec.cs === cs && this._checksumVal(chk.gmRec.v) === cs);
-        const lsMatch = !!(fallbackOk && chk.lsRec && chk.lsRec.env && chk.lsRec.rev === rev && chk.lsRec.ts === ts && chk.lsRec.cs === cs && this._checksumVal(chk.lsRec.v) === cs);
-        if (primaryOk && !gmMatch) { primaryOk = false; gmError = gmError || 'GM verify checksum/rev mismatch'; }
-        if (fallbackOk && !lsMatch) { fallbackOk = false; lsError = lsError || 'LS verify checksum/rev mismatch'; }
-        verified = gmMatch || lsMatch;
-        verifyStatus = verified ? 'verified' : 'failed';
-      }
-
-      const ok = this.hasGM ? (primaryOk || fallbackOk) : fallbackOk;
-      if (ok) {
-        this._knownMeta[key] = { env: true, ts, rev, wid: this.writerId, cs };
-      }
-      const lsFallback = !!(this.hasGM && !primaryOk && fallbackOk);
-      const gmOnly = !!(this.hasGM && primaryOk && !fallbackOk && !mirrorSkipped);
-      const degraded = lsFallback || gmOnly;
-      if (!ok) {
-        this.runtimeStatus = 'broken';
-        this.backend = 'LỖI LƯU TRỮ';
-      } else if (this.hasGM) {
-        if (primaryOk && (fallbackOk || mirrorSkipped)) { this.runtimeStatus = 'dual_ok'; this.backend = 'GM + localStorage'; }
-        else if (primaryOk) { this.runtimeStatus = 'gm_only'; this.backend = 'GM OK (localStorage đầy)'; }
-        else { this.runtimeStatus = 'ls_fallback'; this.backend = 'chỉ localStorage (GM lỗi)'; }
-      } else {
-        this.runtimeStatus = 'ls_only';
-        this.backend = 'localStorage';
-      }
-      const errParts = [gmError, lsError].filter(Boolean);
-      this.lastOk = ok;
-      this.lastError = errParts.join(' | ');
-        const res = {
-          ok, primaryOk, fallbackOk, mirrorSkipped, lsFallback, gmOnly, degraded,
-          verified: ok && verified,
-          verifyStatus: ok ? verifyStatus : (verifyRequested ? 'failed' : 'not_requested'),
-          conflictDetected, conflictMerged, conflictStatus, lockContested,
-          cs, ts, rev, gmError, lsError,
-          error: ok ? (degraded ? this.lastError : '') : (this.lastError || 'Không thể ghi bộ nhớ')
-        };
-        this.lastWrite = Object.assign({ key, ts }, res);
-        return res;
-      } finally {
-        this._releaseLeaseLock(lease && lease.lockKey);
-      }
-    },
-    getLocalStorageUsage() {
-      let totalChars = 0, grimChars = 0, grimHeavyChars = 0, grimKeys = 0, totalKeys = 0;
-      const otherList = [];
-      try {
-        totalKeys = localStorage.length;
-        for (let i = 0; i < totalKeys; i++) {
-          const k = localStorage.key(i);
-          if (k == null) continue;
-          const v = localStorage.getItem(k) || '';
-          const sz = k.length + v.length;
-          totalChars += sz;
-          if (GRIM_LS_PREFIX_RX.test(k)) {
-            grimKeys++;
-            grimChars += sz;
-            if (this._isHeavyKey(k, v)) grimHeavyChars += sz;
-          } else {
-            otherList.push({ key: k, bytes: sz * 2 });
-          }
-        }
-      } catch (e) {}
-      otherList.sort((a, b) => b.bytes - a.bytes);
-      return {
-        totalBytes: totalChars * 2,
-        grimBytes: grimChars * 2,
-        grimHeavyBytes: grimHeavyChars * 2,
-        otherBytes: Math.max(0, totalChars - grimChars) * 2,
-        grimKeys,
-        totalKeys,
-        topOtherKeys: otherList.slice(0, 3)
-      };
-    },
-    reclaimLocalStorageMirror() {
-      if (!this.hasGM) return { ok: false, freedBytes: 0, removedCount: 0, failedSync: 0, reason: 'Không có GM Storage' };
-      const probeK = 'grim_gm_alive_probe_v1';
-      const probeT = 'ok_' + Date.now();
-      let gmAlive = false;
-      try {
-        GM_setValue(probeK, probeT);
-        gmAlive = GM_getValue(probeK, null) === probeT;
-      } catch (e) { gmAlive = false; }
-      try { if (typeof GM_deleteValue === 'function') GM_deleteValue(probeK); } catch (e) {}
-      if (!gmAlive) return { ok: false, freedBytes: 0, removedCount: 0, failedSync: 0, reason: 'GM Storage không phản hồi' };
-
-      let freedChars = 0, removedCount = 0, failedSync = 0;
-      const toCheck = [];
-      try {
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && GRIM_LS_PREFIX_RX.test(k)) toCheck.push(k);
-        }
-      } catch (e) {}
-
-      for (const k of toCheck) {
-        try {
-          const rawLs = localStorage.getItem(k);
-          if (rawLs == null) continue;
-          if (k === 'grim_store_probe_v1' || k === 'grim_gm_alive_probe_v1') {
-            localStorage.removeItem(k);
-            freedChars += k.length + rawLs.length;
-            removedCount++;
-            continue;
-          }
-          if (!this._isHeavyKey(k, rawLs)) continue;
-          const lsRec = this._unwrap(rawLs);
-          let gmRec = null;
-          try {
-            const rawGm = GM_getValue(k, null);
-            if (rawGm != null) gmRec = this._unwrap(rawGm);
-          } catch (e) {}
-          // Nếu cùng revision nhưng khác checksum giữa GM và LS -> KHÔNG xóa bản localStorage
-          if (gmRec && lsRec && this._sameRevDiffCs(gmRec, lsRec)) {
-            this._recordConflict({ key: k, type: 'same_rev_checksum_mismatch', localCs: gmRec.cs, remoteCs: lsRec.cs, remoteWid: lsRec.wid || 'localStorage', savedPrev: lsRec.v });
-            failedSync++;
-            continue;
-          }
-          let verifiedOnGm = false;
-          if (!gmRec || (lsRec && this._isStrictlyNewer(lsRec, gmRec))) {
-            const syncRes = this._syncToGmVerified(k, lsRec);
-            verifiedOnGm = syncRes.ok;
-          } else if (gmRec) {
-            const gmCs = this._checksumVal(gmRec.v);
-            verifiedOnGm = !gmRec.cs || gmRec.cs === gmCs;
-          }
-          if (verifiedOnGm) {
-            localStorage.removeItem(k);
-            freedChars += k.length + rawLs.length;
-            removedCount++;
-          } else {
-            failedSync++;
-          }
-        } catch (e) { failedSync++; }
-      }
-      if (failedSync > 0) {
-        this.syncWarning = `Có ${failedSync} khóa không xác minh được (hoặc xung đột checksum) trên GM — đã giữ nguyên ở cả hai kho để tránh mất dữ liệu.`;
-      }
-      return { ok: true, freedBytes: freedChars * 2, removedCount, failedSync, reason: '' };
-    },
-    testHealth() {
-      const k = 'grim_store_probe_v1';
-      const token = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-      let gmOk = false, lsOk = false, gmErr = '', lsErr = '';
-      if (this.hasGM) {
-        try {
-          GM_setValue(k, JSON.stringify({ t: token }));
-          const raw = GM_getValue(k, null);
-          const p = typeof raw === 'string' ? JSON.parse(raw) : raw;
-          gmOk = !!(p && p.t === token);
-          if (!gmOk) gmErr = 'GM đọc lại không khớp';
-        } catch (e) { gmErr = e && e.message ? String(e.message) : String(e); }
-        try { if (typeof GM_deleteValue === 'function') GM_deleteValue(k); } catch (e) {}
-      } else {
-        gmErr = 'API GM không khả dụng';
-      }
-      const tryLsProbe = () => {
-        lsOk = false; lsErr = '';
-        try {
-          localStorage.setItem(k, JSON.stringify({ t: token }));
-          const raw = localStorage.getItem(k);
-          const p = raw ? JSON.parse(raw) : null;
-          lsOk = !!(p && p.t === token);
-          if (!lsOk) lsErr = 'localStorage đọc lại không khớp';
-        } catch (e) { lsErr = e && e.message ? String(e.message) : String(e); }
-        try { localStorage.removeItem(k); } catch (e) {}
-      };
-      tryLsProbe();
-      if (gmOk && !lsOk && /quota/i.test(lsErr)) {
-        const rec = this.reclaimLocalStorageMirror();
-        if (rec.ok && rec.removedCount > 0) tryLsProbe();
-      }
-
-      const usage = this.getLocalStorageUsage();
-      const ok = this.hasGM ? (gmOk || lsOk) : lsOk;
-      const fullOk = this.hasGM ? (gmOk && lsOk) : lsOk;
-      const lsFallback = !!(this.hasGM && !gmOk && lsOk);
-      const gmOnly = !!(this.hasGM && gmOk && !lsOk);
-      const degraded = lsFallback || gmOnly;
-      let statusLabel = 'Lỗi cả hai kho';
-      if (this.hasGM) {
-        if (gmOk && lsOk) { statusLabel = 'GM + localStorage OK'; this.runtimeStatus = 'dual_ok'; this.backend = 'GM + localStorage'; }
-        else if (gmOk) { statusLabel = 'GM chính OK (localStorage đầy/lỗi)'; this.runtimeStatus = 'gm_only'; this.backend = 'GM OK (localStorage đầy)'; }
-        else if (lsOk) { statusLabel = 'Chỉ localStorage OK (GM lỗi)'; this.runtimeStatus = 'ls_fallback'; this.backend = 'chỉ localStorage (GM lỗi)'; }
-        else { this.runtimeStatus = 'broken'; this.backend = 'LỖI LƯU TRỮ'; }
-      } else {
-        statusLabel = lsOk ? 'localStorage OK (không có GM)' : 'localStorage LỖI';
-        this.runtimeStatus = lsOk ? 'ls_only' : 'broken';
-        this.backend = lsOk ? 'localStorage' : 'LỖI LƯU TRỮ';
-      }
-      return { ok, fullOk, degraded, lsFallback, gmOnly, hasGM: this.hasGM, gmOk, lsOk, gmErr, lsErr, statusLabel, usage };
-    }
-  };
-  try {
-    window.addEventListener('storage', e => {
-      if (e && e.key && GRIM_LS_PREFIX_RX.test(e.key) && !e.key.startsWith('grim_lock_v1:') && e.key !== 'grim_conflict_queue_v1' && e.newValue) {
-        try {
-          const rec = Store._unwrap(e.newValue);
-          if (rec && rec.wid && rec.wid !== Store.writerId) {
-            const known = Store._knownMeta[e.key];
-            if (known && known.cs && rec.cs && known.cs !== rec.cs) {
-              Store._recordConflict({ key: e.key, type: 'storage_event_other_tab', status: 'detected', rev: rec.rev || 0, localCs: known.cs, remoteCs: rec.cs || '', remoteWid: rec.wid, remoteVal: rec.v });
-            }
-          }
-        } catch (err) {}
-      }
-    });
-  } catch (e) {}
-  try { Store.reclaimLocalStorageMirror(); } catch (e) {}
-
-  // ==================== 1B. GIÁM SÁT HIỆU NĂNG (PerformanceObserver) & BỘ ĐIỀU PHỐI GRIMSCHED (v3.4.1) ====================
-  const GrimPerf = {
-    startedAt: Date.now(),
-    lt: { supported: false, count: 0, totalMs: 0, maxMs: 0, recent: [] },
-    loaf: { supported: false, count: 0, totalMs: 0, blockingMs: 0, styleLayoutMs: 0, maxMs: 0 },
-    mo: {
-      scopeMode: 'childList-only (không bật attributes/characterData)',
-      totalEvents: 0,
-      ignoredOwn: 0,
-      regions: { chat: 0, input: 0, sys: 0, nav: 0, other: 0 },
-      lastRegion: ''
-    },
-    sched: { queued: 0, coalesced: 0, runs: 0, deferredBusy: 0, lastRunMs: 0, maxRunMs: 0, totalRunMs: 0, lastThrottleMs: 120 },
-    _inited: false,
-    init() {
-      if (this._inited) return;
-      this._inited = true;
-      try {
-        if (typeof PerformanceObserver !== 'function' || !Array.isArray(PerformanceObserver.supportedEntryTypes)) return;
-        const sup = PerformanceObserver.supportedEntryTypes;
-        if (sup.includes('longtask')) {
-          this.lt.supported = true;
-          const poLt = new PerformanceObserver(list => {
-            for (const ent of list.getEntries()) {
-              const dur = Number(ent.duration) || 0;
-              this.lt.count++;
-              this.lt.totalMs += dur;
-              if (dur > this.lt.maxMs) this.lt.maxMs = dur;
-              this.lt.recent.push({ at: Math.round(ent.startTime || 0), ms: Math.round(dur) });
-              if (this.lt.recent.length > 8) this.lt.recent.shift();
-            }
-          });
-          poLt.observe({ type: 'longtask', buffered: true });
-        }
-        if (sup.includes('long-animation-frame')) {
-          this.loaf.supported = true;
-          const poLoaf = new PerformanceObserver(list => {
-            for (const ent of list.getEntries()) {
-              const dur = Number(ent.duration) || 0;
-              const blk = Number(ent.blockingDuration) || 0;
-              this.loaf.count++;
-              this.loaf.totalMs += dur;
-              this.loaf.blockingMs += blk;
-              if (dur > this.loaf.maxMs) this.loaf.maxMs = dur;
-              if (ent.styleAndLayoutStart > 0) {
-                this.loaf.styleLayoutMs += Math.max(0, (ent.startTime + dur) - ent.styleAndLayoutStart);
-              }
-            }
-          });
-          poLoaf.observe({ type: 'long-animation-frame', buffered: true });
-        }
-      } catch (e) {}
-    },
-    classifyDomRegion(el) {
-      if (!el || !el.closest) return 'other';
-      if (el.closest('ms-autoscroll-container, ms-chat-turn, ms-chat-session-view, ms-chat-view, .chat-view')) return 'chat';
-      if (el.closest('ms-prompt-box, ms-prompt-input, .prompt-box-container, .prompt-input-wrapper')) return 'input';
-      if (el.closest('ms-system-instructions, ms-system-instructions-panel, ms-right-side-panel, ms-run-settings, [data-grim-sys-panel="1"]')) return 'sys';
-      if (el.closest('ms-toolbar, header, nav, mat-sidenav, .mat-drawer, [data-pico-pc="topbar"], [data-pico-pc="leftnav"]')) return 'nav';
-      return 'other';
-    },
-    recordMoEvent(region) {
-      this.mo.totalEvents++;
-      if (region in this.mo.regions) this.mo.regions[region]++;
-      else this.mo.regions.other++;
-      this.mo.lastRegion = region;
+      return { ok };
     }
   };
 
+  // Bộ điều phối gom nhịp quét DOM siêu nhẹ (tự giãn khi đang cuộn/gõ/AI đang viết)
   const GrimSched = {
     _tasks: new Map(),
     _rafId: 0,
@@ -788,45 +118,29 @@
       const now = Date.now();
       let ms = 120;
       try {
-        if (typeof lastTypeTs === 'number' && now - lastTypeTs < 650) ms = Math.max(ms, 750);
-        if (typeof lastScrollTs === 'number' && now - lastScrollTs < 550) ms = Math.max(ms, 520);
-        if (typeof isModelGenerating === 'function' && isModelGenerating()) ms = Math.max(ms, 900);
+        if (typeof lastTypeTs === 'number' && now - lastTypeTs < 650) ms = Math.max(ms, 700);
+        if (typeof lastScrollTs === 'number' && now - lastScrollTs < 550) ms = Math.max(ms, 500);
+        if (typeof isModelGenerating === 'function' && isModelGenerating()) ms = Math.max(ms, 850);
       } catch (e) {}
-      GrimPerf.sched.lastThrottleMs = ms;
       return ms;
     },
     schedule(id, fn, opts = {}) {
       if (!id || typeof fn !== 'function') return;
       const urgent = !!(opts && opts.urgent);
       const minDelay = Math.max(0, Number(opts && opts.delay) || 0);
-      if (this._tasks.has(id)) GrimPerf.sched.coalesced++;
-      else GrimPerf.sched.queued++;
       const prev = this._tasks.get(id);
-      this._tasks.set(id, {
-        fn,
-        urgent: urgent || !!(prev && prev.urgent),
-        readyAt: Date.now() + minDelay
-      });
+      this._tasks.set(id, { fn, urgent: urgent || !!(prev && prev.urgent), readyAt: Date.now() + minDelay });
       this._arm();
-    },
-    cancel(id) {
-      this._tasks.delete(id);
     },
     _arm(explicitDelay = 0) {
       if (this._rafId || this._tmId) return;
       if (explicitDelay > 0 || document.hidden) {
-        this._tmId = setTimeout(() => {
-          this._tmId = 0;
-          this._flush();
-        }, Math.max(16, explicitDelay));
+        this._tmId = setTimeout(() => { this._tmId = 0; this._flush(); }, Math.max(16, explicitDelay));
         return;
       }
       this._rafId = requestAnimationFrame(() => {
         this._rafId = 0;
-        this._tmId = setTimeout(() => {
-          this._tmId = 0;
-          this._flush();
-        }, 0);
+        this._tmId = setTimeout(() => { this._tmId = 0; this._flush(); }, 0);
       });
     },
     _flush() {
@@ -837,38 +151,22 @@
       let hasUrgent = false;
       this._tasks.forEach(t => { if (t.urgent) hasUrgent = true; });
       if (!hasUrgent && elapsed < throttleMs) {
-        GrimPerf.sched.deferredBusy++;
         this._arm(Math.max(40, throttleMs - elapsed));
         return;
       }
       const due = [];
       let nextPendingAt = Infinity;
       for (const [id, task] of this._tasks.entries()) {
-        if (task.urgent || now >= task.readyAt) {
-          due.push([id, task]);
-          this._tasks.delete(id);
-        } else if (task.readyAt < nextPendingAt) {
-          nextPendingAt = task.readyAt;
-        }
+        if (task.urgent || now >= task.readyAt) { due.push([id, task]); this._tasks.delete(id); }
+        else if (task.readyAt < nextPendingAt) nextPendingAt = task.readyAt;
       }
       if (!due.length) {
         if (nextPendingAt < Infinity) this._arm(Math.max(24, nextPendingAt - now));
         return;
       }
       this._lastFlushAt = now;
-      const t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-      for (const [id, task] of due) {
-        safeRun('sched:' + id, task.fn);
-      }
-      const t1 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-      const dur = Math.max(0, t1 - t0);
-      GrimPerf.sched.runs++;
-      GrimPerf.sched.lastRunMs = dur;
-      GrimPerf.sched.totalRunMs += dur;
-      if (dur > GrimPerf.sched.maxRunMs) GrimPerf.sched.maxRunMs = dur;
-      if (this._tasks.size) {
-        this._arm(Math.max(40, nextPendingAt < Infinity ? (nextPendingAt - Date.now()) : throttleMs));
-      }
+      for (const [id, task] of due) safeRun('sched:' + id, task.fn);
+      if (this._tasks.size) this._arm(Math.max(40, nextPendingAt < Infinity ? (nextPendingAt - Date.now()) : throttleMs));
     }
   };
 
@@ -1162,7 +460,7 @@
   const CAT_THEMES = {
     y2k: {
       id: 'y2k', label: '💻 Y2K',
-      defFont: 'chakra', defHead: 'chakra-h', defCodeFont: 'jetbrains', defBg: 'y2k', defBq: 'y2k', defCode: 'y2k', defArt: 'pixel',
+      defFont: 'chakra', defHead: 'chakra-h', defCodeFont: 'jetbrains', defBg: 'y2k', defBq: 'y2k', defCode: 'y2k', defArt: 'pixel', defFx: 'starfall',
       uTag: '★ PRETTY.EXE ── ( ^ 3 ^ )✧  [─][✕]', mTag: '♥♥♥ CHAT.EXE ── ( ≧ u ≦ ) ★  [─][□][✕]', uKao: '[ ( ✧ ω ✧ ) PLAYER_1 // 03:40 ]', foot: "[ ( ' ω ' ) SPARKLE // 03:40 ]", runText: '★ Gửi',
       ph: 'Nhập tin nhắn vào cửa sổ CHAT.EXE... ★',
       dark:  { bg: '#09090b', panel: '#121215', panel2: '#27272a', text: '#f4f4f5', a1: '#e4e4e7', a2: '#60a5fa', q: '#7dd3fc', it: '#fef08a', bq: '#f9a8d4', bold: '#93c5fd' },
@@ -1170,7 +468,7 @@
     },
     pico: {
       id: 'pico', label: '☂️ Pico',
-      defFont: 'chakra', defHead: 'chakra-h', defCodeFont: 'jetbrains', defBg: 'pico', defBq: 'y2k', defCode: 'y2k', defArt: 'pixel',
+      defFont: 'chakra', defHead: 'chakra-h', defCodeFont: 'jetbrains', defBg: 'pico', defBq: 'y2k', defCode: 'y2k', defArt: 'pixel', defFx: 'paw',
       uTag: '( ✧ ∇ ✧ )╯ PLAYER 1 ★', mTag: 'PicoChat ☂ ヽ( ˘ ▽ ˘ )ノ', uKao: "☂ ( * ´ ᴗ ' ) // PICO_USER", foot: '( ✧ ω ✧ ) ☕', runText: '☂ Gửi',
       ph: 'Viết lời nhắn vào phòng PicoChat ☂...',
       dark:  { bg: '#0b0f17', panel: '#141d2b', panel2: '#2c4259', text: '#e2e8f0', a1: '#7aa2c4', a2: '#4b6b88', q: '#38bdf8', it: '#93c5fd', bq: '#f472b6', bold: '#38bdf8' },
@@ -1178,7 +476,7 @@
     },
     lolita: {
       id: 'lolita', label: '🎀 Lolita',
-      defFont: 'chakra', defHead: 'comfortaa-h', defCodeFont: 'quicksand-c', defBg: 'lolita', defBq: 'lolita', defCode: 'lolita', defArt: 'pixel',
+      defFont: 'chakra', defHead: 'comfortaa-h', defCodeFont: 'quicksand-c', defBg: 'lolita', defBq: 'lolita', defCode: 'lolita', defArt: 'pixel', defFx: 'spring',
       uTag: '🩹 PRETTY_USER ★ ── X X X', mTag: '🎀 LOLITA_BOT ── ✦ ── 🎀', uKao: '── X X X ────── 🧷 ──', foot: '︶︶︶ 🎀 ︶︶︶ 🍰 ︶︶︶', runText: '🎀 Gửi',
       ph: 'Ghi chú vào sổ lò xo Juminocore... 🎀',
       dark:  { bg: '#120914', panel: '#1f1326', panel2: '#342042', text: '#fdf2f8', a1: '#f9a8d4', a2: '#c084fc', q: '#2dd4bf', it: '#fde047', bq: '#ff4d8d', bold: '#ff4d8d' },
@@ -1186,7 +484,7 @@
     },
     dreamy: {
       id: 'dreamy', label: '☁️ Dreamy',
-      defFont: 'quicksand', defHead: 'quicksand-h', defCodeFont: 'quicksand-c', defBg: 'dreamy', defBq: 'dreamy', defCode: 'dreamy', defArt: 'vector',
+      defFont: 'quicksand', defHead: 'quicksand-h', defCodeFont: 'quicksand-c', defBg: 'dreamy', defBq: 'dreamy', defCode: 'dreamy', defArt: 'vector', defFx: 'meteor',
       uTag: '🌙 KITTY_USER ── 🐱☁️ ✦', mTag: '🌙 BUNNY_BOT ── 🐰🐰 🎀', uKao: '☁️ 12:00 PM ── ✿', foot: '────── ✦ 🐰 ✦ ──────', runText: '☁️ Gửi',
       ph: 'Thì thầm giấc mơ lên đám mây nhỏ... ☁️',
       dark:  { bg: '#161829', panel: '#241e38', panel2: '#31294a', text: '#ede9f5', a1: '#d99bb8', a2: '#8eb2db', q: '#88d4cc', it: '#f5e1a4', bq: '#f7d1e0', bold: '#f0a8c8' },
@@ -1194,7 +492,7 @@
     },
     vampire: {
       id: 'vampire', label: '🦇 Vampire',
-      defFont: 'chakra', defHead: 'playfair', defCodeFont: 'jetbrains', defBg: 'vampire', defBq: 'vampire', defCode: 'vampire', defArt: 'pixel',
+      defFont: 'chakra', defHead: 'playfair', defCodeFont: 'jetbrains', defBg: 'vampire', defBq: 'vampire', defCode: 'vampire', defArt: 'pixel', defFx: 'firefly',
       uTag: '🩸 BLOOD COVENANT ── 🗝️ [✕]', mTag: '🌹 ⟦ R ⟧ ── SANCTUARY OF ROSES ── 🥀', uKao: '🗡️ ── 🌹 ── 🗡️', foot: '🦇 ── ⚰️ THE END // 02:30 ── 🦇', runText: '🥀 Gửi',
       ph: 'Khắc lời thề lên cuộn giấy huyết nguyệt... 🥀',
       dark:  { bg: '#09090c', panel: '#100f14', panel2: '#1f0d13', text: '#f4f4f5', a1: '#d4af37', a2: '#991b1b', q: '#ff6b7b', it: '#fef08a', bq: '#ff6b7b', bold: '#d8b4fe' },
@@ -1202,7 +500,7 @@
     },
     ocean: {
       id: 'ocean', label: '🐋 Ocean',
-      defFont: 'quicksand', defHead: 'quicksand-h', defCodeFont: 'quicksand-c', defBg: 'ocean', defBq: 'ocean', defCode: 'ocean', defArt: 'vector',
+      defFont: 'quicksand', defHead: 'quicksand-h', defCodeFont: 'quicksand-c', defBg: 'ocean', defBq: 'ocean', defCode: 'ocean', defArt: 'vector', defFx: 'bubble',
       uTagDark: '🐋 CELESTIAL WHALE ｡°✩ 🌟', uTagLight: '🐋 STARLIGHT WHALE ｡°✩ 🌟',
       mTagDark: '🪼 drifting in starlight ｡°🌙 🐋', mTagLight: '🪼 drifting in daydreams ｡°✩ 🐋',
       uKao: '🫧 ｡° 🐚 ( ˘ ᵕ ˘ ) ✩°｡', footDark: '🫧 ｡° 🌙 ( ˘ ᵕ ˘ ) deep sea ✩°｡', footLight: '🫧 ｡° 🐚 ( ˘ ᵕ ˘ ) coral reef ✩°｡', runText: '🐋 Gửi',
@@ -1212,7 +510,7 @@
     },
     cotrang: {
       id: 'cotrang', label: '🪭 Cổ trang',
-      defFont: 'spectral-b', defHead: 'spectral', defCodeFont: 'ibm-plex', defBg: 'cotrang', defBq: 'cotrang', defCode: 'cotrang', defArt: 'vector',
+      defFont: 'spectral-b', defHead: 'spectral', defCodeFont: 'ibm-plex', defBg: 'cotrang', defBq: 'cotrang', defCode: 'cotrang', defArt: 'vector', defFx: 'autumn',
       uTagDark: '🏮 DẠ QUANG BÔI ── ✦', uTagLight: '🏮 CỐ NHÂN ĐỀ BÚT ── ✦',
       mTagDark: '🦋 ── ☁ XÍCH TÚ THOẠI BẢN ☁ ── 🦋', mTagLight: '❖ ── ☁ VÂN MỘNG THOẠI BẢN ☁ ── ❖',
       uKao: '回 ── ❀ ── 回', footDark: '回 ── ❀ Phong Hoa Tuyết Nguyệt ❀ ── 回', footLight: '回 ── ❀ Cẩm Tú Sơn Hà ❀ ── 回', runText: '🏮 Đề',
@@ -1222,7 +520,7 @@
     },
     cyberpunk: {
       id: 'cyberpunk', label: '🤖 Cyberpunk',
-      defFont: 'chakra', defHead: 'chakra-h', defCodeFont: 'jetbrains', defBg: 'cyberpunk', defBq: 'cyberpunk', defCode: 'cyberpunk', defArt: 'pixel',
+      defFont: 'chakra', defHead: 'chakra-h', defCodeFont: 'jetbrains', defBg: 'cyberpunk', defBq: 'cyberpunk', defCode: 'cyberpunk', defArt: 'pixel', defFx: 'rain',
       uTagDark: '★ NETRUNNER_ID // root@user:~#  [─][✕]', uTagLight: '★ NETRUNNER_USER // playing ◄ II ■ ►',
       mTagDark: '🐱 CAT_CYBER_Y2K.EXE // ● LIVE  [▲][✕]', mTagLight: 'ⓘ VIEWING: AI_STREAM ///////  ● ● ●',
       uKao: '////// SYS.STATUS: ONLINE ── ✦', footDark: '////// SYS.STATUS: ONLINE ── ✦ P2U STREAM ✦', footLight: '||||||| CYBER_Y2K_PROTOCOL ◊', runText: '⚡ Run',
@@ -1232,11 +530,19 @@
     },
     manga: {
       id: 'manga', label: '💥 Manga',
-      defFont: 'patrick-hand', defHead: 'chakra-h', defCodeFont: 'space-mono', defBg: 'manga', defBq: 'manga', defCode: 'manga', defArt: 'vector',
+      defFont: 'patrick-hand', defHead: 'chakra-h', defCodeFont: 'space-mono', defBg: 'manga', defBq: 'manga', defCode: 'manga', defArt: 'vector', defFx: 'star',
       uTag: 'L2 ▸ ORDER // ACTION', mTag: '△ ▸ PERSONA // SKILL', uKao: '─── ★ PHANTOM THIEVES ★ ───', foot: '─── 💥 TAKE YOUR HEART 💥 ───', runText: '💥 Gửi',
       ph: 'Viết lời thoại cho khung truyện tiếp theo... 💥',
       dark:  { bg: '#121215', panel: '#09090b', panel2: '#1f1f24', text: '#fafafa', a1: '#e11d48', a2: '#ffffff', q: '#38bdf8', it: '#facc15', bq: '#fb7185', bold: '#e11d48' },
       light: { bg: '#e4e4e7', panel: '#ffffff', panel2: '#f4f4f5', text: '#09090b', a1: '#e11d48', a2: '#18181b', q: '#0369a1', it: '#b45309', bq: '#be123c', bold: '#e11d48' }
+    },
+    simple: {
+      id: 'simple', label: '✨ Simple',
+      defFont: 'lora', defHead: 'playfair', defCodeFont: 'quicksand-c', defBg: 'solid', defBq: 'simple', defCode: 'simple', defArt: 'vector', defFx: 'star',
+      uTag: '', mTag: '', uKao: '', foot: '', runText: '✦ Gửi',
+      ph: 'Viết tiếp trang truyện của bạn tại đây... ✦',
+      dark:  { bg: '#0d0e14', panel: '#151622', panel2: '#1c1d2c', text: '#f2effa', a1: '#e2c275', a2: '#8b7ec8', q: '#f9b4ce', it: '#f3d689', bq: '#e2c275', bold: '#b8c4ff' },
+      light: { bg: '#f5f2eb', panel: '#fffdf8', panel2: '#f4eee0', text: '#241f2e', a1: '#a88256', a2: '#6b5b95', q: '#a63a66', it: '#9a6324', bq: '#a88256', bold: '#5b459e' }
     }
   };
 
@@ -1284,6 +590,7 @@
   };
 
   const CAT_BOX_STYLES = {
+    simple:    '✨ Simple (Nền trơn · Viền màu)',
     y2k:       '💻 Y2K Daizy!★ & Sao',
     lolita:    '🎀 Lolita Sổ Lò Xo & Folder',
     dreamy:    '☁️ Dreamy Sweet Memo & Tem',
@@ -1523,13 +830,6 @@
     flag: 'Dải cờ ruy-băng'
   };
 
-  const DEFAULT_CMDS = [
-    { id: 'g1', label: 'Đào sâu nội tâm', text: '(OOC: Khai thác sâu suy nghĩ, cảm xúc giằng xé và phản ứng tinh tế của nhân vật.)' },
-    { id: 'g2', label: 'Tả chậm cảnh', text: '(OOC: Viết chậm lại, miêu tả chi tiết không gian, ánh sáng, âm thanh và cử chỉ.)' },
-    { id: 'g3', label: 'Giữ góc nhìn', text: '(OOC: Giữ nguyên quyền kiểm soát lời thoại và hành động của nhân vật phía tôi.)' },
-    { id: 'g4', label: 'Mở nút thắt', text: '(OOC: Tạo một diễn biến mới hoặc bước ngoặt tự nhiên để đẩy mạch truyện đi tiếp.)' },
-    { id: 'g5', label: 'Chuyển cảnh', text: '(OOC: Chuyển mượt sang phân đoạn tiếp theo, lược bớt khoảng thời gian chờ.)' }
-  ];
 
   const FX_ITEMS = {
     star: '✦ Sao Pixel 4 Cánh',
@@ -1552,19 +852,47 @@
   };
 
   const SOUND_ITEMS = {
-    chime: '🎐 Chuông Chiêm Tinh',
+    typewriter: '⌨️ Máy Đánh Chữ',
+    chime: '🎐 Chuông Gió',
     pixel: '👾 Phím Pixel 8-Bit',
     piano: '🎹 Tiếng Đàn Cổ Điển',
     dreamcore: '📡 Nhiễu Sóng / Máy Cũ'
   };
 
+  function getGrimDefFx(themeId) {
+    if (themeId === 'aquadulce-forest' || themeId === 'mauve-duck-egg') return 'firefly';
+    if (themeId === 'orchid-dream' || themeId === 'back-in-black-heather') return 'flower';
+    if (themeId === 'neon-cyber-night') return 'rain';
+    if (themeId === 'candid-blue-dark') return 'snow';
+    return 'star';
+  }
+  function getY2kDefFx(themeId) {
+    if (themeId === 'cyber-cyan' || themeId === 'cyber-magenta' || themeId === 'post-apoc-amber' || themeId === 'post-apoc-phosphor') return 'rain';
+    if (themeId === 'pastel-cotton' || themeId === 'winamp-pink') return 'starfall';
+    return 'plus';
+  }
+  function getCatDefFx(themeId) {
+    return (CAT_THEMES[themeId] || CAT_THEMES.y2k).defFx || 'starfall';
+  }
+  function getDreamcoreDefFx(branchId) {
+    return (DREAMCORE_BRANCHES[branchId] || DREAMCORE_BRANCHES.lab).defFx || 'anom_hud';
+  }
+  function getSkinDefaultFx(skinId) {
+    const sk = skinId || CFG.skin;
+    if (sk === 'dreamcore') return [getDreamcoreDefFx(CFG.dreamcore.branch)];
+    if (sk === 'cat') return [getCatDefFx(CFG.cat.theme)];
+    if (sk === 'y2k') return [getY2kDefFx(CFG.y2k.theme)];
+    return [getGrimDefFx(CFG.theme)];
+  }
+
   const KAOMOJI_CATS = [{"id": "rec", "label": "Gần đây", "dot": "#94A3B8", "kw": "gan day recent lich su", "tone": ""}, {"id": "mine", "label": "Của tôi", "dot": "#FFD166", "kw": "cua toi mine custom rieng", "tone": ""}, {"id": "ed", "label": "Đã chỉnh", "dot": "#F472B6", "kw": "da chinh thai do tone", "tone": ""}, {"id": "vui", "label": "Vui vẻ", "dot": "#F6C945", "kw": "vui cuoi haha vui", "tone": "giọng vui vẻ, hớn hở, tươi tắn"}, {"id": "ngai", "label": "Ngại ngùng", "dot": "#FB7185", "kw": "ngai thenthung doimat ngai", "tone": "giọng ngại ngùng, bẽn lẽn, hơi lúng túng, đỏ mặt"}, {"id": "doi", "label": "Dỗi hờn", "dot": "#F59E0B", "kw": "doi hon gianlay doi", "tone": "giọng dỗi hờn, giận lẫy, nói ngược ý, ngầm mong được dỗ dành"}, {"id": "mia", "label": "Mỉa mai · Khinh bỉ", "dot": "#A78BFA", "kw": "mia khinh nghingo coithuong mia", "tone": "giọng mỉa mai, nghi ngờ, ngầm coi thường"}, {"id": "nguy", "label": "Nguy hiểm · Sát khí", "dot": "#EF4444", "kw": "satkhi nguyhiem dedoa lanh nguy", "tone": "giọng lạnh lùng, đe dọa, sát khí ngầm"}, {"id": "buon", "label": "Buồn · Khóc", "dot": "#38BDF8", "kw": "buon khoc nghen buon", "tone": "giọng buồn bã, nghẹn ngào, sắp khóc"}, {"id": "batluc", "label": "Bất lực · Nhún vai", "dot": "#94A3B8", "kw": "batluc nhunvai tuy kecau batluc", "tone": "giọng bất lực, buông xuôi, kiểu sao cũng được"}, {"id": "nhat", "label": "Nhạt · Hờ hững", "dot": "#CBD5E1", "kw": "nhat hoihung tho nhat", "tone": "giọng nhạt nhẽo, hờ hững, thờ ơ, cụt lủn"}, {"id": "yeu", "label": "Yêu thương · Nũng nịu", "dot": "#F472B6", "kw": "yeu thuong nung om hon yeu", "tone": "giọng ngọt ngào, trìu mến, nũng nịu"}, {"id": "ngac", "label": "Ngạc nhiên · Hoảng", "dot": "#FB923C", "kw": "ngac soc hoang ngac", "tone": "giọng ngạc nhiên, sửng sốt, hơi hoảng"}, {"id": "gian", "label": "Tức giận", "dot": "#DC2626", "kw": "gian tuc buc cau gian", "tone": "giọng tức giận, gắt gỏng, bực bội"}, {"id": "nghich", "label": "Tinh nghịch · Trêu", "dot": "#E879F9", "kw": "nghich treu dua nhay nghich", "tone": "giọng tinh nghịch, trêu chọc, đùa cợt"}, {"id": "tutin", "label": "Tự tin · Kiêu hãnh", "dot": "#FBBF24", "kw": "kieu ngao tutin", "tone": "giọng tự tin, kiêu hãnh, hơi vênh váo"}, {"id": "so", "label": "Sợ hãi · Lo lắng", "dot": "#60A5FA", "kw": "so so", "tone": "giọng sợ hãi, lo lắng, run rẩy"}, {"id": "met", "label": "Mệt · Buồn ngủ", "dot": "#818CF8", "kw": "met buonngu met", "tone": "giọng mệt mỏi, uể oải, buồn ngủ"}, {"id": "boiroi", "label": "Bối rối · Suy nghĩ", "dot": "#C084FC", "kw": "boiroi suynghi boiroi", "tone": "giọng bối rối, phân vân, đang suy nghĩ"}, {"id": "xinloi", "label": "Xin lỗi · Cảm ơn", "dot": "#34D399", "kw": "lephep xinloi", "tone": "giọng lễ phép, chân thành, hơi khép nép"}, {"id": "quyettam", "label": "Quyết tâm · Cổ vũ", "dot": "#10B981", "kw": "quyettam quyettam", "tone": "giọng quyết tâm, hăng hái, cổ vũ"}, {"id": "thu", "label": "Thú cưng · Động vật", "dot": "#F9A8D4", "kw": "thu dongvat thu", "tone": "giọng ngây ngô, dễ thương như thú nhỏ"}, {"id": "an", "label": "Ăn uống · Thèm", "dot": "#FDBA74", "kw": "anuong an", "tone": "giọng thèm thuồng, hào hứng chuyện ăn uống"}, {"id": "chao", "label": "Chào hỏi · Tạm biệt", "dot": "#2DD4BF", "kw": "tambiet chao", "tone": "giọng thân thiện, chào hỏi vui vẻ"}, {"id": "div", "label": "Thanh ngăn cách", "dot": "#2DD4BF", "kw": "divider ngan cach thanh trang tri", "tone": ""}];
 
   const BUILTIN_KAO = [["vui", "(＾▽＾)", "cuoi", ""], ["vui", "(≧▽≦)", "haha cuoito", ""], ["vui", "(*^▽^*)", "vuive", ""], ["vui", "ヽ(・∀・)ﾉ", "yay", ""], ["vui", "٩(◕‿◕)۶", "hihi", ""], ["vui", "(๑˃ᴗ˂)ﻭ", "phankhich", "giọng phấn khích, hào hứng"], ["vui", "(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧", "lapanh", "giọng phấn khích, hào hứng"], ["vui", "(っ˘ω˘ς )", "manmuon", "giọng mãn nguyện, thư thái"], ["vui", "(˙▿˙)", "ngo", ""], ["vui", "＼(＾▽＾)／", "hoanho", ""], ["vui", "(◕‿◕)", "tuoi", ""], ["vui", "(^▽^)", "vuivui", ""], ["vui", "(✿◠‿◠)", "tuoitan", ""], ["vui", "(•‿•)", "mim", ""], ["vui", "(＾ｖ＾)", "hehe", ""], ["vui", "ヽ(✿ﾟ▽ﾟ)ノ", "nhayco", "giọng phấn khích, hào hứng"], ["vui", "(ᗒᗨᗕ)", "sungsuong", ""], ["vui", "(＾▽＾)／", "giotay", ""], ["vui", "٩(｡•́‿•̀｡)۶", "haohung", "giọng phấn khích, hào hứng"], ["vui", "(≧◡≦)", "khoaichi", ""], ["vui", "(*´▽`*)", "mantoi", "giọng mãn nguyện, thư thái"], ["vui", "ヾ(＾∇＾)", "hihihi", ""], ["vui", "(✯◡✯)", "longlanh", ""], ["vui", "(☆▽☆)", "saosang", "giọng phấn khích, hào hứng"], ["vui", "(^_^)", "binhyen", ""], ["vui", "(o^▽^o)", "tuoicuoi", ""], ["vui", "(⌒▽⌒)☆", "raro", ""], ["vui", "(*≧ω≦*)", "khoaiqua", ""], ["vui", "ヽ(>∀<☆)ノ", "reo", "giọng phấn khích, hào hứng"], ["vui", "(⌒‿⌒)", "cuoinhe", ""], ["vui", "(*^ω^*)", "vuiqua", ""], ["vui", "(￣▽￣)", "hihe", ""], ["vui", "(°▽°)", "cuoihon", ""], ["vui", "(＾∀＾)", "tuoiroi", ""], ["vui", "(*≧▽≦)", "sungqua", ""], ["vui", "٩(^ᴗ^)۶", "ye", ""], ["vui", "(*^‿^*)", "vuinhe", ""], ["vui", "(✧ω✧)", "lapla", ""], ["vui", "(^人^)", "xuoitay", ""], ["vui", "(☆ω☆)", "sangmat", ""], ["ngai", "(⁄ ⁄•⁄ω⁄•⁄ ⁄)", "domat", ""], ["ngai", "(〃▽〃)", "ngaiqua", ""], ["ngai", "(/ω＼)", "chemat", ""], ["ngai", "(*/ω＼*)", "xauho", ""], ["ngai", "(〃ω〃)", "benlen", ""], ["ngai", "(◡‿◡✿)", "dutdat", ""], ["ngai", "(⸝⸝⸝°_°⸝⸝⸝)", "lungtung", "giọng lúng túng, bối rối, không biết nói gì"], ["ngai", "(//▽//)", "ngaingung", ""], ["ngai", "(｡•́︿•̀｡)", "rutre", "giọng rụt rè, e dè, nhỏ nhẹ"], ["ngai", "(〃∀〃)", "ngaingai", ""], ["ngai", "(⁄ ⁄>⁄ ▽ ⁄<⁄ ⁄)", "hongma", ""], ["ngai", "(*ﾉωﾉ)", "giaumat", ""], ["ngai", "(ノ_ノ)", "nupmat", ""], ["ngai", "(´,,•ω•,,)", "lenen", ""], ["ngai", "(*μ_μ)", "cuidau", ""], ["ngai", "(〃＾▽＾〃)", "ngaicuoi", ""], ["ngai", "(//ω//)", "hongtai", ""], ["ngai", "(///▽///)", "dochin", ""], ["ngai", "(⁄ ⁄•⁄-⁄•⁄ ⁄)", "engai", ""], ["ngai", "(*/▽＼*)", "bitmat", ""], ["ngai", "(〃´∀`)", "thenthungqua", ""], ["ngai", "(ﾉ*>∀<)ﾉ♡", "ngaiyeu", ""], ["ngai", "(｡>﹏<｡)", "hoingai", ""], ["ngai", "(⸝⸝ᵕᴗᵕ⸝⸝)", "ehe", ""], ["ngai", "(˶ᵔ ᵕ ᵔ˶)", "dihong", ""], ["ngai", "(*ﾟーﾟ)ゞ", "gaidau", "giọng ngượng nghịu, gãi đầu cười trừ"], ["ngai", "(・・;)", "ngapngung", ""], ["ngai", "(〃ﾉωﾉ)", "naptay", ""], ["ngai", "(◞‸◟；)", "nhutnhat", "giọng rụt rè, e dè, nhỏ nhẹ"], ["ngai", "(｡>_<｡)", "bopmieng", ""], ["ngai", "(〃ω〃 )ゞ", "ngaigai", ""], ["ngai", "(*´ω`*)", "emlem", ""], ["ngai", "(⁄ ⁄◕⁄ω⁄◕⁄ ⁄)", "dodu", ""], ["ngai", "(/ω・＼)", "henhin", "giọng ngại ngùng, lén nhìn"], ["ngai", "(｡･･｡)", "imngai", ""], ["ngai", "(〃>_<;〃)", "lungtungqua", "giọng lúng túng, bối rối, không biết nói gì"], ["ngai", "(￣▽￣*)", "cuoithen", ""], ["ngai", "(*/_＼)", "giaungai", ""], ["ngai", "(//∇//)", "dongai", ""], ["doi", "(｀ε´)", "phong", ""], ["doi", "(￣^￣)", "hu", ""], ["doi", "(｀へ´)", "choc", "giọng cố tình chọc tức, dỗi ra mặt"], ["doi", "(・へ・)", "bialay", ""], ["doi", "(╯︵╰,)", "tuithan", "giọng tủi thân, ấm ức"], ["doi", "(¬､¬)", "khongthem", ""], ["doi", "(￣ヘ￣)", "hung", ""], ["doi", "(っ- ‸ – ς)", "doihon", ""], ["doi", "(︶^︶)", "quaydi", ""], ["doi", "(￣︿￣)", "xiu", ""], ["doi", "( ` ω ´ )", "phungphiu", ""], ["doi", "(・`ω´・)", "doinhe", ""], ["doi", "(๑•̀ㅁ•́๑)", "phongma", ""], ["doi", "( •̀ - •́ )", "khongchoi", ""], ["doi", "(¬ε¬)", "bimoi", ""], ["doi", "(`ε´ )", "chumoi", ""], ["doi", "(；￣Д￣)", "hungnhe", ""], ["doi", "(＞︿＜)", "ammuc", "giọng tủi thân, ấm ức"], ["doi", "(ᗒᗣᗕ)՞", "oaoa", ""], ["doi", "( ˘･з･)", "traumoi", ""], ["doi", "(￣ε￣)", "chumo", ""], ["doi", "(´ε｀ )", "hondoi", ""], ["doi", "(-.-)", "lomo", ""], ["doi", "(｀^´)", "hutmui", ""], ["doi", "(￣ヘ￣;)", "bucdoi", ""], ["doi", "(ꏿ﹏ꏿ;)", "tutui", "giọng tủi thân, ấm ức"], ["doi", "(´-ε-`)", "giandoi", ""], ["doi", "(・ε・`)", "kemvui", ""], ["doi", "(｀Д´)", "hamhuc", ""], ["doi", "(｀Д´)ﾉ", "doiqua", ""], ["doi", "(￣ε￣;)", "hotmieng", ""], ["doi", "( ꒪ꇴ꒪ )", "hoa", ""], ["doi", "(｀ε´)ﾉ", "khongnghe", ""], ["doi", "(´・ε・`)", "lemnhem", ""], ["doi", "(￣^￣)ﾉ", "bodi", ""], ["doi", "( ・`ω・´)", "bungphiu", ""], ["doi", "(＞ε＜)", "ucuc", ""], ["doi", "(¬ ε ¬)", "lacdau", ""], ["doi", "(￣ε￣)ﾉ", "thoikhoi", ""], ["mia", "(¬_¬ )", "nghi", ""], ["mia", "(￣_￣)", "nhin", ""], ["mia", "(¬‿¬ )", "cuoikhay", "giọng cười khẩy, châm chọc"], ["mia", "( ͡° ͜ʖ ͡°)", "guongnhin", "giọng ẩn ý, nham hiểm vui vẻ"], ["mia", "(￢_￢)", "lieu", ""], ["mia", "(￣ー￣)", "khinh", ""], ["mia", "┐(￣ー￣)┌", "biet", "giọng khinh khỉnh, ra vẻ đã biết trước"], ["mia", "(눈‸눈)", "coithuong", ""], ["mia", "(・_・ヾ", "hoaitai", "giọng hoài nghi, khó tin"], ["mia", "(￢‿￢ )", "nhech", ""], ["mia", "( ¬‿¬)", "cuoinhech", ""], ["mia", "(￣ー￣)ｂ", "gioighe", "giọng khen mỉa, châm biếm"], ["mia", "( ͡° ʖ̯ ͡°)", "chechan", ""], ["mia", "(¬‿¬)σ", "chi", ""], ["mia", "(￣、￣)", "xi", ""], ["mia", "(ーー;)", "ngaongan", ""], ["mia", "(｀_´)ゞ", "vangsep", "giọng vâng dạ mỉa mai, không phục"], ["mia", "(¬ ¬ )", "liec", ""], ["mia", "( ¬_¬)ﾉ", "thoidi", ""], ["mia", "(￣∇￣)", "dacy", ""], ["mia", "┐(‘～` )┌", "kecha", ""], ["mia", "(ಠ_ಠ)", "nhinkhinh", ""], ["mia", "(ಠ‿ಠ)", "cuoigian", ""], ["mia", "(ಠ ͜ʖಠ)", "nghisau", ""], ["mia", "(¬_¬)ﾉ", "xuidi", ""], ["mia", "( ¬ω¬)", "mamia", ""], ["mia", "(˘･_･˘)", "thatsao", "giọng hoài nghi, khó tin"], ["mia", "(◔_◔)", "daomat", ""], ["mia", "( ˙꒳˙ )", "oh", ""], ["mia", "(￣ー￣)ノ", "byebe", ""], ["mia", "(¬‿¬)ﾉ", "thoinhe", ""], ["mia", "( ͡° ͜ʖ ͡°)ﾉ", "anyy", ""], ["mia", "(¬_¬)σ", "chimat", ""], ["mia", "( ¬ᴗ¬)", "nhechmep", ""], ["mia", "(￢ω￢)", "dauxem", ""], ["mia", "(ᓀ‸ᓂ)", "soima", ""], ["mia", "( ꒪_꒪)", "vothan", ""], ["mia", "(￣ヮ￣)", "mialong", ""], ["mia", "(¬､¬ )ﾉ", "phatay", ""], ["nguy", "(눈_눈)", "satkhi", ""], ["nguy", "(╬ Ò﹏Ó)", "noigian", "giọng giận dữ, sẵn sàng bùng nổ"], ["nguy", "(￣ε￣＠)", "doma", ""], ["nguy", "( ╬◣ 益◢)", "cuongno", "giọng cuồng nộ, mất kiểm soát"], ["nguy", "(▼皿▼#)", "hamhe", ""], ["nguy", "(◣_◢)", "lanhlung", ""], ["nguy", "(‡▼益▼)", "khatmau", "giọng đầy sát ý, tàn nhẫn"], ["nguy", "(  ･ั﹏･ั)", "conghiem", ""], ["nguy", "(⌐■_■)", "ngau", "giọng lạnh lùng, tự tin, ngầu"], ["nguy", "(ಠ益ಠ)", "gamgu", ""], ["nguy", "(◣‿◢)", "cuoiac", ""], ["nguy", "(◉_◉)", "chamcham", ""], ["nguy", "(●__●)", "vohon", ""], ["nguy", "(☉_☉)", "trungtrung", ""], ["nguy", "( ͠° ͟ʖ ͡°)", "hiemac", ""], ["nguy", "(ʘ‿ʘ)", "dienloan", "giọng điên loạn, rợn người"], ["nguy", "(▀̿Ĺ̯▀̿ ̿)", "ngaudi", "giọng lạnh lùng, tự tin, ngầu"], ["nguy", "(╬ಠ_ಠ)", "hamdoa", ""], ["nguy", "(ㆆ‿ㆆ)", "cuoinham", ""], ["nguy", "( ▀ 益 ▀ )", "nghien", ""], ["nguy", "(◕‿◕✿)", "ngotngam", "giọng ngọt ngào giả tạo, ẩn sát ý"], ["nguy", "(╬☉д⊙)", "lieumang", ""], ["nguy", "(⇀‸↼‶)", "nhauma", ""], ["nguy", "Ψ(▼ｰ▼)Ψ", "acma", "giọng tàn độc, đầy ác ý"], ["nguy", "(︶︹︺)", "lamlanh", ""], ["nguy", "(◕︿◕✿)", "giaongoan", "giọng ngây thơ giả tạo, ẩn ý đen tối"], ["nguy", "(￣ー￣)σ", "nhamtrung", ""], ["nguy", "(ఠ_ఠ)", "soimoi", ""], ["nguy", "(▼_▼)", "ammuu", "giọng thâm hiểm, tính toán"], ["nguy", "(◣_◢)ﾉ", "phatlenh", ""], ["nguy", "(╬ ಠ益ಠ)ﾉ", "lenday", ""], ["nguy", "(▼ｰ▼)", "lanhhan", ""], ["nguy", "(◉‿◉)", "cuoidai", "giọng điên loạn, rợn người"], ["nguy", "(︶︿︶)", "uam", ""], ["nguy", "(☉ ‿ ⚆)", "lechmat", "giọng điên loạn, rợn người"], ["nguy", "(⊙︿⊙)", "gaygat", ""], ["nguy", "(ಠ_ಠ)ﾉ", "canhcao", ""], ["nguy", "( ಠ ʖ̯ ಠ)", "ghetac", ""], ["nguy", "ᕦ(ಠ_ಠ)ᕤ", "xiettay", ""], ["buon", "(T_T)", "khoc", ""], ["buon", "(ಥ﹏ಥ)", "khocnuc", ""], ["buon", "(╥﹏╥)", "roile", ""], ["buon", "(｡╯︵╰｡)", "thatvong", "giọng thất vọng, chán chường"], ["buon", "(っ˘̩╭╮˘̩)っ", "nghenngao", ""], ["buon", "(；へ：)", "tui", ""], ["buon", "(ノ_<。)", "lauchenuocmat", ""], ["buon", "(´°̥̥̥̥̥̥̥̥ω°̥̥̥̥̥̥̥̥｀)", "mitmat", ""], ["buon", "( ´•̥̥̥ω•̥̥̥` )", "sapkhoc", ""], ["buon", "(;_;)", "khocthut", ""], ["buon", "(ToT)", "khoclon", ""], ["buon", "(Ｔ▽Ｔ)", "cuoimeu", "giọng cười mếu, vừa buồn vừa cố tỏ ra ổn"], ["buon", "(ノД`)", "naonuot", ""], ["buon", "(´；ω；`)", "rungrung", ""], ["buon", "(ಥ_ಥ)", "dau", ""], ["buon", "(ಥ‿ಥ)", "xucdong", "giọng xúc động, rưng rưng"], ["buon", "(╯︵╰)", "chanchuong", "giọng thất vọng, chán chường"], ["buon", "(πーπ)", "uotmi", ""], ["buon", "(ㄒoㄒ)", "gaokhoc", ""], ["buon", "(T⌓T)", "nghenloi", ""], ["buon", "(´;︵;`)", "buonthiu", ""], ["buon", "(ᗒᗩᗕ)", "oakhoc", ""], ["buon", "(._.)", "lang", "giọng lặng lẽ, buồn rầu, ít lời"], ["buon", "(っ ̯ -｡)", "coidon", ""], ["buon", "(╥_╥)", "tonthuong", ""], ["buon", "( ; ω ; )", "nucno", ""], ["buon", "(｡ﾉω＼｡)", "giaukhoc", ""], ["buon", "(◞‸◟)", "trulong", ""], ["buon", "(︶︹︶)", "uu", ""], ["buon", "(ノ_・。)", "laule", ""], ["buon", "(´；д；`)", "khocrong", ""], ["buon", "(T▽T)", "khoccuoi", "giọng cười mếu, vừa buồn vừa cố tỏ ra ổn"], ["buon", "( ╥ω╥ )", "khocnho", ""], ["buon", "(つ﹏⊂)", "dumat", ""], ["buon", "(._.`)", "cui", ""], ["buon", "(╯_╰)", "buonbuon", ""], ["buon", "(‘︿’)", "buonteo", ""], ["buon", "( ´ ﹏ ` )", "lanhle", ""], ["buon", "(┳Д┳)", "gaolon", ""], ["batluc", "¯\\_(ツ)_/¯", "nhunvai", ""], ["batluc", "┐(´д`)┌", "chiu", ""], ["batluc", "(－‸ლ)", "facepalm", ""], ["batluc", "(￣▽￣;)", "cuoitrua", "giọng cười trừ, gượng gạo"], ["batluc", "(；一_一)", "camnin", ""], ["batluc", "(ー_ー゛)", "metmoi", "giọng mệt mỏi, uể oải"], ["batluc", "┐(￣ヘ￣)┌", "kecau", ""], ["batluc", "(´-ω-`)", "thoi", ""], ["batluc", "(⊙_⊙;)", "dohoi", "giọng đơ người, cạn lời"], ["batluc", "(-_-;)", "ngan", ""], ["batluc", "(；´Д｀)", "thoatluc", ""], ["batluc", "(￣ｰ￣;)", "thua", ""], ["batluc", "┐(︶▽︶)┌", "maccu", ""], ["batluc", "╮(╯▽╰)╭", "thoikeo", ""], ["batluc", "┐( ˘_˘ )┌", "thikeo", ""], ["batluc", "(ー_ー)!!", "haizz", ""], ["batluc", "(´Д｀)", "channgan", ""], ["batluc", "(=_=)", "canloi", "giọng đơ người, cạn lời"], ["batluc", "(¬_¬;)", "vodung", ""], ["batluc", "(￣□￣;)", "hetnoi", ""], ["batluc", "╮(￣～￣)╭", "saocungduoc", ""], ["batluc", "(-.-;)", "nhinthoi", ""], ["batluc", "(；￣ー￣)", "guong", "giọng cười trừ, gượng gạo"], ["batluc", "(´・_・`)", "bietsao", ""], ["batluc", "(ㆆ _ ㆆ)", "chiuthua", ""], ["batluc", "╮(─▽─)╭", "tudo", ""], ["batluc", "(´～`)", "uoan", ""], ["batluc", "(๑•﹏•)", "khodo", ""], ["batluc", "╮( ˘ ､ ˘ )╭", "lucbat", ""], ["batluc", "┐(´～｀)┌", "kemeo", ""], ["batluc", "╮(︶︿︶)╭", "chiutoi", ""], ["batluc", "¯\\(°_o)/¯", "aibiet", ""], ["batluc", "┐(´ー｀)┌", "thoithi", ""], ["batluc", "(－_－;)", "ngantoi", ""], ["batluc", "╮(─_─)╭", "kemoi", ""], ["batluc", "┐(￣∀￣)┌", "honghiu", ""], ["batluc", "(ー△ー;)", "haiza", ""], ["batluc", "┐(°ヮ°)┌", "vo", ""], ["batluc", "(눈_눈;)", "chiuroi", ""], ["nhat", "(・_・)", "nhat", ""], ["nhat", "(￣～￣)", "chan", ""], ["nhat", "( ˘_˘ )", "hoihung", ""], ["nhat", "(-_-)", "tho", ""], ["nhat", "(ㆆ_ㆆ)", "lanhnhat", ""], ["nhat", "( ´_ゝ`)", "uh", ""], ["nhat", "(￣ω￣)", "mac", ""], ["nhat", "(°ー°〃)", "kemhung", ""], ["nhat", "( ･_･)", "um", ""], ["nhat", "(°_°)", "ohm", ""], ["nhat", "( ˙_˙ )", "ok", ""], ["nhat", "(・ω・)", "vay", ""], ["nhat", "( ._.)", "im", ""], ["nhat", "(￣o￣)", "ho", ""], ["nhat", "( ﾟ∀ﾟ)", "ua", ""], ["nhat", "(　´_ﾉ` )", "thoiduoc", ""], ["nhat", "(‐_‐)", "lanhtanh", ""], ["nhat", "(　-_･)", "lieumat", ""], ["nhat", "(•_•)", "trotro", ""], ["nhat", "( ´ー`)", "hm", ""], ["nhat", "(-ω-)", "lim", ""], ["nhat", "(´-`)", "hmm", ""], ["nhat", "(°∀°)", "ui", ""], ["nhat", "( ˘ω˘ )", "tanh", ""], ["nhat", "(￣､￣)", "hoi", ""], ["nhat", "(　･ὢ･ )", "uhm", ""], ["nhat", "(ʘ_ʘ)", "cung", ""], ["nhat", "( ˘ー˘ )", "thanthan", ""], ["nhat", "( -_-)", "uhh", ""], ["nhat", "(・-・)", "ko", ""], ["nhat", "(　ﾟ_ﾟ)", "nhinnhin", ""], ["nhat", "(￣_￣ )", "nhatnhat", ""], ["nhat", "( ˙ˍ˙ )", "lacloi", ""], ["nhat", "(°-°)", "oo", ""], ["nhat", "( ´･･)", "xuoi", ""], ["nhat", "(￣д￣)", "eo", ""], ["nhat", "(⊙ˍ⊙)", "trongkhong", ""], ["nhat", "(-_-)ﾉ", "ukm", ""], ["yeu", "(っ˘з(˘⌣˘ )", "hon", ""], ["yeu", "(づ｡◕‿‿◕｡)づ", "om", ""], ["yeu", "(♡˙︶˙♡)", "yeu", ""], ["yeu", "(´｡• ᵕ •｡`) ♡", "thuong", ""], ["yeu", "(灬º‿º灬)♡", "say", ""], ["yeu", "(つ≧▽≦)つ", "nhaovao", ""], ["yeu", "(｡♥‿♥｡)", "metyeu", ""], ["yeu", "(*˘︶˘*).｡.:*♡", "ngot", ""], ["yeu", "(っ´▽`)っ", "nungninh", ""], ["yeu", "(｡•ㅅ•｡)♡", "nung", ""], ["yeu", "(´∀｀)♡", "yeumen", ""], ["yeu", "(っ´ω`)ﾉ(╥ω╥)", "doanh", "giọng dỗ dành, an ủi dịu dàng"], ["yeu", "(˘³˘)♥", "chut", ""], ["yeu", "(♡μ_μ)", "thich", ""], ["yeu", "(*˘︶˘*)", "hanhphuc", ""], ["yeu", "(ღ˘⌣˘ღ)", "nhonho", ""], ["yeu", "(◍•ᴗ•◍)❤", "yeuqua", ""], ["yeu", "( ˘⌣˘)♡(˘⌣˘ )", "capdoi", ""], ["yeu", "(｡・ω・｡)ﾉ♡", "guiyeu", ""], ["yeu", "(✿ ♥‿♥)", "menmo", ""], ["yeu", "♡( ◡‿◡ )", "diudang", ""], ["yeu", "(つ✧ω✧)つ", "doiom", ""], ["yeu", "(⊃｡•́‿•̀｡)⊃", "omchat", ""], ["yeu", "(灬♥ω♥灬)", "meman", ""], ["yeu", "(*♡∀♡)", "thichqua", ""], ["yeu", "(￣ε￣〃)ｂ", "hun", ""], ["yeu", "( ˘ ³˘)♥", "hunnhe", ""], ["yeu", "(◕‿◕)♡", "dangyeu", ""], ["yeu", "(っ ᵔ◡ᵔ)っ", "omnhe", ""], ["yeu", "(っ•ω•)っ ♥", "tangtim", ""], ["yeu", "(｡♡‿♡｡)", "yeuyeu", ""], ["yeu", "(*/∇＼*)♡", "thenyeu", ""], ["yeu", "( ˘ ³˘)ღ", "chutchut", ""], ["yeu", "(っ˘з(O.O )", "hondot", "giọng tình tứ, bất ngờ hôn trộm"], ["yeu", "(ღ˘ω˘ღ)", "thuongthuong", ""], ["yeu", "(*ﾉ∀`*)♡", "metmet", ""], ["yeu", "(♡°▽°♡)", "sayyeu", ""], ["yeu", "(｡•̀ᴗ-)♡", "nhayyeu", ""], ["yeu", "(っ◔◡◔)っ ♥", "guitim", ""], ["yeu", "( ◜‿◝ )♡", "ben", ""], ["ngac", "(⊙_⊙)", "ngac", ""], ["ngac", "Σ(°ロ°)", "soc", ""], ["ngac", "(°o°)", "o", ""], ["ngac", "(ﾟдﾟ；)", "hoang", ""], ["ngac", "w(°ｏ°)w", "troioi", ""], ["ngac", "(;ﾟДﾟ)", "sohai", "giọng sợ hãi, run rẩy"], ["ngac", "(〇_ｏ)", "khotin", ""], ["ngac", "Σ(ﾟДﾟ；≡；ﾟдﾟ)", "cuong", "giọng hốt hoảng, cuống quýt"], ["ngac", "(O_O)", "tron", ""], ["ngac", "(o_O)", "lamo", ""], ["ngac", "Σ(ﾟロﾟ)", "giatminh", ""], ["ngac", "(°ロ°) !", "oe", ""], ["ngac", "(ﾟoﾟ;)", "hoanghon", ""], ["ngac", "(⊙ω⊙)", "tronmat", ""], ["ngac", "(・□・;)", "oi", ""], ["ngac", "Σ(っ °Д °;)っ", "chetchua", "giọng hốt hoảng, cuống quýt"], ["ngac", "(゜゜)", "hoho", ""], ["ngac", "( ꒪Д꒪)ノ", "khiep", ""], ["ngac", "(*ﾟﾛﾟ)", "waa", ""], ["ngac", "(ʘᗩʘ')", "ohmy", ""], ["ngac", "(☉｡☉)!", "batngo", ""], ["ngac", "(⊙＿⊙')", "dungminh", ""], ["ngac", "Σ(°△°|||)", "runso", "giọng sợ hãi, run rẩy"], ["ngac", "(ﾟДﾟ)", "nani", ""], ["ngac", "(;° ロ°)", "choang", ""], ["ngac", "(⊙.☉)7", "khohieu", "giọng ngơ ngác, khó hiểu"], ["ngac", "(O.O)", "sung", ""], ["ngac", "(;ﾟ∀ﾟ)", "hihoang", ""], ["ngac", "(⊙ꇴ⊙)", "hahoc", ""], ["ngac", "(ﾟ⊿ﾟ)", "hez", ""], ["ngac", "Σ(￣□￣;)", "oimeoi", ""], ["ngac", "(＠_＠)", "loanxa", ""], ["ngac", "(⊙△⊙)", "tronxoe", ""], ["ngac", "Σ(⊙▽⊙\")", "batngoqua", ""], ["ngac", "(ﾟロﾟ;)", "chetroi", ""], ["ngac", "(⊙０⊙)", "hamoi", ""], ["ngac", "(ﾟ∀ﾟ)!", "aha", ""], ["ngac", "Σ(O_O;)", "cainay", ""], ["gian", "(╬ಠ益ಠ)", "gian", ""], ["gian", "(＃｀Д´)", "quat", ""], ["gian", "(ノಠ益ಠ)ノ彡┻━┻", "latban", "giọng điên tiết, bùng nổ"], ["gian", "(｀皿´＃)", "tuc", ""], ["gian", "ヽ(`⌒´メ)ノ", "cau", ""], ["gian", "(凸ಠ益ಠ)凸", "chui", ""], ["gian", "(╯°□°）╯︵ ┻━┻", "hatban", ""], ["gian", "(¬_¬\")", "bucminh", ""], ["gian", "(ノ｀Д´)ノ", "phatdien", ""], ["gian", "(╬ Ò ‸ Ó)", "nghienrang", ""], ["gian", "(〃＞＿＜;〃)", "bucboi", ""], ["gian", "٩(╬ʘ益ʘ╬)۶", "noxung", ""], ["gian", "(ꐦ ಠ皿ಠ )", "gamghe", ""], ["gian", "(╯‵□′)╯︵┻━┻", "nembay", "giọng điên tiết, bùng nổ"], ["gian", "(ﾒ` ﾛ ´)︻デ═一", "bansung", "giọng giận điên, muốn xử lý ngay"], ["gian", "(＃`皿´)", "gatgong", ""], ["gian", "(╬≖_≖)", "nhinxeo", ""], ["gian", "(`Д´)", "het", ""], ["gian", "(҂ `з´ )", "xantay", ""], ["gian", "ヽ(#`Д´)ﾉ", "giaychan", ""], ["gian", "(╬`益´)", "nghienmat", ""], ["gian", "凸(｀⌒´メ)凸", "caumat", ""], ["gian", "(ﾉಥ益ಥ)ﾉ", "uatuc", "giọng uất ức, tức phát khóc"], ["gian", "(｀ー´)", "khochiu", ""], ["gian", "(*｀へ´*)", "cauco", ""], ["gian", "(ﾟДﾟ#)", "gat", ""], ["gian", "ヽ(`Д´)ﾉ", "omtoi", ""], ["gian", "(╬￣皿￣)", "giannhe", ""], ["gian", "(╬￣ー￣)", "ngamgian", ""], ["gian", "(╬゜▽゜)", "cuoigiandu", ""], ["gian", "ヽ(ｏ`皿′ｏ)ﾉ", "dapban", ""], ["gian", "٩(ఠ益ఠ)۶", "gaogao", ""], ["gian", "(╬⓪益⓪)", "trongmat", ""], ["gian", "( ｀ε´ )ﾉ", "mangma", ""], ["gian", "(ﾉ｀□´)ﾉ⌒┻━┻", "quaban", "giọng điên tiết, bùng nổ"], ["gian", "(╬▔皿▔)╯", "xongvao", ""], ["gian", "(◣д◢)", "gamthet", ""], ["gian", "(＃￣ω￣)", "kiemche", ""], ["nghich", "(｡•̀ᴗ-)✧", "nhaymat", ""], ["nghich", "( ´ ▽ ` )ﾉ", "treu", ""], ["nghich", "(≖‿≖)", "gianxao", ""], ["nghich", "(ꈍᴗꈍ)", "cuoitit", ""], ["nghich", "( ˘ ³˘)", "huyt", ""], ["nghich", "(￣▽￣)ノ", "chao", ""], ["nghich", "ψ(｀∇´)ψ", "quy", "giọng tinh quái, có âm mưu"], ["nghich", "(•̀ᴗ•́)و", "choi", ""], ["nghich", "(・ω<)", "wink", ""], ["nghich", "(^_-)", "nhaynhe", ""], ["nghich", "(^_−)☆", "nhaysao", ""], ["nghich", "(๑˃̵ᴗ˂̵)و", "xung", ""], ["nghich", "(｡•̀ᴗ•́｡)", "lemlinh", ""], ["nghich", "(￣▽￣)ゞ", "okela", ""], ["nghich", "(⌐■‿■)", "ngauqua", ""], ["nghich", "(　＾∇＾)ﾉ♪", "hatho", ""], ["nghich", "( ´艸｀)", "nhincuoi", ""], ["nghich", "(*≧艸≦)", "bummieng", ""], ["nghich", "(≧∇≦)/", "hohe", ""], ["nghich", "(ᵔ◡ᵔ)", "cuoiranh", ""], ["nghich", "(︶ω︶)", "gianmat", ""], ["nghich", "( ˘ ³˘)ノ°ﾟº❍｡", "thoibong", ""], ["nghich", "(￣▽￣*)ゞ", "cheche", ""], ["nghich", "(`∀´)Ψ", "quyquai", "giọng tinh quái, có âm mưu"], ["nghich", "(ﾉ≧∀≦)ﾉ", "nhanhnhau", ""], ["nghich", "(•ө•)♡", "chu", ""], ["nghich", "(-‿◦☀)", "nhayloe", ""], ["nghich", "ᕕ( ᐛ )ᕗ", "luot", ""], ["nghich", "(¬‿¬)b", "cungduoc", ""], ["nghich", "ヽ(￣ω￣(￣ω￣〃)ゝ", "chongchenh", ""], ["nghich", "(*￣▽￣)ノ", "lacla", ""], ["nghich", "(≧▽≦)ゞ", "duadua", ""], ["nghich", "( ´∀｀)ﾉ", "treunhe", ""], ["nghich", "(ꈍ◡ꈍ)", "tittit", ""], ["nghich", "(ㆁωㆁ)", "ngoaa", ""], ["nghich", "( ･ิз･ิ)", "phiu", ""], ["nghich", "( ´з｀)ﾉ", "hunggio", ""], ["nghich", "(°∀°)b", "oknha", ""], ["tutin", "( •̀ ω •́ )✧", "tutin", ""], ["tutin", "(￣^￣)ゞ", "venh", ""], ["tutin", "( ˘ ɜ˘) ♬♪♫", "huytsao", ""], ["tutin", "(￣▽￣)b", "good", ""], ["tutin", "(•̀o•́)ง", "manh", ""], ["tutin", "ᕦ(ò_óˇ)ᕤ", "lucsi", ""], ["tutin", "( ˙▿˙ )✧", "toasang", ""], ["tutin", "(◔‿◔)✧", "tinhkhon", ""], ["tutin", "(￣ω￣)ノ", "dochi", ""], ["tutin", "(*￣▽￣)b", "dinhcao", ""], ["tutin", "( ´ ▽ ` )b", "okluon", ""], ["tutin", "(＾ω＾)b", "dinh", ""], ["tutin", "d(￣◇￣)b", "tuyetvoi", ""], ["tutin", "(ノ￣ー￣)ノ", "thongtha", ""], ["tutin", "( ・ิω・ิ)", "laudieu", ""], ["tutin", "┌( ಠ‿ಠ)┘", "tudac", ""], ["tutin", "(─‿‿─)", "tumoan", "giọng tự mãn, hài lòng với bản thân"], ["tutin", "(⌐▀͡ ̯ʖ▀)", "trum", ""], ["tutin", "(￣‿￣)", "bietthua", ""], ["tutin", "(￣∀￣)", "dieu", ""], ["tutin", "(￣ー￣)ゞ", "chuyennho", ""], ["tutin", "( ￣ー￣)σ", "chiday", ""], ["tutin", "(⌐□_□)", "deokinh", ""], ["tutin", "(*￣ー￣)ﾉ", "dongchao", ""], ["tutin", "(•̀ᴗ•́)✧", "tutinnhe", ""], ["tutin", "( ･`ω･´)", "quyetchac", ""], ["tutin", "٩(ˊᗜˋ)و", "chacchan", ""], ["tutin", "(ง ͠° ͟ل͜ ͡°)ง", "tayto", ""], ["tutin", "(⌐■_■)✧", "chatlu", ""], ["tutin", "(￣‐￣)ゞ", "camket", ""], ["tutin", "( ¬‿¬)b", "giaoduoc", ""], ["tutin", "(⇀‿↼)", "tubong", ""], ["so", "(((；ꏿ_ꏿ；)))", "runlay", ""], ["so", "(;´Д`)", "lolang", ""], ["so", "(゜Д゜;)", "khiepso", ""], ["so", "(;;;*_*)", "runrun", ""], ["so", "(ﾟ□ﾟ;)", "thatkinh", ""], ["so", "(◎_◎;)", "chongmat", ""], ["so", "(꒪⌓꒪)", "kinhhai", ""], ["so", "(;ω;)", "sokhoc", ""], ["so", "＼(〇_ｏ)／", "cuuvoi", ""], ["so", "(っ°Д°;)っ", "lui", ""], ["so", "(｡ŏ_ŏ)", "ede", ""], ["so", "(;￣Д￣)", "lo", ""], ["so", "(・_・;)", "bonchon", ""], ["so", "(；・∀・)", "rungminh", ""], ["so", "(⊙﹏⊙)", "hoangso", ""], ["so", "(><)", "nhammat", ""], ["so", "(ŏ_ŏ)", "nhonhut", ""], ["so", "(つД｀)", "bierroi", ""], ["so", "(⑉⊙ȏ⊙)", "thot", ""], ["so", "(ノωヽ)", "bitmatso", ""], ["so", "(;ﾟДﾟ)ﾉ", "cuutoi", ""], ["so", "(((ﾟДﾟ;)))", "runcamcap", ""], ["so", "(；ﾟдﾟ)", "thotminh", ""], ["so", "(〒﹏〒)", "sokhiep", ""], ["so", "(;O;)", "hetvia", ""], ["so", "ヽ(;▽;)ノ", "chaytron", ""], ["so", "(⊙_⊙)ﾉ", "rutlui", ""], ["so", "(＞﹏＜)", "sothat", ""], ["so", "(((゜Д゜;)))", "runbuot", ""], ["so", "(;´༎ຶД༎ຶ`)", "khocso", ""], ["so", "(ﾟﾍﾟ;)", "hoilo", ""], ["so", "(꒪ȏ꒪)", "hoangday", ""], ["met", "(－_－) zzZ", "ngu", ""], ["met", "(∪｡∪)｡｡｡zzZ", "ngusay", ""], ["met", "(￣o￣) zzZZzzZZ", "ngay", ""], ["met", "( ˘ω˘ )ｽﾔｧ", "ngungon", ""], ["met", "(＿ ＿*) Z z z", "gucxuong", ""], ["met", "(-_-)zzz", "ngugat", ""], ["met", "(´〜｀*) zzz", "ngap", ""], ["met", "(ᴗ˳ᴗ)", "limdim", ""], ["met", "(´ヘ`;)", "kiet", ""], ["met", "(×_×)", "guc", ""], ["met", "(x_x)", "chetmet", ""], ["met", "(＿　＿|||)", "sup", ""], ["met", "(=ω=;)", "uoai", ""], ["met", "(¦3[▓▓]", "nambep", ""], ["met", "(っ´ω｀)っ", "luoi", ""], ["met", "(+_+)", "choangvang", ""], ["met", "(@_@)", "hoamat", ""], ["met", "(´ε｀；)", "thodai", ""], ["met", "(￣ρ￣)..zzZZ", "chayrai", ""], ["met", "(⊃‿⊂)", "thiep", ""], ["met", "( ˘o˘ )", "ngapnhe", ""], ["met", "_(:3」∠)_", "namdai", "giọng lười biếng, nằm ườn"], ["met", "(*_ _)人", "xinngu", ""], ["met", "(￣ー￣)zzz", "nguroi", ""], ["met", "(=_=)zzz", "ngulim", ""], ["met", "(-.-)Zzz", "ngumet", ""], ["met", "(´-ω-`)zz", "ngunhe", ""], ["met", "(ㅠ﹏ㅠ)", "duoisuc", ""], ["met", "(´-﹏-`；)", "thoho", ""], ["met", "(×﹏×)", "guctai", ""], ["met", "(꒦ິ⌓꒦ີ)", "omroi", "giọng mệt mỏi, đau ốm"], ["met", "(+.+)", "chongchanh", ""], ["met", "(￣□￣)zzz", "ngungu", ""], ["boiroi", "(・・ ) ?", "gi", ""], ["boiroi", "(・・?)", "sao", ""], ["boiroi", "(￢､￢;)", "phanvan", ""], ["boiroi", "(゜-゜)", "ngoac", ""], ["boiroi", "(；一ω一||)", "roi", ""], ["boiroi", "(゜。゜)", "ngoxo", ""], ["boiroi", "(⊙_☉)", "dauhoi", ""], ["boiroi", "(￣～￣;)", "nghinghi", ""], ["boiroi", "(ーー゛)", "dangnghi", ""], ["boiroi", "(；゜０゜)", "hamieng", ""], ["boiroi", "(ˇ_ˇ’)", "bankhoan", ""], ["boiroi", "( ˘・з・)", "nhamtinh", ""], ["boiroi", "(・・;)ゞ", "luongtung", ""], ["boiroi", "(｡･ˇ_ˇ･｡)", "suytu", ""], ["boiroi", "(°ヘ°)", "chaumay", ""], ["boiroi", "( ・◇・)？", "hoingo", ""], ["boiroi", "(￣‥￣;)", "nande", ""], ["boiroi", "Σ(・_・;)", "lahoac", ""], ["boiroi", "(・o・)?", "ha", ""], ["boiroi", "( ・ω・)?", "thacmac", ""], ["boiroi", "(　･ิω･ิ)", "suytinh", ""], ["boiroi", "(◑_◐)", "daodao", ""], ["boiroi", "(´･_･`)", "luongly", ""], ["boiroi", "(・・?)ﾉ", "hoinho", ""], ["boiroi", "(゜_゜>)", "ngonghieng", ""], ["boiroi", "(・_・?)", "lasao", ""], ["boiroi", "(￣ヘ￣)?", "quainhi", ""], ["boiroi", "(・ ・;)", "ngolang", ""], ["boiroi", "(；・_・)?", "hoicham", ""], ["boiroi", "( ˘・_・˘)", "nghingoi", ""], ["boiroi", "(。・_・。)?", "ngacngoe", ""], ["boiroi", "(?_?)", "hieukhong", ""], ["boiroi", "(゜ロ゜;)?", "gico", ""], ["xinloi", "m(_ _)m", "xinloi", ""], ["xinloi", "(シ_ _)シ", "cuichao", ""], ["xinloi", "<(_ _)>", "camon", ""], ["xinloi", "(｡-人-｡)", "nanni", ""], ["xinloi", "(人´∀`)", "camonnhe", ""], ["xinloi", "(m´・ω・｀)m", "xintha", ""], ["xinloi", "m(｡≧ｴ≦｡)m", "vanxin", ""], ["xinloi", "(｡•́ - •̀｡)", "aynay", ""], ["xinloi", "(人 •͈ᴗ•͈)", "xinxin", ""], ["xinloi", "(っ´ω`c)", "bietloi", ""], ["xinloi", "(｡ᵕ ᵕ｡)", "chanthanh", ""], ["xinloi", "ヾ(＿ ＿*)", "thongcam", ""], ["xinloi", "(*´∀`)ゞ", "tks", ""], ["xinloi", "(ᴗ͈ˬᴗ͈)ꕤ", "tanghoa", ""], ["xinloi", "m(._.)m", "nhanloi", ""], ["xinloi", "(〃・ω・〃)ゞ", "ngaicamon", ""], ["xinloi", "＿|￣|○", "quylay", ""], ["xinloi", "orz", "orz", ""], ["xinloi", "( ˘͈ ᵕ ˘͈♡)", "bieton", ""], ["xinloi", "(*・ω・)ﾉ", "vangoi", ""], ["xinloi", "(￣ー￣;)ゞ", "loiminh", ""], ["xinloi", "(´；ω；)人", "nuoclan", ""], ["xinloi", "(｡•́︿•̀｡)ゞ", "loilam", ""], ["xinloi", "m(_ _;)m", "xinloinhe", ""], ["xinloi", "(ノ_<)ゞ", "hoihan", ""], ["xinloi", "(シ. .)シ", "cuithap", ""], ["xinloi", "(´；ω；`)ゞ", "xucdongcam", ""], ["xinloi", "(*-人-)", "caunguyen", ""], ["xinloi", "(人 •́ ω •̀ )", "xinnhe", ""], ["xinloi", "(*_ _)ﾉ", "kinhchao", ""], ["xinloi", "(*ᴗ͈ˬᴗ͈)ꕤ*.ﾟ", "tanghoanhe", ""], ["xinloi", "(⁄ ⁄•⁄ω⁄•⁄ ⁄)ゞ", "ngaixinloi", ""], ["quyettam", "٩(๑•̀ω•́๑)۶", "quyettam", ""], ["quyettam", "(ง •̀_•́)ง", "thachdau", ""], ["quyettam", "(｀・ω・´)", "nghiemtuc", ""], ["quyettam", "٩(•̀ᴗ•́)۶", "hanghai", ""], ["quyettam", "(ง'̀-'́)ง", "danhnhau", ""], ["quyettam", "ᕙ(⇀‸↼‶)ᕗ", "gonghet", ""], ["quyettam", "(ﾉ>ω<)ﾉ", "xungphong", ""], ["quyettam", "＼(￣▽￣)／", "covu", ""], ["quyettam", "٩(◕‿◕｡)۶", "lenthoi", ""], ["quyettam", "(｀へ´)≡3", "hamho", ""], ["quyettam", "(•̀ω•́ )ゞ", "ro", ""], ["quyettam", "(ﾉ`Д´)ﾉ彡", "lamthoi", ""], ["quyettam", "ᕦ(ò_ó)ᕤ", "tapgym", ""], ["quyettam", "( •̀ᴗ•́ )و ̑̑", "cogang", ""], ["quyettam", "(ノ・∀・)ノ", "dithoi", ""], ["quyettam", "＼(◎o◎)／", "tuyet", ""], ["quyettam", "＼(^o^)／", "banzai", ""], ["quyettam", "(｀∀´)ゞ", "tuanlenh", ""], ["quyettam", "(ง ˙o˙)ว", "chienluon", ""], ["quyettam", "( ｀ー´)ノ", "batdau", ""], ["quyettam", "٩(ˊ〇ˋ*)و", "sansang", ""], ["quyettam", "(ﾒ｀ﾛ´)/", "cocong", ""], ["quyettam", "٩(๑`^´๑)۶", "gonglen", ""], ["quyettam", "(ง •̀ω•́)ง✧", "chienthoi", ""], ["quyettam", "ᕙ(`▿´)ᕗ", "khoeroi", ""], ["quyettam", "(۶•̀ᴗ•́)۶", "xongpha", ""], ["quyettam", "＼(•̀ω•́)／", "tienlen", ""], ["quyettam", "( •̀ω•́ )σ", "chitoi", ""], ["quyettam", "(ﾉ･ω･)ﾉ", "lamlien", ""], ["quyettam", "٩( ᐛ )و", "covuvui", ""], ["quyettam", "(งಠ_ಠ)ง", "dauden", ""], ["quyettam", "ᕦ(ò ᴥ ó)ᕥ", "giuvung", ""], ["thu", "ᵔ(oo)ᵔ", "bo", ""], ["thu", "(=^･ω･^=)", "meo", ""], ["thu", "(^・ω・^ )", "meomeo", ""], ["thu", "ฅ^•ﻌ•^ฅ", "meocao", ""], ["thu", "(=①ω①=)", "meomo", ""], ["thu", "(ΦωΦ)", "meorinh", ""], ["thu", "ʕ•ᴥ•ʔ", "gau", ""], ["thu", "ʕ￫ᴥ￩ʔ", "gaucon", ""], ["thu", "ʕっ•ᴥ•ʔっ", "gauom", ""], ["thu", "(ᵔᴥᵔ)", "gaucute", ""], ["thu", "U・ᴥ・U", "cho", ""], ["thu", "(◕ᴥ◕ʋ)", "cun", ""], ["thu", "▼・ᴥ・▼", "chocon", ""], ["thu", "(・⊝・)", "chim", ""], ["thu", "( ・ε・)", "ga", ""], ["thu", "(｀(●●)´)", "heo", ""], ["thu", "(ᵔ(●●)ᵔ)", "heocon", ""], ["thu", "／(･ × ･)＼", "thocon", ""], ["thu", "(＾• ω •＾)", "meoxinh", ""], ["thu", "(∪･ω･)", "chongoan", ""], ["thu", "くコ:彡", "muc", ""], ["thu", "ᓚᘏᗢ", "meonam", ""], ["thu", "(V)(;,,;)(V)", "cua", ""], ["thu", "(•ㅅ•)", "thonho", ""], ["thu", "(=ↀωↀ=)", "meotron", ""], ["thu", "(=｀ω´=)", "meocau", ""], ["thu", "(^._.^)ﾉ", "meochao", ""], ["thu", "ฅ(^・ω・^ฅ)", "meovuot", ""], ["thu", "ʕ•̀ω•́ʔ✧", "gaungau", ""], ["thu", "ʕ´•ᴥ•`ʔ", "gaubuon", ""], ["thu", "ʕ ꈍᴥꈍʔ", "gaungu", ""], ["thu", "U^ェ^U", "chovui", ""], ["thu", "∪･ω･∪", "choxinh", ""], ["thu", "(・ө・)", "chimse", ""], ["an", "(っ˘ڡ˘ς)", "ngon", ""], ["an", "( ˘▽˘)っ♨", "nong", ""], ["an", "(*´ڡ`●)", "them", ""], ["an", "(￣﹃￣)", "nuocmieng", ""], ["an", "(*´з`)口ﾟ｡ﾟ口(・∀・ )", "canly", ""], ["an", "(〃￣ω￣〃)ゞ", "no", ""], ["an", "( ˘▽˘)っ旦", "uongtra", ""], ["an", "(ღ˘ڡ˘ღ)", "ngonqua", ""], ["an", "(っ˘ڡ˘)っ", "moian", ""], ["an", "( •́ ﹃ •̀ )", "doibung", ""], ["an", "(´・ω・)っ由", "quatang", ""], ["an", "(˘ڡ˘)", "nemthu", ""], ["an", "(￣ｰ￣)旦", "nhapngum", ""], ["an", "(*´▽`)_旦~~", "cafe", ""], ["an", "( o˘◡˘o) ┌iii┐", "sinhnhat", ""], ["an", "( ˘ ³˘)♨", "thoinong", ""], ["an", "(*ﾟ∀ﾟ)っ旦", "moinuoc", ""], ["an", "(〃￣︶￣)人(￣︶￣〃)", "canhau", ""], ["an", "(￣ρ￣)", "thamthem", ""], ["an", "( ˙༥˙ )", "nhai", ""], ["an", "(๑´ڡ`๑)", "liem", ""], ["an", "(⌒▽⌒)♨", "annong", ""], ["an", "(っ´ڡ`c)", "anngon", ""], ["an", "(*￣¬￣)", "liemmep", ""], ["an", "ヽ(＾Д＾)ﾉ旦", "lyto", ""], ["an", "( ˘ڡ˘)♡", "ngonlam", ""], ["an", "(*´ω`)o旦", "trasua", ""], ["an", "(っ˘▽˘)っ", "choan", ""], ["an", "( ﾟдﾟ)つ旦", "mangnuoc", ""], ["an", "(〃´〇`〃)", "hamtham", ""], ["an", "(っ’ヮ’c)", "themqua", ""], ["an", "(ノ´ヮ`)ノ旦", "nangly", ""], ["chao", "(・ω・)ノ", "hi", ""], ["chao", "ヾ(・ω・*)", "hello", ""], ["chao", "(^-^)/", "chaoban", ""], ["chao", "ヾ(＾-＾)ノ", "chaoca", ""], ["chao", "( ﾟ▽ﾟ)/", "yo", ""], ["chao", "ヾ(☆▽☆)", "chaoxinh", ""], ["chao", "(ﾉ^∇^)", "chaoem", ""], ["chao", "(•◡•)/", "chaonhe", ""], ["chao", "(＾０＾)ノ", "bye", ""], ["chao", "( ´ ∀ `)ノ～ ♡", "byebye", ""], ["chao", "(｡･ω･｡)ﾉ", "pp", ""], ["chao", "(T_T)/~~~", "luuluyen", "giọng lưu luyến, không nỡ chia tay"], ["chao", "(￣▽￣)/♫•*¨*•.¸¸♪", "chaohat", ""], ["chao", "(ﾉ´∀｀*)ﾉ", "denroi", ""], ["chao", "(・∀・)ノ", "alo", ""], ["chao", "(^_^)/~", "hengap", ""], ["chao", "(*ˊᵕˋ*)ﾉ", "chaosang", ""], ["chao", "(ᵔ◡ᵔ)ノ", "chaokhe", ""], ["chao", "(*￣0￣)ノ", "eyy", ""], ["chao", "( ^_^)／", "chaokhach", ""], ["chao", "ヾ(°∇°*)", "oikia", ""], ["chao", "(*^▽^)/", "chaochao", ""], ["chao", "ヾ(^ω^*)", "halo", ""], ["chao", "(・ω・)ﾉ~", "bai", ""], ["chao", "(´・ω・)ﾉ", "chaonha", ""], ["chao", "ヾ(*´∀｀*)ﾉ", "chaovui", ""], ["chao", "( ´ ∀ `)ﾉ", "chaobe", ""], ["chao", "(｡･∀･)ﾉﾞ", "heyo", ""], ["chao", "(￣ー￣)ﾉ", "chaothoi", ""], ["chao", "ヾ(￣▽￣)", "chaonhanh", ""], ["chao", "(＾▽＾)ノ", "chaoanh", ""], ["div", "ᶻ 𝗓 𐰁ᶻ 𝗓 𐰁ᶻ 𝗓 𐰁", "ngancach1", "", true], ["div", "°❀⋆.ೃ࿔*:･°❀⋆.ೃ࿔*:･", "ngancach2", "", true], ["div", "✦•┈๑⋅⋯ ⋯⋅๑┈•✦", "ngancach3", "", true], ["div", "﹌﹌﹌﹌﹌﹌﹌﹌", "ngancach4", "", true], ["div", "── ⋆⋅𖤓⋅⋆ ──", "ngancach5", "", true], ["div", "𓆝 𓆟 𓆞 𓆝 𓆟", "ngancach6", "", true], ["div", "────۶ৎ────", "ngancach7", "", true], ["div", ". ܁₊ ⊹ . ܁ ⟡ ܁ . ⊹ ₊ ܁", "ngancach8", "", true], ["div", "─── ⋆⋅☆⋅⋆ ───", "ngancach9", "", true], ["div", "⋅•⋅⊰∙∘☽༓☾∘∙⊱⋅•⋅", "ngancach10", "", true], ["div", "༺═────────────═༻", "ngancach11", "", true], ["div", "─── ･ ｡ﾟ☆: *.☽ .* :☆ﾟ. ───", "ngancach12", "", true]];
 
-  // ==================== 6. CẤU HÌNH MẶC ĐỊNH ====================
+  // ==================== 6. CẤU HÌNH MẶC ĐỊNH (GRIMOIRE PERSONAL) ====================
+  const PERSONAL_HUB_PINS = ['lag', 'pip', 'drafts', 'shareLink', 'upd'];
   const DEFAULT_CFG = {
-    skin: 'grimoire',          // 'grimoire' (Gốc) | 'cat' (Cat Theme Studio) | 'y2k' (Y2K Old Tech)
+    skin: 'grimoire',
     theme: 'monotone-bw',
     cat: {
       theme: 'y2k', palette: 'original',
@@ -1582,142 +910,46 @@
       bordered: true, rounded: false, shadowed: true, showTurnAvatar: true
     },
     dreamcore: {
-      branch: 'lab',
-      glitchLvl: 'mid',
-      asymmetric: true,
-      scanlines: true,
-      tickerBar: true,
-      turnFooter: true,
-      showTurnAvatar: false,
-      opacity: 0.86,
-      bgDim: 0.12,
-      customBg: '',
-      customPri: '',
-      customAlert: ''
+      branch: 'lab', glitchLvl: 'mid', asymmetric: true, scanlines: true,
+      tickerBar: true, turnFooter: true, showTurnAvatar: false,
+      opacity: 0.86, bgDim: 0.12, customBg: '', customPri: '', customAlert: ''
     },
-    customCss: '',
     mode: 'auto',
     custom: { p: '#D4D4D8', c: '#111114', s: '#1C1C21', b: '#09090B', a: '#FAFAFA' },
-    customText: '',
-    customBold: '',
-    customCode: '',
-    customQuote: '',
-    customEm: '',
-    customMdBorder: '',
-    bodyFont: 'lora',
-    headFont: 'playfair',
-    codeFont: 'quicksand-c',
-    fontSize: 15.5,
-    codeFontScale: 0.80,
-    lineHeight: 1.8,
-    letterSpacing: 0.2,
-    paraGap: 0.8,
-    bgPreset: 'night_moon',
-    bgPattern: 'plain',
-    useCustomBg: true,
-    opacity: 0.58,
-    bgOpacity: 0.94,
-    bgDim: 0.22,
-    bgBlur: 0,
+    customText: '', customBold: '', customCode: '', customQuote: '', customEm: '', customMdBorder: '',
+    bodyFont: 'lora', headFont: 'playfair', codeFont: 'quicksand-c',
+    fontSize: 15.5, codeFontScale: 0.80, lineHeight: 1.8, letterSpacing: 0.2, paraGap: 0.8,
+    bgPreset: 'night_moon', bgPattern: 'plain', useCustomBg: true,
+    opacity: 0.58, bgOpacity: 0.94, bgDim: 0.22, bgBlur: 0,
     emphStyle: 'simple',
-    showTurnSpeakers: false,
-    showTurnNo: true,
-    nameUser: 'Người lữ hành',
-    nameAI: 'Người kể chuyện',
-    castPos: 'topbar',
-    showOocBar: false,
-    oocPos: 'start',
-    hideThinking: false,
-    zenMode: false,
-    zenHideUser: false,
-    antiLag: false,
-    antiLagKeep: 8,
-    introOn: true,
-    fxEnabled: true,
-    fxList: ['star'],
-    fxDensity: 0.75,
-    soundOn: true,
-    soundType: 'chime',
-    soundVol: 0.85,
-    ttsEnabled: true,
-    ttsVoice: '',
-    ttsRate: 1.0,
-    ttsPitch: 1.0,
-    ttsVol: 1.0,
-    antiLagAutoFold: true,
-    idleSleep: true,
-    bookFont: 'serif',
-    bookSize: 13.5,
-    bookPaper: 'cream',
-    bookChapEvery: 6,
-    bookCleanOoc: true,
-    kaoMode: 'insert',
-    showMobileScrubber: true,
-    pipSize: 'slim',
-    annOn: true,
-    turboRender: true,
-    freezeSys: true,
-    bgKeepAlive: true,
-    antiLagAuto: true,
-    userSheetUrl: '',
-    cmdSubTab: 'main',
-    fabX: 16,
-    fabY: 220,
-    oocX: 16,
-    oocY: null,
-    // --- v2.5.5 PC & Mobile Responsive, Utilities & Look Extensions ---
-    cfgVersion: 257,
-    uiMode: 'auto',            // 'auto' | 'pc' | 'mobile'
-    density: 'standard',       // 'minimal' | 'standard' | 'full'
-    ctrlSize: 'standard',      // 'standard' | 'large'
-    fxMode: 'auto',            // 'auto' | 'full' | 'reduced'
-    fabSide: 'left',           // 'left' | 'right'
-    pinnedHub: ['zen', 'lag', 'book', 'pip', 'clean', 'full', 'qOoc', 'kao', 'qScrub', 'qTh', 'turnNo', 'drafts', 'shareLink', 'upd'],
-    showTurnActions: true,     // Cho phép bật/tắt hoàn toàn thanh thao tác phản hồi
-    turnActPos: 'tap',         // 'tap' (chạm đâu hiện đó, lướt tự ẩn) | 'top' | 'bottom' | 'both'
-    turnActHover: true,        // PC: hiện thanh thao tác tin nhắn khi hover/focus
+    showTurnSpeakers: false, showTurnNo: true,
+    nameUser: 'Người lữ hành', nameAI: 'Người kể chuyện', castPos: 'topbar',
+    antiLag: false, antiLagKeep: 8, antiLagAuto: true, antiLagAutoFold: true,
+    turboRender: true, freezeSys: true, bgKeepAlive: true, idleSleep: true,
+    introOn: true, fxEnabled: true, fxList: ['star'], fxDensity: 0.75,
+    soundOn: true, soundType: 'typewriter', soundVol: 0.85,
+    ttsEnabled: true, ttsVoice: '', ttsRate: 1.0, ttsPitch: 1.0, ttsVol: 1.0,
+    showMobileScrubber: true, scrubberMode: 'mobile', pipSize: 'slim',
+    uiMode: 'auto', density: 'standard', ctrlSize: 'standard', fxMode: 'auto', compactPrompt: false,
+    kaoMode: 'insert', kaoTone: true, kaoAc: true, kaoAutoEscape: true, kaoQuickBtn: true,
+    sysCmdAc: true, sysCmdAutoScan: false, cmdSubTab: 'main', userSheetUrl: '',
+    draftRecovery: true, charLinkAuto: true, gmailLogAuto: true,
+    pinnedHubPersonal: PERSONAL_HUB_PINS.slice(),
+    showTurnActions: true, turnActPos: 'tap', turnActHover: true,
     partStyle: {
       quote: { style: 'inherit', colorMode: 'both', bg: '', bgAlpha: 22, weight: 600 },
       bold:  { style: 'inherit', colorMode: 'both', bg: '', bgAlpha: 22 },
       em:    { style: 'inherit', colorMode: 'both', bg: '', bgAlpha: 18 }
     },
-    draftRecovery: true,
-    scrubberMode: 'mobile',    // 'off' | 'mobile' | 'both'
-    dialogueHighlight: 'always', // 'always' | 'zen' | 'off'
-    readingProgress: true,
-    readingStats: true,
-    autoSaveProfile: true,
-    kaoTone: true,
-    kaoAc: true,
-    sysCmdAc: true,
-    sysCmdAutoScan: false,
-    kaoAutoEscape: true,
-    kaoQuickBtn: true,
-    kaoIcon: '',
-    splitModeColors: true,
-    modeColors: { light: null, dark: null },
-    btnStyle: {
-      enabled: false,
-      topbar: { type: 'solid', c1: '', c2: '', deg: 135, icon: '' },
-      input:  { type: 'solid', c1: '', c2: '', deg: 135, icon: '' },
-      turn:   { type: 'solid', c1: '', c2: '', deg: 135, icon: '' },
-      runSeparate: false,
-      runC1: '',
-      runC2: ''
-    },
-    fabOpacity: 0.90,
-    autoCleanOoc: false,
-    swipeEnabled: true,
-    maskGesture: 'off',
-    maskTheme: 'doc',
-    charLinkAuto: true,
-    gmailLogAuto: true,
-    safeMode: false
+    dialogueHighlight: 'always', readingProgress: true, readingStats: true, autoSaveProfile: true,
+    splitModeColors: true, modeColors: { light: null, dark: null },
+    fabOpacity: 0.90
   };
 
   let CFG = Object.assign({}, DEFAULT_CFG, Store.get(LS_CFG, {}));
   if (!CFG.custom || typeof CFG.custom !== 'object') CFG.custom = Object.assign({}, DEFAULT_CFG.custom);
   if (!Array.isArray(CFG.fxList)) CFG.fxList = ['star'];
+  if (!SOUND_ITEMS[CFG.soundType]) CFG.soundType = 'typewriter';
   if (typeof CFG.skin !== 'string' || !CFG.skin) CFG.skin = 'grimoire';
   if (!THEMES.some(t => t.id === CFG.theme)) CFG.theme = 'monotone-bw';
   CFG.cat = Object.assign({}, DEFAULT_CFG.cat, (CFG.cat && typeof CFG.cat === 'object') ? CFG.cat : {});
@@ -1739,46 +971,7 @@
   CFG.dreamcore = Object.assign({}, DEFAULT_CFG.dreamcore, (CFG.dreamcore && typeof CFG.dreamcore === 'object') ? CFG.dreamcore : {});
   if (!DREAMCORE_BRANCHES[CFG.dreamcore.branch]) CFG.dreamcore.branch = 'lab';
   if (!['off', 'soft', 'mid'].includes(CFG.dreamcore.glitchLvl)) CFG.dreamcore.glitchLvl = 'mid';
-  if (typeof CFG.customCss !== 'string') CFG.customCss = '';
 
-  // Tự động di trú cấu hình từ bản Cat Studio / Y2K lẻ cũ (chỉ chạy 1 lần, không ghi đè Grimoire)
-  if (!Store.get('grim_aio_migrated_v3', false)) {
-    try {
-      const oldCat = Store.get('catThemeStudio_cfg_v10', null);
-      if (oldCat && typeof oldCat === 'object') {
-        if (oldCat.theme && CAT_THEMES[oldCat.theme]) CFG.cat.theme = oldCat.theme;
-        if (oldCat.palette && CAT_PALETTES[oldCat.palette]) CFG.cat.palette = oldCat.palette;
-        if (oldCat.custom && typeof oldCat.custom === 'object') CFG.cat.custom = Object.assign({}, CFG.cat.custom, oldCat.custom);
-        if (oldCat.bgStyle && CAT_BG_PATTERNS[oldCat.bgStyle]) CFG.cat.bgStyle = oldCat.bgStyle;
-        if (oldCat.bqStyle && CAT_BOX_STYLES[oldCat.bqStyle]) CFG.cat.bqStyle = oldCat.bqStyle;
-        if (oldCat.codeStyle && CAT_BOX_STYLES[oldCat.codeStyle]) CFG.cat.codeStyle = oldCat.codeStyle;
-        if (['pixel', 'vector'].includes(oldCat.artStyle)) CFG.cat.artStyle = oldCat.artStyle;
-        if (typeof oldCat.opacity === 'number') CFG.cat.opacity = oldCat.opacity;
-        if (typeof oldCat.codeOpacity === 'number') CFG.cat.codeOpacity = oldCat.codeOpacity;
-        if (typeof oldCat.bgDim === 'number') CFG.cat.bgDim = oldCat.bgDim;
-        if (typeof oldCat.bordered === 'boolean') CFG.cat.bordered = oldCat.bordered;
-        if (typeof oldCat.shadowed === 'boolean') CFG.cat.shadowed = oldCat.shadowed;
-        if (typeof oldCat.showTurnAvatar === 'boolean') CFG.cat.showTurnAvatar = oldCat.showTurnAvatar;
-      }
-      const oldY2k = Store.get('y2kOldTech_cfg_v36', null);
-      if (oldY2k && typeof oldY2k === 'object') {
-        if (oldY2k.theme && Y2K_THEMES.some(t => t.id === oldY2k.theme)) CFG.y2k.theme = oldY2k.theme;
-        if (oldY2k.frameMode && Y2K_FRAME_MODES[oldY2k.frameMode]) CFG.y2k.frameMode = oldY2k.frameMode;
-        if (oldY2k.boxStyle && Y2K_BOX_MODES[oldY2k.boxStyle]) CFG.y2k.boxStyle = oldY2k.boxStyle;
-        if (oldY2k.custom && typeof oldY2k.custom === 'object') CFG.y2k.custom = Object.assign({}, CFG.y2k.custom, oldY2k.custom);
-        if (oldY2k.bgStyle && Y2K_BG_STYLES[oldY2k.bgStyle]) CFG.y2k.bgStyle = oldY2k.bgStyle;
-        if (oldY2k.chatBgStyle && Y2K_CHAT_BG_STYLES[oldY2k.chatBgStyle]) CFG.y2k.chatBgStyle = oldY2k.chatBgStyle;
-        if (typeof oldY2k.opacity === 'number') CFG.y2k.opacity = oldY2k.opacity;
-        if (typeof oldY2k.bgDim === 'number') CFG.y2k.bgDim = oldY2k.bgDim;
-        if (typeof oldY2k.bordered === 'boolean') CFG.y2k.bordered = oldY2k.bordered;
-        if (typeof oldY2k.rounded === 'boolean') CFG.y2k.rounded = oldY2k.rounded;
-        if (typeof oldY2k.shadowed === 'boolean') CFG.y2k.shadowed = oldY2k.shadowed;
-        if (typeof oldY2k.showTurnAvatar === 'boolean') CFG.y2k.showTurnAvatar = oldY2k.showTurnAvatar;
-      }
-      Store.set('grim_aio_migrated_v3', true);
-      Store.set(LS_CFG, CFG);
-    } catch (e) {}
-  }
   if (CFG.emphStyle === 'wave') CFG.emphStyle = 'pencil';
   if (!EMPH_MODES[CFG.emphStyle]) CFG.emphStyle = 'simple';
   if (!PRESET_BGS[CFG.bgPreset]) CFG.bgPreset = 'night_moon';
@@ -1787,133 +980,45 @@
   CFG.bodyFont = sanitizeFontId('body', CFG.bodyFont);
   CFG.headFont = sanitizeFontId('head', CFG.headFont);
   CFG.codeFont = sanitizeFontId('code', CFG.codeFont);
-
   if (!['topbar', 'prompt', 'none'].includes(CFG.castPos)) CFG.castPos = 'topbar';
   CFG.antiLagKeep = Math.min(100, Math.max(2, parseInt(CFG.antiLagKeep, 10) || 8));
-  let OOC_CMDS = Store.get(LS_CMDS, null) || DEFAULT_CMDS.slice();
-  if (!Array.isArray(OOC_CMDS) || !OOC_CMDS.length) OOC_CMDS = DEFAULT_CMDS.slice();
-
-  const ALL_HUB_PINS = ['zen', 'lag', 'book', 'pip', 'clean', 'full', 'qOoc', 'kao', 'qScrub', 'qTh', 'turnNo', 'drafts', 'shareLink', 'upd'];
-  // Migrate cấu hình cũ sang v2.5.1 an toàn
   if (!['auto', 'pc', 'mobile'].includes(CFG.uiMode)) CFG.uiMode = 'auto';
   if (!['minimal', 'standard', 'full'].includes(CFG.density)) CFG.density = 'standard';
   if (!['standard', 'large'].includes(CFG.ctrlSize)) CFG.ctrlSize = 'standard';
   if (!['auto', 'full', 'reduced'].includes(CFG.fxMode)) CFG.fxMode = 'auto';
-  if (!['left', 'right'].includes(CFG.fabSide)) CFG.fabSide = 'left';
+  CFG.compactPrompt = !!CFG.compactPrompt;
+  if (typeof CFG.kaoQuickBtn !== 'boolean') CFG.kaoQuickBtn = true;
+  if (typeof CFG.kaoTone !== 'boolean') CFG.kaoTone = true;
+  if (typeof CFG.kaoAc !== 'boolean') CFG.kaoAc = true;
+  if (typeof CFG.kaoAutoEscape !== 'boolean') CFG.kaoAutoEscape = true;
+  if (typeof CFG.sysCmdAc !== 'boolean') CFG.sysCmdAc = true;
+  if (typeof CFG.sysCmdAutoScan !== 'boolean') CFG.sysCmdAutoScan = false;
+  if (typeof CFG.draftRecovery !== 'boolean') CFG.draftRecovery = true;
+  if (typeof CFG.charLinkAuto !== 'boolean') CFG.charLinkAuto = true;
+  if (typeof CFG.gmailLogAuto !== 'boolean') CFG.gmailLogAuto = true;
+  if (typeof CFG.userSheetUrl !== 'string') CFG.userSheetUrl = '';
   if (typeof CFG.showTurnActions !== 'boolean') CFG.showTurnActions = true;
   if (!['tap', 'both', 'top', 'bottom'].includes(CFG.turnActPos)) CFG.turnActPos = 'tap';
   if (typeof CFG.useCustomBg !== 'boolean') CFG.useCustomBg = true;
   if (!CFG.partStyle || typeof CFG.partStyle !== 'object') CFG.partStyle = JSON.parse(JSON.stringify(DEFAULT_CFG.partStyle));
-  const LEGACY_PART_MODE = { inherit: ['inherit', 'both'], off: ['none', 'both'], text: ['simple', 'both'], bg: ['strip', 'bg'], both: ['strip', 'both'], pill: ['pill', 'both'], half: ['strip', 'both'], under: ['underline_dots', 'both'] };
   for (const pk of ['quote', 'bold', 'em']) {
     if (!CFG.partStyle[pk] || typeof CFG.partStyle[pk] !== 'object') CFG.partStyle[pk] = Object.assign({}, DEFAULT_CFG.partStyle[pk]);
     const pObj = CFG.partStyle[pk];
-    if (!pObj.style && pObj.mode && LEGACY_PART_MODE[pObj.mode]) {
-      pObj.style = LEGACY_PART_MODE[pObj.mode][0];
-      pObj.colorMode = LEGACY_PART_MODE[pObj.mode][1];
-    }
     if (pObj.style !== 'inherit' && !EMPH_MODES[pObj.style]) pObj.style = 'inherit';
     if (!['bg', 'both'].includes(pObj.colorMode)) pObj.colorMode = 'both';
     if (typeof pObj.bg !== 'string') pObj.bg = '';
     pObj.bgAlpha = Math.min(70, Math.max(6, parseInt(pObj.bgAlpha, 10) || (pk === 'em' ? 18 : 22)));
   }
   CFG.partStyle.quote.weight = Math.min(700, Math.max(400, parseInt(CFG.partStyle.quote.weight, 10) || 600));
-  if ((parseInt(CFG.cfgVersion, 10) || 0) < 251) {
-    CFG.pinnedHub = ALL_HUB_PINS.slice();
-    CFG.pipSize = 'slim';
-    CFG.turnActPos = 'tap';
-    CFG.cfgVersion = 257;
-    Store.set(LS_CFG, CFG);
-  } else if ((parseInt(CFG.cfgVersion, 10) || 0) < 257) {
-    if (!['slim', 'mini', 'standard'].includes(CFG.pipSize)) CFG.pipSize = 'slim';
-    CFG.cfgVersion = 257;
-    Store.set(LS_CFG, CFG);
-  }
   if (!['slim', 'mini', 'standard'].includes(CFG.pipSize)) CFG.pipSize = 'slim';
-  if (!Array.isArray(CFG.pinnedHub) || !CFG.pinnedHub.length) CFG.pinnedHub = ALL_HUB_PINS.slice();
-  CFG.pinnedHub = CFG.pinnedHub.filter(k => k !== 'find');
-  if (!CFG.pinnedHub.length) CFG.pinnedHub = ALL_HUB_PINS.slice();
+  if (!Array.isArray(CFG.pinnedHubPersonal)) CFG.pinnedHubPersonal = PERSONAL_HUB_PINS.slice();
+  CFG.pinnedHubPersonal = CFG.pinnedHubPersonal.filter(k => PERSONAL_HUB_PINS.includes(k));
+  if (!CFG.pinnedHubPersonal.length) CFG.pinnedHubPersonal = PERSONAL_HUB_PINS.slice();
   if (!['off', 'mobile', 'both'].includes(CFG.scrubberMode)) CFG.scrubberMode = CFG.showMobileScrubber ? 'mobile' : 'off';
   if (!['always', 'zen', 'off'].includes(CFG.dialogueHighlight)) CFG.dialogueHighlight = 'always';
   if (!CFG.modeColors || typeof CFG.modeColors !== 'object') CFG.modeColors = { light: null, dark: null };
-  if (!CFG.btnStyle || typeof CFG.btnStyle !== 'object') CFG.btnStyle = JSON.parse(JSON.stringify(DEFAULT_CFG.btnStyle));
-  for (const grp of ['topbar', 'input', 'turn']) {
-    if (!CFG.btnStyle[grp] || typeof CFG.btnStyle[grp] !== 'object') CFG.btnStyle[grp] = { type: 'solid', c1: '', c2: '', deg: 135, icon: '' };
-  }
   CFG.fabOpacity = clamp(typeof CFG.fabOpacity === 'number' ? CFG.fabOpacity : 0.90, 0.2, 1);
   CFG.codeFontScale = clamp(typeof CFG.codeFontScale === 'number' ? CFG.codeFontScale : 0.80, 0.65, 1);
-  if (typeof CFG.autoCleanOoc !== 'boolean') CFG.autoCleanOoc = false;
-  if (typeof CFG.swipeEnabled !== 'boolean') CFG.swipeEnabled = true;
-  if (!['off', 'dbl', 'triple'].includes(CFG.maskGesture)) CFG.maskGesture = 'off';
-  if (!['doc', 'sheet', 'wiki'].includes(CFG.maskTheme)) CFG.maskTheme = 'doc';
-  if (typeof CFG.charLinkAuto !== 'boolean') CFG.charLinkAuto = true;
-  if (typeof CFG.gmailLogAuto !== 'boolean') CFG.gmailLogAuto = true;
-
-  let MY_KAO = Store.get('grim_myKao_v1', []);
-  if (!Array.isArray(MY_KAO)) MY_KAO = [];
-  // Normalize MY_KAO: hỗ trợ cả string cũ lẫn object mới { f, cat, kw, tone }
-  MY_KAO = MY_KAO.map(item => {
-    if (typeof item === 'string') return { f: item, cat: 'mine', kw: '', tone: '' };
-    if (item && typeof item === 'object' && typeof item.f === 'string') {
-      return { f: item.f, cat: item.cat || 'mine', kw: item.kw || '', tone: item.tone || '' };
-    }
-    return null;
-  }).filter(Boolean);
-  const _mergeArrByKey = (rArr, lArr, keyFn, limit) => {
-    const out = [], seen = new Map();
-    [...(Array.isArray(lArr) ? lArr : []), ...(Array.isArray(rArr) ? rArr : [])].forEach(it => {
-      if (!it || typeof it !== 'object') return;
-      const k = keyFn(it);
-      if (!k) return;
-      if (!seen.has(k)) { seen.set(k, out.length); out.push(it); }
-    });
-    return limit ? out.slice(0, limit) : out;
-  };
-  const _mergeMyKao = (r, l) => _mergeArrByKey(r, l, x => x.f, 200);
-  const _mergeKaoMeta = (r, l) => ({
-    tones: Object.assign({}, (r && r.tones) || {}, (l && l.tones) || {}),
-    rec: [...new Set([...((l && l.rec) || []), ...((r && r.rec) || [])])].slice(0, 24)
-  });
-  const _mergeObjShallow = (r, l) => Object.assign({}, (r && typeof r === 'object') ? r : {}, (l && typeof l === 'object') ? l : {});
-  const _mergeReadPos = (r, l) => {
-    const out = Object.assign({}, (r && typeof r === 'object') ? r : {});
-    if (l && typeof l === 'object') {
-      Object.keys(l).forEach(k => {
-        const rv = out[k], lv = l[k];
-        if (!rv || ((lv && Number(lv.ts)) || 0) >= ((rv && Number(rv.ts)) || 0)) out[k] = lv;
-      });
-    }
-    return out;
-  };
-  const _mergeProfiles = (r, l) => _mergeArrByKey(r, l, x => x.id || x.title, 24);
-  const _mergeOocCmds = (r, l) => _mergeArrByKey(r, l, x => x.id || x.text, 60);
-
-  const saveMyKao = opts => Store.set('grim_myKao_v1', MY_KAO, Object.assign({ mergeOnConflict: _mergeMyKao }, opts || {}));
-
-  let KAO_META = Object.assign({ rec: [], tones: {} }, Store.get('grim_kaoMeta_v1', {}) || {});
-  if (!Array.isArray(KAO_META.rec)) KAO_META.rec = [];
-  if (!KAO_META.tones || typeof KAO_META.tones !== 'object') KAO_META.tones = {};
-  const saveKaoMeta = opts => Store.set('grim_kaoMeta_v1', KAO_META, Object.assign({ mergeOnConflict: _mergeKaoMeta }, opts || {}));
-
-  let BOOKMARKS_MAP = Store.get('grim_bookmarks_v1', {}) || {};
-  if (typeof BOOKMARKS_MAP !== 'object' || Array.isArray(BOOKMARKS_MAP)) BOOKMARKS_MAP = {};
-  const saveBookmarks = opts => Store.set('grim_bookmarks_v1', BOOKMARKS_MAP, Object.assign({ mergeOnConflict: _mergeObjShallow }, opts || {}));
-
-  let READPOS_MAP = Store.get('grim_readpos_v1', {}) || {};
-  if (typeof READPOS_MAP !== 'object' || Array.isArray(READPOS_MAP)) READPOS_MAP = {};
-  const saveReadPos = opts => Store.set('grim_readpos_v1', READPOS_MAP, Object.assign({ mergeOnConflict: _mergeReadPos }, opts || {}));
-
-  let DRAFTS_MAP = Store.get('grim_drafts_v1', {}) || {};
-  if (typeof DRAFTS_MAP !== 'object' || Array.isArray(DRAFTS_MAP)) DRAFTS_MAP = {};
-  const saveDrafts = opts => Store.set('grim_drafts_v1', DRAFTS_MAP, Object.assign({ mergeOnConflict: (r, l) => mergeDraftsMaps(r, l) }, opts || {}));
-
-  let SYS_CMDS_MAP = Store.get('grim_sysCmds_v1', {}) || {};
-  if (typeof SYS_CMDS_MAP !== 'object' || Array.isArray(SYS_CMDS_MAP)) SYS_CMDS_MAP = {};
-  const saveSysCmds = opts => Store.set('grim_sysCmds_v1', SYS_CMDS_MAP, Object.assign({ mergeOnConflict: _mergeObjShallow }, opts || {}));
-  const getCurrentSysCmds = () => {
-    const cid = getChatId();
-    return Array.isArray(SYS_CMDS_MAP[cid]) ? SYS_CMDS_MAP[cid] : [];
-  };
 
   let LOOK_UNDO_STACK = Store.get('grim_lookUndo_v1', []);
   if (!Array.isArray(LOOK_UNDO_STACK)) LOOK_UNDO_STACK = [];
@@ -1922,13 +1027,13 @@
     cat: JSON.parse(JSON.stringify(CFG.cat || DEFAULT_CFG.cat)),
     y2k: JSON.parse(JSON.stringify(CFG.y2k || DEFAULT_CFG.y2k)),
     dreamcore: JSON.parse(JSON.stringify(CFG.dreamcore || DEFAULT_CFG.dreamcore)),
-    customCss: CFG.customCss || '',
     custom: JSON.parse(JSON.stringify(CFG.custom || {})),
     customText: CFG.customText, customBold: CFG.customBold, customCode: CFG.customCode,
     customQuote: CFG.customQuote, customEm: CFG.customEm, customMdBorder: CFG.customMdBorder,
-    bgPreset: CFG.bgPreset, bgPattern: CFG.bgPattern, useCustomBg: CFG.useCustomBg, opacity: CFG.opacity, bgOpacity: CFG.bgOpacity, bgDim: CFG.bgDim, bgBlur: CFG.bgBlur,
-    emphStyle: CFG.emphStyle, partStyle: JSON.parse(JSON.stringify(CFG.partStyle || DEFAULT_CFG.partStyle)), bodyFont: CFG.bodyFont, headFont: CFG.headFont, codeFont: CFG.codeFont,
-    btnStyle: JSON.parse(JSON.stringify(CFG.btnStyle || DEFAULT_CFG.btnStyle)),
+    bgPreset: CFG.bgPreset, bgPattern: CFG.bgPattern, useCustomBg: CFG.useCustomBg,
+    opacity: CFG.opacity, bgOpacity: CFG.bgOpacity, bgDim: CFG.bgDim, bgBlur: CFG.bgBlur,
+    emphStyle: CFG.emphStyle, partStyle: JSON.parse(JSON.stringify(CFG.partStyle || DEFAULT_CFG.partStyle)),
+    bodyFont: CFG.bodyFont, headFont: CFG.headFont, codeFont: CFG.codeFont,
     modeColors: JSON.parse(JSON.stringify(CFG.modeColors || { light: null, dark: null }))
   });
   function saveLookSnapshot(label = '') {
@@ -1943,34 +1048,49 @@
   }
   function undoLastLook() {
     if (!LOOK_UNDO_STACK.length) { showToast('Chưa có lịch sử giao diện trước đó để hoàn tác.'); return false; }
-    const item = LOOK_UNDO_STACK[0];
+    const item = LOOK_UNDO_STACK.shift();
     if (!item || !item.state) return false;
-    const prevCfgSnap = JSON.parse(JSON.stringify(CFG));
     Object.assign(CFG, item.state);
-    const vRes = writeAndVerifyGroup('Hoàn tác giao diện', LS_CFG, CFG, o => saveCfg(o));
-    if (!vRes.ok) {
-      Object.keys(CFG).forEach(k => delete CFG[k]);
-      Object.assign(CFG, prevCfgSnap);
-      showToast('⚠️ Hoàn tác thất bại (' + vRes.reason + ') — đã giữ nguyên giao diện hiện tại!', 4200);
-      return false;
-    }
-    LOOK_UNDO_STACK.shift();
+    saveCfg();
     Store.set('grim_lookUndo_v1', LOOK_UNDO_STACK);
     cleanupSkinArtifacts(); refreshAll(); scanPage(true);
-    showToast('↩️ Đã hoàn tác & xác minh checksum giao diện trước đó!');
+    showToast('↩️ Đã hoàn tác giao diện trước đó!');
     return true;
   }
 
   let GRIM_PAUSED = false;
-  const GRIM_DIAG_ERRS = [];
   function safeRun(modName, fn) {
     if (GRIM_PAUSED) return;
-    try { return fn(); }
-    catch (err) {
-      const msg = (err && err.message) ? String(err.message).slice(0, 120) : String(err).slice(0, 120);
-      if (GRIM_DIAG_ERRS.length < 16) GRIM_DIAG_ERRS.push({ ts: Date.now(), mod: modName, msg });
-    }
+    try { return fn(); } catch (e) {}
   }
+
+  let MY_KAO = Store.get('grim_myKao_v1', []);
+  if (!Array.isArray(MY_KAO)) MY_KAO = [];
+  MY_KAO = MY_KAO.map(item => {
+    if (typeof item === 'string') return { f: item, cat: 'mine', kw: '', tone: '' };
+    if (item && typeof item === 'object' && typeof item.f === 'string') {
+      return { f: item.f, cat: item.cat || 'mine', kw: item.kw || '', tone: item.tone || '' };
+    }
+    return null;
+  }).filter(Boolean);
+  const saveMyKao = () => Store.set('grim_myKao_v1', MY_KAO);
+
+  let KAO_META = Object.assign({ rec: [], tones: {} }, Store.get('grim_kaoMeta_v1', {}) || {});
+  if (!Array.isArray(KAO_META.rec)) KAO_META.rec = [];
+  if (!KAO_META.tones || typeof KAO_META.tones !== 'object') KAO_META.tones = {};
+  const saveKaoMeta = () => Store.set('grim_kaoMeta_v1', KAO_META);
+
+  let DRAFTS_MAP = Store.get('grim_drafts_v1', {}) || {};
+  if (typeof DRAFTS_MAP !== 'object' || Array.isArray(DRAFTS_MAP)) DRAFTS_MAP = {};
+  const saveDrafts = () => Store.set('grim_drafts_v1', DRAFTS_MAP);
+
+  let SYS_CMDS_MAP = Store.get('grim_sysCmds_v1', {}) || {};
+  if (typeof SYS_CMDS_MAP !== 'object' || Array.isArray(SYS_CMDS_MAP)) SYS_CMDS_MAP = {};
+  const saveSysCmds = () => Store.set('grim_sysCmds_v1', SYS_CMDS_MAP);
+  const getCurrentSysCmds = () => {
+    const cid = getChatId();
+    return Array.isArray(SYS_CMDS_MAP[cid]) ? SYS_CMDS_MAP[cid] : [];
+  };
 
   let SHEET_CMDS = Store.get('grim_sheetCmds_v2', []);
   if (!Array.isArray(SHEET_CMDS)) SHEET_CMDS = [];
@@ -1979,13 +1099,12 @@
 
   let PROFILES = Store.get('grim_profiles_v1', []);
   if (!Array.isArray(PROFILES)) PROFILES = [];
-  const saveProfiles = opts => Store.set('grim_profiles_v1', PROFILES, Object.assign({ mergeOnConflict: _mergeProfiles }, opts || {}));
+  const saveProfiles = () => Store.set('grim_profiles_v1', PROFILES);
   let AVATARS = Object.assign({ u: '', a: '' }, Store.get(LS_AV, {}));
   let CUSTOM_BG = Store.get(LS_BG, '') || '';
 
-  const saveCfg = opts => Store.set(LS_CFG, CFG, opts);
-  const saveCmds = opts => Store.set(LS_CMDS, OOC_CMDS, Object.assign({ mergeOnConflict: _mergeOocCmds }, opts || {}));
-  const saveBg = (dataUrl, opts) => { CUSTOM_BG = dataUrl || ''; return Store.set(LS_BG, CUSTOM_BG, opts); };
+  const saveCfg = () => Store.set(LS_CFG, CFG);
+  const saveBg = dataUrl => { CUSTOM_BG = dataUrl || ''; return Store.set(LS_BG, CUSTOM_BG); };
   const normImgUrl = raw => {
     const s = String(raw || '').trim();
     if (!s || /^javascript:/i.test(s)) return '';
@@ -2552,7 +1671,16 @@
     `;
 
     let bqCSS = '';
-    if (CFG.cat.bqStyle === 'y2k') {
+    if (CFG.cat.bqStyle === 'simple') {
+      bqCSS = `
+        ms-chat-turn blockquote, ms-cmark-node blockquote {
+          position: relative !important; background-color: ${bqBgBase} !important; background-image: none !important; ${blurCSS}
+          border: ${bOn ? `1.5px solid ${rgba(a1, 0.78)}` : 'none'} !important; border-radius: 10px !important;
+          box-shadow: ${shOn ? '0 4px 16px rgba(0, 0, 0, 0.25)' : 'none'} !important; padding: 12px 14px !important; margin: 12px 0 !important; color: ${P.text} !important;
+        }
+        ms-chat-turn blockquote::before, ms-chat-turn blockquote::after { content: none !important; display: none !important; }
+      `;
+    } else if (CFG.cat.bqStyle === 'y2k') {
       bqCSS = `
         ms-chat-turn blockquote, ms-cmark-node blockquote {
           position: relative !important; background-color: ${bqBgBase} !important; ${blurCSS}
@@ -2669,6 +1797,7 @@
 
     let codeCSS = '';
     const codeHdrLabels = {
+      simple: '',
       y2k: '💻 CODE_VIEW.DAT ── [─][□][✕]',
       lolita: '📁 PIXEL_FILE.DAT ✦',
       dreamy: '💌 AIRMAIL STAMP ☁️',
@@ -2680,7 +1809,18 @@
     };
     const cHdrTxt = codeHdrLabels[CFG.cat.codeStyle] || codeHdrLabels.y2k;
 
-    if (CFG.cat.codeStyle === 'vampire') {
+    if (CFG.cat.codeStyle === 'simple') {
+      codeCSS = `
+        ms-code-block, .code-block:not(ms-code-block .code-block) {
+          display: block !important; background-color: ${codeBgBase} !important; background-image: none !important;
+          border: ${bOn ? `1.5px solid ${rgba(a1, 0.85)}` : 'none'} !important; border-radius: 12px !important; margin: 12px 0 !important;
+          box-shadow: ${shOn ? '0 4px 18px rgba(0, 0, 0, 0.28)' : 'none'} !important; overflow: hidden !important;
+        }
+        ms-code-block .code-block-header, .code-block-header {
+          background: transparent !important; border-bottom: 1px dashed ${rgba(a1, 0.42)} !important; padding: 6px 12px !important;
+        }
+      `;
+    } else if (CFG.cat.codeStyle === 'vampire') {
       codeCSS = `
         ms-code-block, .code-block:not(ms-code-block .code-block) {
           display: block !important; background-color: ${codeBgBase} !important; background-image: ${ast.vampireTarot} !important;
@@ -2750,8 +1890,9 @@
       ${bqCSS}
       ${codeCSS}
       ms-code-block .code-block-header::before, .code-block-header::before {
-        content: "${cHdrTxt}" !important;
-        font-family: var(--font-code) !important; font-size: 10px !important; font-weight: 800 !important; color: ${P.text} !important;
+        ${CFG.cat.codeStyle === 'simple'
+          ? 'content: none !important; display: none !important;'
+          : `content: "${cHdrTxt}" !important; font-family: var(--font-code) !important; font-size: 10px !important; font-weight: 800 !important; color: ${P.text} !important;`}
       }
     `;
   }
@@ -2784,7 +1925,35 @@
     let turnCardsCSS = '';
     let promptCSS = '';
 
-    if (CFG.cat.theme === 'cotrang') {
+    if (CFG.cat.theme === 'simple') {
+      const rad = '12px';
+      turnCardsCSS = `
+        ms-chat-turn:not(.pico-user) {
+          background-color: ${rgba(c.panel, op)} !important; background-image: none !important; ${blurCSS}
+          border: ${bOn ? `1.5px solid ${rgba(a1, 0.85)}` : 'none'} !important; border-radius: ${rad} !important;
+          padding: 16px 16px 14px 16px !important; box-shadow: ${shOn ? '0 4px 18px rgba(0, 0, 0, 0.28)' : 'none'} !important;
+          margin: ${CFG.cat.showTurnAvatar ? '30px' : '12px'} auto 14px auto !important;
+        }
+        ms-chat-turn.pico-user {
+          background-color: ${rgba(c.panel2, opUser)} !important; background-image: none !important; ${blurCSS}
+          border: ${bOn ? `1.5px solid ${rgba(a2, 0.85)}` : 'none'} !important; border-radius: ${rad} !important;
+          padding: 13px 16px 12px 16px !important; box-shadow: ${shOn ? '0 4px 14px rgba(0, 0, 0, 0.22)' : 'none'} !important;
+          margin: ${CFG.cat.showTurnAvatar ? '28px' : '10px'} auto 12px auto !important;
+        }
+        ms-chat-turn:not(.pico-user)::after, ms-chat-turn.pico-user::after,
+        ms-chat-turn:not(.pico-user):not(.y2k-is-thought)::before, ms-chat-turn.pico-user::before {
+          content: none !important; display: none !important;
+        }
+      `;
+      promptCSS = `
+        .prompt-box-container, ms-prompt-input:not(:has(.prompt-box-container)), .prompt-input-wrapper:not(:has(.prompt-box-container)) {
+          position: relative !important; box-sizing: border-box !important; background-color: ${rgba(c.panel, opPrompt)} !important; background-image: none !important; ${blurCSS}
+          border: ${bOn ? `1.5px solid ${rgba(a1, 0.82)}` : 'none'} !important; border-radius: ${rad} !important;
+          padding: 8px 12px !important; box-shadow: ${shOn ? '0 6px 20px rgba(0, 0, 0, 0.22)' : 'none'} !important; margin-top: 8px !important; overflow: visible !important;
+        }
+        .cat-prompt-ear-l, .cat-prompt-ear-r { display: none !important; }
+      `;
+    } else if (CFG.cat.theme === 'cotrang') {
       const rad = isPx ? '3px' : '10px';
       turnCardsCSS = `
         ms-chat-turn:not(.pico-user) {
@@ -3090,8 +2259,7 @@
       }
     `;
 
-    return `
-      ${turnCardsCSS}
+    const catFootersCSS = CFG.cat.theme === 'simple' ? '' : `
       ms-chat-turn:not(.pico-user):not(.y2k-is-thought)::before {
         content: "${footTxt}" !important; position: absolute !important; bottom: 5px !important; left: 50% !important; transform: translateX(-50%) !important;
         font-family: var(--font-code) !important; font-size: 9.5px !important; color: ${P.muted} !important; opacity: 0.85 !important; white-space: nowrap !important; pointer-events: none !important;
@@ -3100,6 +2268,10 @@
         content: "${uKaoTxt}" !important; position: absolute !important; bottom: 5px !important; left: 18px !important;
         font-family: var(--font-code) !important; font-size: 9px !important; font-weight: 700 !important; color: ${a2} !important; opacity: 0.85 !important; pointer-events: none !important;
       }
+    `;
+    return `
+      ${turnCardsCSS}
+      ${catFootersCSS}
       ${promptCSS}
       ${button3DCSS}
     `;
@@ -3435,7 +2607,7 @@
     const fBody = getFontObj('body', CFG.bodyFont);
     const fHead = getFontObj('head', CFG.headFont);
     const fCode = getFontObj('code', CFG.codeFont);
-    const initOocY = CFG.oocY != null ? CFG.oocY : Math.max(80, window.innerHeight - 190);
+    const initOocY = 180;
     return `
       :root {
         color-scheme: ${P.dark ? 'dark' : 'light'} !important;
@@ -3533,7 +2705,7 @@
         -webkit-backdrop-filter: blur(${T.blurPx}px) saturate(130%) !important; backdrop-filter: blur(${T.blurPx}px) saturate(130%) !important;
         border: none !important; border-radius: 0 !important; box-shadow: none !important;
       }
-      ms-toolbar > *, header > *, .playground-header > *, ms-playground-header > *, [data-pico-pc="topbar"] > *,
+      ms-toolbar > *:not(#grim-top-launch), header > *:not(#grim-top-launch), .playground-header > *:not(#grim-top-launch), ms-playground-header > *:not(#grim-top-launch), [data-pico-pc="topbar"] > *:not(#grim-top-launch),
       ms-toolbar div:not(.grim-top-av), header div:not(.grim-top-av), [data-pico-pc="topbar"] div:not(.grim-top-av),
       [data-pico-pc="topbar"] section, [data-pico-pc="topbar"] ms-toolbar, [data-pico-pc="topbar"] header {
         background: transparent !important; background-color: transparent !important;
@@ -3740,10 +2912,10 @@
 
       /* 6. SHORTCUT, KHO LỆNH & KAOMOJI */
       .pico-qa-fab {
-        position: fixed !important; left: ${CFG.oocX}px; top: ${initOocY}px; z-index: 2147482005 !important;
+        position: fixed !important; left: 16px; top: ${initOocY}px; z-index: 2147482005 !important;
         width: 38px !important; height: 38px !important; padding: 0 !important;
         cursor: grab !important; touch-action: none !important; user-select: none !important;
-        display: ${CFG.showOocBar ? 'inline-flex' : 'none'} !important; align-items: center !important; justify-content: center !important;
+        display: none !important; align-items: center !important; justify-content: center !important;
         background: ${T.qaFabBg} !important; color: ${T.qaFabText} !important; ${T.blurCSS}
         ${T.uiBtnStyle}
         opacity: ${clamp(typeof CFG.fabOpacity === 'number' ? CFG.fabOpacity : 0.9, 0.2, 1)} !important;
@@ -4058,25 +3230,26 @@
       [data-grim-pg-hidden="1"] { display: none !important; }
 
       #grim-hub-menu {
-        position: fixed !important; z-index: 2147483642 !important;
-        width: ${T.hubW || 'min(368px, calc(100vw - 18px))'} !important; box-sizing: border-box !important;
+        position: fixed !important; left: 50% !important; top: 50% !important; right: auto !important; bottom: auto !important;
+        transform: translate(-50%, -50%) !important; z-index: 2147483642 !important;
+        width: ${T.hubW || 'min(308px, calc(100vw - 24px))'} !important; max-height: min(86dvh, 540px) !important; box-sizing: border-box !important;
         background: ${T.uiBg} !important; border: ${T.uiBdr} !important; ${T.uiOutline ? `outline: ${T.uiOutline} !important;` : ''}
-        border-radius: ${T.uiRad} !important; padding: ${T.uiCoverPad || '10px'} !important;
+        border-radius: ${T.uiRad} !important; padding: 7px !important;
         box-shadow: ${T.uiShadow} !important; color: ${T.uiText} !important; font-family: var(--font-ui) !important;
         display: none !important; flex-direction: column !important;
       }
       #grim-hub-menu.is-open { display: flex !important; }
-      .grim-hub-page { display: flex !important; flex-direction: column !important; gap: 7px !important; }
+      .grim-hub-page { display: flex !important; flex-direction: column !important; gap: 5px !important; }
       .grim-hub-head {
-        display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 6px !important;
-        padding: 6px 10px !important; background: ${T.uiHeadBg} !important; border: ${T.uiHeadBdr} !important;
+        display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 4px !important;
+        padding: 4px 7px !important; background: ${T.uiHeadBg} !important; border: ${T.uiHeadBdr} !important;
         border-radius: ${T.uiHeadRad} !important; ${T.uiHeadShadow ? `box-shadow: ${T.uiHeadShadow} !important;` : ''} color: ${T.uiHeadText} !important;
       }
-      .grim-hub-brand { display: inline-flex !important; align-items: center !important; gap: 5px !important; font-family: ${T.uiHeadFont || 'var(--font-code)'} !important; font-size: ${T.uiHeadSize || '11.5px'} !important; font-weight: 900 !important; color: ${T.uiHeadText} !important; }
-      .grim-hub-grid { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 7px 6px !important; }
+      .grim-hub-brand { display: inline-flex !important; align-items: center !important; gap: 4px !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; font-family: ${T.uiHeadFont || 'var(--font-code)'} !important; font-size: 10.5px !important; font-weight: 900 !important; color: ${T.uiHeadText} !important; }
+      .grim-hub-grid { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 4px !important; }
       .grim-hub-tile {
         display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important;
-        gap: 4px !important; padding: 7px 2px 6px 2px !important;
+        gap: 2.5px !important; padding: 5px 2px 4px 2px !important;
         background: ${T.hubTileBg} !important; color: ${T.uiText} !important;
         border: ${T.hubTileBdr} !important; border-radius: ${T.hubTileRad} !important;
         box-shadow: ${T.hubTileShadow} !important; cursor: pointer !important; transition: transform 0.08s ease !important;
@@ -4084,27 +3257,27 @@
       .grim-hub-tile:hover { background: ${T.hubTileHoverBg} !important; border-color: ${T.hubTileHoverBdr} !important; }
       .grim-hub-tile:active { transform: translateY(1.5px) !important; }
       .grim-hub-ic {
-        width: 30px !important; height: 30px !important; border-radius: ${T.hubIcRad} !important;
+        width: 24px !important; height: 24px !important; border-radius: ${T.hubIcRad} !important;
         display: inline-flex !important; align-items: center !important; justify-content: center !important;
-        background: ${T.hubIcBg} !important; border: 1.5px solid ${T.hubIcBdr} !important; color: ${T.hubIcCol} !important;
+        background: ${T.hubIcBg} !important; border: 1.4px solid ${T.hubIcBdr} !important; color: ${T.hubIcCol} !important;
       }
-      .grim-hub-ic svg { width: 16px !important; height: 16px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+      .grim-hub-ic svg { width: 13.5px !important; height: 13.5px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
       .grim-hub-tile.is-on { border-color: ${T.hubTileOnBdr} !important; background: ${T.hubTileOnBg} !important; }
       .grim-hub-tile.is-on .grim-hub-ic { background: ${T.hubIcOnBg} !important; color: ${T.hubIcOnCol} !important; border-color: ${T.hubTileOnBdr} !important; }
       .grim-hub-tile.is-on .grim-hub-lbl { color: ${T.hubTileOnText} !important; }
       .grim-hub-tile.is-pip-on .grim-hub-ic { background: #16A34A !important; color: #FFFFFF !important; border-color: #86EFAC !important; }
-      .grim-hub-lbl { font-family: var(--font-ui) !important; font-size: 9.8px !important; font-weight: 800 !important; color: ${T.uiText} !important; text-align: center !important; line-height: 1.2 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; max-width: 100% !important; }
+      .grim-hub-lbl { font-family: var(--font-ui) !important; font-size: 9px !important; font-weight: 800 !important; color: ${T.uiText} !important; text-align: center !important; line-height: 1.15 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; max-width: 100% !important; }
       .grim-hub-foot {
-        display: flex !important; align-items: center !important; justify-content: space-between !important;
-        padding: 4px 10px !important; background: ${T.hubFootBg} !important; border: 1.5px solid ${T.uiLine} !important; border-radius: ${T.uiBtnRad} !important;
-        font-family: var(--font-code) !important; font-size: 9.5px !important; font-weight: 800 !important; color: ${T.uiMuted} !important;
+        display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 6px !important;
+        padding: 3px 7px !important; background: ${T.hubFootBg} !important; border: 1.2px solid ${T.uiLine} !important; border-radius: ${T.uiBtnRad} !important;
+        font-family: var(--font-code) !important; font-size: 8.8px !important; font-weight: 800 !important; color: ${T.uiMuted} !important;
       }
-      .grim-hub-nav { display: inline-flex !important; align-items: center !important; gap: 4px !important; }
+      .grim-hub-nav { display: inline-flex !important; align-items: center !important; gap: 3px !important; flex: none !important; }
       .grim-hub-pill {
         display: inline-flex !important; align-items: center !important; gap: 2px !important;
-        padding: 3px 8px !important; border-radius: ${T.uiBtnRad} !important;
-        background: ${T.hubNavPillBg} !important; border: 1.5px solid ${T.hubNavPillBdr} !important; color: ${T.hubNavPillText} !important;
-        font-family: var(--font-code) !important; font-size: 9.5px !important; font-weight: 900 !important; cursor: pointer !important;
+        padding: 2px 6px !important; border-radius: ${T.uiBtnRad} !important;
+        background: ${T.hubNavPillBg} !important; border: 1.3px solid ${T.hubNavPillBdr} !important; color: ${T.hubNavPillText} !important;
+        font-family: var(--font-code) !important; font-size: 8.8px !important; font-weight: 900 !important; cursor: pointer !important;
       }
       .grim-hub-pill:hover { background: ${T.uiBtnOnBg} !important; color: ${T.uiBtnOnText} !important; }
 
@@ -4118,14 +3291,17 @@
         flex-wrap: wrap !important; gap: 8px !important; color: ${T.uiText} !important;
         font-family: var(--font-code) !important; font-size: 11px !important; font-weight: 800 !important;
       }
-      html[data-grim-hide-th="1"] ms-thought-chunk, html[data-grim-hide-th="1"] ms-thinking-chunk,
-      html[data-grim-hide-th="1"] ms-thought-summary, html[data-grim-hide-th="1"] [class*="thought-chunk" i],
-      html[data-grim-hide-th="1"] [class*="thinking-chunk" i], html[data-grim-hide-th="1"] [class*="thoughts-container" i],
-      html[data-grim-hide-th="1"] ms-chat-turn.pico-thought-only, html[data-grim-hide-th="1"] [data-grim-th="1"],
+
+      /* Ẩn Thought chạy ngầm — chỉ bật khi ở chế độ Đọc Truyện */
       html[data-grim-zen="1"] ms-thought-chunk, html[data-grim-zen="1"] ms-thinking-chunk,
-      html[data-grim-zen="1"] ms-thought-summary, html[data-grim-zen="1"] [class*="thought-chunk" i],
+      html[data-grim-zen="1"] ms-collapsible-thought-chunk, html[data-grim-zen="1"] ms-thought-summary,
+      html[data-grim-zen="1"] [data-thought], html[data-grim-zen="1"] [class*="thought-chunk" i],
       html[data-grim-zen="1"] [class*="thinking-chunk" i], html[data-grim-zen="1"] [class*="thoughts-container" i],
-      html[data-grim-zen="1"] ms-chat-turn.pico-thought-only, html[data-grim-zen="1"] [data-grim-th="1"] { display: none !important; }
+      html[data-grim-zen="1"] [class*="thought-container" i], html[data-grim-zen="1"] [class*="thought-panel" i],
+      html[data-grim-zen="1"] [class*="thought-wrapper" i], html[data-grim-zen="1"] [class*="model-thought" i],
+      html[data-grim-zen="1"] [class*="thinking-block" i], html[data-grim-zen="1"] [data-grim-th="1"],
+      html[data-grim-zen="1"] ms-chat-turn.pico-thought-only, html[data-grim-zen="1"] ms-chat-turn.grim-is-thought,
+      html[data-grim-zen="1"] ms-chat-turn.y2k-is-thought { display: none !important; }
       html[data-grim-zen="1"] ms-toolbar, html[data-grim-zen="1"] header, html[data-grim-zen="1"] [data-pico-pc="topbar"],
       html[data-grim-zen="1"] .playground-header, html[data-grim-zen="1"] ms-playground-header,
       html[data-grim-zen="1"] ms-navbar, html[data-grim-zen="1"] mat-sidenav, html[data-grim-zen="1"] [data-pico-pc="leftnav"],
@@ -4511,7 +3687,7 @@
       qaFabBg: rgba(P.bgCard, clamp(op + 0.22, 0.52, 0.92)), qaFabText: P.acc, qaBadgeBg: P.acc, qaBadgeRad: '999px',
       fabSize: '44px', fabRad: '12px 6px 12px 6px', fabBg: rgba(P.bgCard, 0.88), fabBgImg: svg.bookFabSVG, fabBgSize: '32px 32px',
       fabBdr: `2px solid ${bookGold}`, fabShadow: '0 5px 14px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.2)',
-      hubW: 'min(352px, calc(100vw - 18px))', hubTileBg: bookPageCard, hubTileRad: '9px', hubTileBdr: `1.5px solid ${bookLine}`, hubTileShadow: 'none',
+      hubW: 'min(298px, calc(100vw - 24px))', hubTileBg: bookPageCard, hubTileRad: '9px', hubTileBdr: `1.5px solid ${bookLine}`, hubTileShadow: 'none',
       hubTileHoverBg: rgba(P.pri, 0.18), hubTileHoverBdr: P.acc, hubTileOnBg: rgba(P.pri, P.dark ? 0.30 : 0.22), hubTileOnBdr: P.acc, hubTileOnText: P.boldCol,
       hubIcBg: bookPage, hubIcBdr: bookLine, hubIcCol: P.acc, hubIcRad: '8px', hubIcOnBg: P.pri, hubIcOnCol: P.headerText,
       hubFootBg: rgba(P.pri, 0.08), hubNavPillBg: bookPage, hubNavPillText: P.boldCol, hubNavPillBdr: bookLine,
@@ -4625,8 +3801,9 @@
         background: ${bookPage} !important; background-image: repeating-linear-gradient(to bottom, transparent 0 25px, ${rgba(P.pri, 0.06)} 25px 26px) !important;
         border: 2px solid ${bookLeatherEdge} !important; border-radius: 4px !important; box-shadow: inset 8px 0 12px -8px rgba(0,0,0,0.38) !important;
       }
-      .grim-hub-page { padding: 9px 9px 7px 9px !important; gap: 8px !important; }
-      .grim-hub-head { padding: 0 0 6px 0 !important; background: transparent !important; border: none !important; border-bottom: 1.5px dashed ${bookLine} !important; }
+      #grim-hub-menu { padding: 5px 5px 5px 11px !important; }
+      .grim-hub-page { padding: 6px 7px 5px 7px !important; gap: 5px !important; }
+      .grim-hub-head { padding: 0 0 4px 0 !important; background: transparent !important; border: none !important; border-bottom: 1.5px dashed ${bookLine} !important; }
       .grim-page-head { border-bottom: 2px solid ${bookLine} !important; }
       .grim-page-body { padding: 9px !important; gap: 9px !important; }
       .grim-page-foot { padding: 7px 9px !important; background: ${rgba(P.pri, 0.08)} !important; }
@@ -5044,7 +4221,7 @@
     const P = computePalette();
     const pack = getSkin().buildCSS(P);
     const { bookPage, bookPageCard, bookLine, panelSolidBg } = pack;
-    const safeUserCss = CFG.customCss ? sanitizeHotfixCss(CFG.customCss) : '';
+    const safeUserCss = '';
     return pack.css + `
       /* ==================== v2.5.0 RESPONSIVE PC / MOBILE & UTILITIES CSS ==================== */
       /* 1. Tạm tắt theme an toàn */
@@ -5063,7 +4240,131 @@
       html[data-grim-paused="1"] #grim-draft-bar,
       html[data-grim-paused="1"] #grim-search-bar,
       html[data-grim-paused="1"] #grim-kao-quick-btn,
+      html[data-grim-paused="1"] #grim-top-launch,
+      html[data-grim-paused="1"] #grim-nav-launch,
+      html[data-grim-paused="1"] #grim-prompt-compact-btn,
       html[data-grim-paused="1"] #grim-resume-pill { display: none !important; }
+
+      /* === GRIMOIRE PERSONAL: NÚT BẬT CỐ ĐỊNH TRÊN THANH TIÊU ĐỀ === */
+      html body #grim-top-launch {
+        position: relative !important; z-index: 6 !important;
+        display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important;
+        width: 34px !important; height: 34px !important; min-width: 34px !important; padding: 0 !important; margin: 0 4px !important; flex: none !important;
+        border-radius: 10px !important; border: 1.5px solid ${rgba(P.acc, 0.78)} !important;
+        background: ${rgba(P.bgCard, P.dark ? 0.82 : 0.92)} !important; background-color: ${rgba(P.bgCard, P.dark ? 0.82 : 0.92)} !important;
+        color: ${P.acc} !important; box-shadow: 0 2px 8px rgba(0,0,0,0.24) !important; cursor: pointer !important;
+        opacity: 1 !important; visibility: visible !important; pointer-events: auto !important;
+        transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease !important;
+        vertical-align: middle !important;
+      }
+      html body #grim-top-launch:hover { background: ${rgba(P.pri, 0.30)} !important; border-color: ${P.acc} !important; transform: scale(1.05) !important; }
+      html body #grim-top-launch svg { width: 17px !important; height: 17px !important; stroke: currentColor !important; fill: none !important; stroke-width: 1.95 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+      #grim-top-launch.is-fixed-fallback {
+        position: fixed !important; top: 10px !important; right: 12px !important; z-index: 2147483640 !important;
+      }
+
+      #grim-prompt-compact-btn, #grim-kao-quick-btn {
+        position: relative !important;
+        display: inline-flex !important; align-items: center !important; justify-content: center !important;
+        width: 30px !important; height: 30px !important; min-width: 30px !important; padding: 0 !important; margin: 0 2px !important; flex: none !important;
+        border-radius: 8px !important; border: 1.4px solid ${rgba(P.acc, 0.65)} !important;
+        background: ${rgba(P.bgCard, P.dark ? 0.72 : 0.86)} !important; color: ${P.text} !important;
+        cursor: pointer !important; touch-action: manipulation !important; transition: all 0.14s ease !important;
+      }
+      #grim-prompt-compact-btn:hover, #grim-prompt-compact-btn.is-on,
+      #grim-kao-quick-btn:hover, #grim-kao-quick-btn.is-on {
+        background: ${rgba(P.pri, 0.28)} !important; border-color: ${P.acc} !important; color: ${P.text} !important;
+      }
+      #grim-prompt-compact-btn svg, #grim-kao-quick-btn svg { width: 15px !important; height: 15px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+      .pico-ib svg { width: 13px !important; height: 13px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+
+      /* === v1.2: THU GỌN Ô NHẬP THÀNH 1 THANH NGANG PILL CAO NGANG NÚT RUN (VẪN NHẬP PROMPT TRỰC TIẾP) === */
+      html[data-grim-compact-prompt="1"] .prompt-box-container,
+      html[data-grim-compact-prompt="1"] ms-prompt-input:not(:has(.prompt-box-container)),
+      html[data-grim-compact-prompt="1"] .prompt-input-wrapper:not(:has(.prompt-box-container)) {
+        padding: 4px 6px 4px 8px !important; margin: 4px auto !important; min-height: 44px !important; height: auto !important;
+        border-radius: 999px !important; outline: none !important; background-image: none !important;
+        display: flex !important; align-items: center !important;
+      }
+      html[data-grim-compact-prompt="1"] .prompt-box-container::before,
+      html[data-grim-compact-prompt="1"] .prompt-box-container::after,
+      html[data-grim-compact-prompt="1"] ms-prompt-input::before,
+      html[data-grim-compact-prompt="1"] ms-prompt-input::after,
+      html[data-grim-compact-prompt="1"] .prompt-input-wrapper::before,
+      html[data-grim-compact-prompt="1"] .prompt-input-wrapper::after,
+      html[data-grim-compact-prompt="1"] .cat-prompt-ear,
+      html[data-grim-compact-prompt="1"] .grim-vn-cast {
+        display: none !important; content: none !important;
+      }
+      html[data-grim-compact-prompt="1"] [data-grim-p-lca="1"] {
+        display: flex !important; flex-direction: row !important; align-items: center !important;
+        flex-wrap: nowrap !important; gap: 6px !important; width: 100% !important; min-width: 0 !important;
+        min-height: 36px !important; padding: 0 !important; margin: 0 !important;
+      }
+      html[data-grim-compact-prompt="1"] [data-grim-p-unwrap="1"] {
+        display: contents !important;
+      }
+      html[data-grim-compact-prompt="1"] [data-grim-p-add="1"] {
+        order: -2 !important; flex: 0 0 auto !important; display: inline-flex !important;
+        align-items: center !important; justify-content: center !important; margin: 0 !important; padding: 0 !important;
+      }
+      html[data-grim-compact-prompt="1"] [data-grim-p-ta-branch="1"] {
+        order: 0 !important; flex: 1 1 0 !important; min-width: 0 !important; width: 100% !important;
+        display: flex !important; align-items: center !important;
+        padding: 0 !important; margin: 0 !important; min-height: 34px !important; max-height: 36px !important;
+      }
+      html[data-grim-compact-prompt="1"] [data-grim-p-ta-chain="1"] {
+        display: flex !important; align-items: center !important; flex: 1 1 0 !important;
+        width: 100% !important; min-width: 0 !important; min-height: 34px !important; max-height: 36px !important;
+        padding: 0 !important; margin: 0 !important; border: none !important; background: transparent !important;
+      }
+      html[data-grim-compact-prompt="1"] [data-grim-p-ta="1"] {
+        display: block !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important;
+        width: 100% !important; min-width: 0 !important; height: 34px !important; min-height: 34px !important; max-height: 34px !important;
+        line-height: 24px !important; padding: 5px 8px !important; margin: 0 !important;
+        overflow-x: hidden !important; overflow-y: auto !important; resize: none !important;
+        box-sizing: border-box !important; font-size: 14px !important;
+      }
+      html[data-grim-compact-prompt="1"] [data-grim-p-run-branch="1"] {
+        order: 2 !important; flex: 0 0 auto !important; width: auto !important; display: inline-flex !important;
+        align-items: center !important; justify-content: flex-end !important; gap: 4px !important;
+        padding: 0 !important; margin: 0 !important;
+      }
+      html[data-grim-compact-prompt="1"] [data-grim-p-run-branch="1"] button.run-button,
+      html[data-grim-compact-prompt="1"] [data-grim-p-run-branch="1"] ms-run-button button,
+      html[data-grim-compact-prompt="1"] button.run-button,
+      html[data-grim-compact-prompt="1"] ms-run-button button {
+        height: 34px !important; min-height: 34px !important; padding: 0 12px !important;
+        border-radius: 999px !important; margin: 0 !important;
+      }
+      html[data-grim-compact-prompt="1"] #grim-prompt-compact-btn,
+      html[data-grim-compact-prompt="1"] #grim-kao-quick-btn {
+        width: 30px !important; height: 30px !important; border-radius: 999px !important; margin: 0 !important;
+      }
+      html[data-grim-compact-prompt="1"] [data-grim-p-aux="1"] { display: none !important; }
+      html[data-grim-zen="1"] #grim-top-launch,
+      html[data-grim-zen="1"] #grim-prompt-compact-btn { display: none !important; }
+      .grim-hub-brand svg { width: 14px !important; height: 14px !important; flex: none !important; stroke: currentColor !important; fill: none !important; stroke-width: 1.95 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+      .grim-hub-pill { position: relative !important; }
+      .grim-hub-pill svg { width: 12.5px !important; height: 12.5px !important; flex: none !important; stroke: currentColor !important; fill: none !important; stroke-width: 1.95 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+      .grim-hub-pill.is-icon-only { width: 24px !important; height: 22px !important; padding: 0 !important; justify-content: center !important; }
+      .grim-hub-pill.has-news::after {
+        content: "" !important; position: absolute !important; top: -2px !important; right: -2px !important;
+        width: 7px !important; height: 7px !important; border-radius: 50% !important;
+        background: #EF4444 !important; border: 1.5px solid ${bookPage} !important;
+      }
+      .grim-hub-quick-row { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 4px !important; margin-top: 2px !important; }
+      .grim-hub-qbtn {
+        display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important;
+        padding: 5px 5px !important; border-radius: 8px !important; border: 1.3px solid ${bookLine} !important;
+        background: ${bookPageCard} !important; color: ${P.text} !important;
+        font-family: var(--font-ui) !important; font-size: 9.2px !important; font-weight: 800 !important;
+        cursor: pointer !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+      }
+      .grim-hub-qbtn svg { width: 12.5px !important; height: 12.5px !important; flex: none !important; stroke: currentColor !important; fill: none !important; stroke-width: 1.95 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+      .grim-hub-qbtn:hover { border-color: ${P.acc} !important; }
+      .grim-hub-qbtn.is-on { background: ${P.pri} !important; color: ${P.headerText} !important; border-color: ${P.acc} !important; }
+      .grim-zen-pill svg { width: 14px !important; height: 14px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; vertical-align: middle !important; }
       #grim-restore-pill {
         position: fixed !important; right: 12px !important; bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
         z-index: 2147483645 !important; padding: 7px 13px !important; border-radius: 999px !important;
@@ -5240,7 +4541,7 @@
         cursor: pointer !important; white-space: nowrap !important; transition: all 0.14s ease !important;
       }
       html[data-grim-layout="pc"] .grim-top-tabs {
-        display: grid !important; grid-template-columns: repeat(7, minmax(0, 1fr)) !important; overflow: visible !important;
+        display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)) !important; overflow: visible !important;
       }
       html[data-grim-layout="pc"] .grim-tabs-nav { display: none !important; }
       html[data-grim-layout="pc"] .grim-top-tab { padding: 6px 4px !important; font-size: 11px !important; }
@@ -5253,24 +4554,23 @@
       html[data-grim-layout="pc"] .grim-pc-2col { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 9px !important; align-items: start !important; }
       html[data-grim-layout="mobile"] .grim-pc-2col { display: flex !important; flex-direction: column !important; gap: 9px !important; }
 
-      /* 5. Quick Hub thích ứng: PC dạng lưới nổi · Mobile dạng Bottom Sheet vùng ngón cái */
+      /* 5. Quick Hub (HUD) nhỏ gọn căn giữa màn hình cho cả PC & Mobile */
       html[data-grim-layout="mobile"] #grim-hub-menu {
-        left: 6px !important; right: 6px !important; top: auto !important;
-        bottom: calc(6px + env(safe-area-inset-bottom, 0px)) !important;
-        width: auto !important; max-width: none !important;
-        border-radius: 16px 16px 10px 10px !important;
-        max-height: min(76dvh, 540px) !important;
+        left: 50% !important; top: 50% !important; right: auto !important; bottom: auto !important;
+        transform: translate(-50%, -50%) !important;
+        width: min(312px, calc(100vw - 24px)) !important; max-width: calc(100vw - 24px) !important;
+        max-height: min(74dvh, 430px) !important;
       }
-      html[data-grim-layout="mobile"] #grim-hub-menu .grim-hub-page { overflow-y: auto !important; }
+      #grim-hub-menu .grim-hub-page { overflow-y: auto !important; }
       .grim-hub-sec-lbl {
         display: flex !important; align-items: center !important; justify-content: space-between !important;
-        font-family: var(--font-code) !important; font-size: 9.5px !important; font-weight: 800 !important;
-        letter-spacing: 0.06em !important; text-transform: uppercase !important; opacity: 0.78 !important;
-        color: ${P.muted} !important; margin-top: 2px !important;
+        font-family: var(--font-code) !important; font-size: 8.8px !important; font-weight: 800 !important;
+        letter-spacing: 0.05em !important; text-transform: uppercase !important; opacity: 0.78 !important;
+        color: ${P.muted} !important; margin-top: 1px !important;
       }
-      .grim-hub-pins { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 5px !important; }
-      html[data-grim-ctrl="large"] .grim-hub-tile,
-      html[data-grim-layout="mobile"] .grim-hub-tile { min-height: 54px !important; padding: 7px 3px !important; }
+      .grim-hub-pins { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 4px !important; }
+      html[data-grim-layout="mobile"] .grim-hub-tile { min-height: 44px !important; padding: 5px 2px !important; }
+      html[data-grim-ctrl="large"] .grim-hub-tile { min-height: 50px !important; padding: 6px 3px !important; }
       html[data-grim-layout="mobile"] .grim-btn { min-height: 36px !important; }
       html[data-grim-ctrl="large"] .grim-btn { min-height: 42px !important; font-size: 12px !important; }
 
@@ -5306,7 +4606,7 @@
       html[data-grim-turnact="0"] .grim-turn-foot {
         display: none !important;
       }
-      /* Ẩn tuyệt đối toàn bộ thanh thao tác, nút nổi, Kaomoji & nháp khi ở chế độ Đọc truyện (Zen) + thêm đệm đầu trang */
+      /* Ẩn tuyệt đối toàn bộ thanh thao tác, nút nổi, Kaomoji & nháp khi ở chế độ Đọc Truyện + thêm đệm đầu trang */
       html[data-grim-zen="1"] #grim-tap-act,
       html[data-grim-zen="1"] ms-chat-turn > .grim-turn-head,
       html[data-grim-zen="1"] ms-chat-turn.grim-turn-active > .grim-turn-head,
@@ -5475,47 +4775,6 @@
       .grim-search-hit b { font-family: var(--font-code) !important; font-size: 10px !important; color: ${P.acc} !important; margin-right: 6px !important; }
       ms-chat-turn.grim-find-flash { outline: 2.5px solid ${P.acc} !important; outline-offset: 2px !important; border-radius: 10px !important; }
 
-      /* 13. Tô màu riêng từng nhóm nút (Giao diện nâng cao) */
-      ${(() => {
-        const bs = CFG.btnStyle;
-        if (!bs || !bs.enabled) return '';
-        const mkBg = g => {
-          if (!g || !g.c1) return '';
-          if (g.type === 'gradient' && g.c2) return `background: linear-gradient(${parseInt(g.deg, 10) || 135}deg, ${g.c1}, ${g.c2}) !important;`;
-          return `background: ${g.c1} !important;`;
-        };
-        const mkIc = g => (g && g.icon) ? `color: ${g.icon} !important; fill: ${g.icon} !important;` : '';
-        let outCss = '';
-        if (bs.topbar && (bs.topbar.c1 || bs.topbar.icon)) {
-          outCss += `
-            [data-pico-pc="topbar"] button:not([data-pico]):not(.run-button),
-            ms-header button:not([data-pico]):not(.run-button),
-            ms-toolbar button:not([data-pico]):not(.run-button) { ${mkBg(bs.topbar)} ${mkIc(bs.topbar)} border-radius: 10px !important; }
-            [data-pico-pc="topbar"] button:not([data-pico]) :is(mat-icon,.material-symbols-outlined,svg) { ${mkIc(bs.topbar)} }
-          `;
-        }
-        if (bs.input && (bs.input.c1 || bs.input.icon)) {
-          outCss += `
-            .prompt-box-container button:not([data-pico]):not(.run-button),
-            ms-prompt-input button:not([data-pico]):not(.run-button) { ${mkBg(bs.input)} ${mkIc(bs.input)} border-radius: 10px !important; }
-            .prompt-box-container button:not([data-pico]):not(.run-button) :is(mat-icon,.material-symbols-outlined,svg) { ${mkIc(bs.input)} }
-          `;
-        }
-        if (bs.turn && (bs.turn.c1 || bs.turn.icon)) {
-          outCss += `
-            .grim-turn-foot .grim-foot-btn, .grim-turn-head .grim-head-pill, #grim-tap-act .grim-head-pill { ${mkBg(bs.turn)} ${mkIc(bs.turn)} }
-            .grim-turn-head .grim-head-btn, #grim-tap-act .grim-head-btn { ${mkIc(bs.turn)} }
-          `;
-        }
-        if (bs.runSeparate && bs.runC1) {
-          const rBg = bs.runC2 ? `linear-gradient(135deg, ${bs.runC1}, ${bs.runC2})` : bs.runC1;
-          const rTxt = getLum(bs.runC1) > 0.48 ? '#18181B' : '#FFFFFF';
-          outCss += `
-            button.run-button, ms-run-button button { background: ${rBg} !important; color: ${rTxt} !important; }
-          `;
-        }
-        return outCss;
-      })()}
       ${safeUserCss ? '/* === USER CUSTOM CSS === */\n' + safeUserCss : ''}
     `;
   }
@@ -5723,7 +4982,38 @@
       try {
         const now = ctx.currentTime + 0.004;
         const v = base => base * masterVol;
-        if (CFG.soundType === 'dreamcore') {
+        const playTypeKey = (at, volScale = 1, pitchMul = 1) => {
+          // Tiếng gõ máy đánh chữ cơ học: click kim loại sắc gọn + lực đập thân phím trầm
+          playNoiseBurst(ctx, at, 0.022, v(0.24 * volScale), Math.round(3200 * pitchMul), 2.1);
+          playNoiseBurst(ctx, at + 0.003, 0.016, v(0.14 * volScale), Math.round(1350 * pitchMul), 1.4);
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(225 * pitchMul, at);
+          o.frequency.exponentialRampToValueAtTime(82 * pitchMul, at + 0.024);
+          g.gain.setValueAtTime(Math.max(0.0008, v(0.16 * volScale)), at);
+          g.gain.exponentialRampToValueAtTime(0.0006, at + 0.028);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(at); o.stop(at + 0.03);
+        };
+        if (CFG.soundType === 'typewriter') {
+          if (stage === 'ui') {
+            playTypeKey(now, 0.95, 1.0 + (Math.random() - 0.5) * 0.14);
+          } else if (stage === 'send') {
+            playTypeKey(now, 0.9, 1.06);
+            playTypeKey(now + 0.055, 1.15, 0.88);
+            playNoiseBurst(ctx, now + 0.062, 0.045, v(0.14), 850, 1.1);
+          } else if (stage === 'think') {
+            playTypeKey(now, 0.85, 1.08);
+            playTypeKey(now + 0.068, 0.92, 0.96);
+            playTypeKey(now + 0.138, 0.88, 1.04);
+          } else {
+            // Tiếng trả con trượt & chuông "ting!" cổ điển của máy đánh chữ
+            playTypeKey(now, 0.9, 0.92);
+            playNoiseBurst(ctx, now + 0.04, 0.065, v(0.12), 1600, 1.5);
+            playTone(ctx, 2637.02, now + 0.065, 0.68, v(0.20), 'sine', 2.0, 0.002);
+            playTone(ctx, 3951.07, now + 0.068, 0.42, v(0.09), 'sine', 0, 0.002);
+          }
+        } else if (CFG.soundType === 'dreamcore') {
           if (stage === 'ui') {
             playNoiseBurst(ctx, now, 0.075, v(0.18), 1950, 1.4);
             playTone(ctx, 720, now, 0.045, v(0.13), 'sawtooth', 0, 0.002);
@@ -5947,6 +5237,50 @@
   }
 
   // ==================== 13. LOADING MỞ SÁCH PIXEL ====================
+  function isLowEndMode() {
+    return !CFG.introOn && !CFG.fxEnabled && CFG.fxMode === 'reduced';
+  }
+  function toggleLowEndMode(forceOn) {
+    const next = typeof forceOn === 'boolean' ? forceOn : !isLowEndMode();
+    if (next) {
+      CFG.introOn = false;
+      CFG.fxEnabled = false;
+      CFG.fxMode = 'reduced';
+      CFG.bgBlur = 0;
+      CFG.idleSleep = true;
+      CFG.turboRender = true;
+    } else {
+      CFG.introOn = true;
+      CFG.fxEnabled = true;
+      if (!Array.isArray(CFG.fxList) || !CFG.fxList.length) CFG.fxList = getSkinDefaultFx(CFG.skin);
+      CFG.fxMode = 'auto';
+    }
+    saveCfg();
+    refreshAll();
+    updateHubTileStates();
+    showToast(next ? '⚡ Đã tắt Loading & Hiệu ứng (Chế độ máy yếu)!' : '✨ Đã bật lại Loading & Hiệu ứng!');
+    return next;
+  }
+  function toggleCompactPrompt(forceOn) {
+    CFG.compactPrompt = typeof forceOn === 'boolean' ? forceOn : !CFG.compactPrompt;
+    saveCfg();
+    syncResponsiveState();
+    safeRun('promptCompact', syncPromptCompactControls);
+    updateHubTileStates();
+    showToast(CFG.compactPrompt ? '▬ Đã thu gọn ô nhập thành 1 dòng!' : '▭ Đã mở rộng ô nhập!');
+  }
+  function makeIntroLowEndBtn(closeFn) {
+    return h('button', {
+      type: 'button',
+      style: 'margin-top:10px;padding:5px 10px;border-radius:999px;border:1.3px solid rgba(255,255,255,0.38);background:rgba(0,0,0,0.32);color:#F8FAFC;font-family:var(--font-code);font-size:10px;font-weight:800;cursor:pointer;',
+      textContent: '⚡ Tắt loading & hiệu ứng (Máy yếu)',
+      on: {
+        pointerdown: e => { e.stopPropagation(); },
+        click: e => { e.preventDefault(); e.stopPropagation(); toggleLowEndMode(true); if (typeof closeFn === 'function') closeFn(); }
+      }
+    });
+  }
+
   function showCatLoadingIntro() {
     const P = computePalette();
     const angelKittySVG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 74' shape-rendering='crispEdges'%3E%3Cpath d='M16,44 h8 v-6 h6 v-6 h6 v16 h-4 v6 h-12 v-4 h-4 z' fill='%23ffffff' stroke='%234c1d95' stroke-width='2'/%3E%3Crect x='20' y='40' width='8' height='4' fill='%23bae6fd'/%3E%3Cpath d='M134,44 h-8 v-6 h-6 v-6 h-6 v16 h4 v6 h12 v-4 h4 z' fill='%23ffffff' stroke='%234c1d95' stroke-width='2'/%3E%3Crect x='122' y='40' width='8' height='4' fill='%23bae6fd'/%3E%3Crect x='38' y='34' width='74' height='26' rx='4' fill='%23a78bfa' stroke='%234c1d95' stroke-width='2'/%3E%3Crect x='41' y='37' width='68' height='16' fill='%23c4b5fd'/%3E%3Ctext x='46' y='49' fill='%23ffffff' font-family='monospace' font-weight='900' font-size='9.5'%3ECAT.STUDIO%3C/text%3E%3Cpath d='M80,34 v-14 h4 v-4 h4 v4 h6 v-4 h4 v4 h4 v14 z' fill='%23fde68a' stroke='%234c1d95' stroke-width='2'/%3E%3Crect x='84' y='24' width='2' height='3' fill='%231e1b4b'/%3E%3Crect x='92' y='24' width='2' height='3' fill='%231e1b4b'/%3E%3Crect x='82' y='27' width='3' height='2' fill='%23f472b6'/%3E%3Crect x='93' y='27' width='3' height='2' fill='%23f472b6'/%3E%3Cpath d='M100,32 h4 v10 h-4 z' fill='%23f59e0b'/%3E%3Crect x='18' y='14' width='16' height='3' fill='%23fbcfe8'/%3E%3Crect x='22' y='17' width='12' height='3' fill='%23bae6fd'/%3E%3Crect x='34' y='12' width='8' height='8' fill='%23fef08a' stroke='%23c084fc' stroke-width='1.5'/%3E%3C/svg%3E")`;
@@ -5971,7 +5305,8 @@
           h('div', { style: `width:150px;height:74px;margin:0 auto 10px;background-image:${angelKittySVG};background-repeat:no-repeat;background-position:center;background-size:contain;animation:tmFloat 1.8s ease-in-out infinite;` }),
           h('div', { style: `font-size:9.5px;opacity:0.78;margin-bottom:8px;` }, 'CAT THEME STUDIO v' + APP_VER + ' · by ' + GRIM_AUTHOR),
           h('div', { style: `width:100%;height:19px;padding:3px;background:#090D16;border:2px solid #818CF8;border-radius:6px;display:flex;gap:3px;box-sizing:border-box;` }, ...segs),
-          pctLabel
+          pctLabel,
+          makeIntroLowEndBtn(() => closeIntro())
         )
       )
     );
@@ -6018,7 +5353,8 @@
           h('div', { style: `width:140px;height:72px;margin:0 auto 10px;background-image:${retroMonitorSVG};background-repeat:no-repeat;background-position:center;background-size:contain;animation:y2kPulse 1.4s ease-in-out infinite;` }),
           h('div', { style: `font-size:9.5px;color:${P.muted};margin-bottom:8px;` }, 'MEM: 640K OK  │  Y2K OLD TECH · by ' + GRIM_AUTHOR),
           h('div', { style: `width:100%;height:18px;padding:3px;background:#090D16;border:2px solid ${P.border};border-radius:4px;display:flex;gap:3px;box-sizing:border-box;` }, ...segs),
-          pctLabel
+          pctLabel,
+          makeIntroLowEndBtn(() => closeIntro())
         )
       )
     );
@@ -6062,21 +5398,24 @@
           h('div', { style: `font-size:28px;line-height:1;margin-bottom:8px;text-shadow:-2px 0 ${P.alert}, 2px 0 ${P.sec};` }, B.id === 'apoc' ? '☢️' : (B.id === 'lab' ? '🧪' : '👁️')),
           h('div', { style: `font-size:11px;font-weight:900;color:${P.text};margin-bottom:8px;letter-spacing:0.6px;` }, B.name),
           h('div', { style: `display:flex;gap:3px;height:12px;padding:2px;background:${P.bgMain};border:1.5px solid ${P.border};` }, segs),
-          pctLabel
+          pctLabel,
+          makeIntroLowEndBtn(() => closeIntro())
         )
       )
     );
     (document.body || document.documentElement).append(intro);
     let step = 0;
+    const closeIntro = () => { clearInterval(iv); intro.classList.add('hide'); setTimeout(() => { try { intro.remove(); } catch (e) {} }, 400); };
     const iv = setInterval(() => {
       if (step < segs.length) segs[step].style.opacity = '1';
       step++;
       pctLabel.textContent = `SYNCING ${B.id.toUpperCase()} SIGNAL... ${Math.min(100, Math.round((step / segs.length) * 100))}%`;
       if (step >= segs.length) {
         clearInterval(iv);
-        setTimeout(() => { intro.classList.add('hide'); setTimeout(() => intro.remove(), 420); }, 180);
+        setTimeout(closeIntro, 180);
       }
     }, 65);
+    intro.addEventListener('pointerdown', closeIntro, { once: true });
   }
 
   function showLoadingIntro(forceShow) {
@@ -6121,7 +5460,8 @@
         h('div', {
           style: `width:100%;height:14px;padding:2px;background:rgba(0,0,0,0.35);border:1.5px solid ${P.acc};border-radius:5px;display:flex;gap:3px;box-sizing:border-box;`
         }, ...segs),
-        pctLabel
+        pctLabel,
+        makeIntroLowEndBtn(() => closeIntro())
       )
     );
 
@@ -6209,6 +5549,7 @@
   }
 
   const THOUGHT_ALL_SEL = 'ms-thought-chunk, ms-thinking-chunk, ms-collapsible-thought-chunk, ms-thought-summary, [data-thought], [class*="thought-chunk" i], [class*="thinking-chunk" i], [class*="thoughts-container" i], [class*="thought-container" i], [class*="thought-panel" i], [class*="thought-wrapper" i], [class*="model-thought" i], [class*="thinking-block" i]';
+
 
   // ==================== KHO LỆNH GOOGLE SHEETS & CẬP NHẬT PHIÊN BẢN ====================
   function normExternalUrl(raw) {
@@ -6305,9 +5646,6 @@
   }
 
   const UPD_CHECK_MS = 12 * 60 * 60 * 1000;
-  const ANN_CHECK_MS = 4 * 60 * 60 * 1000;
-  const FIX_CHECK_MS = 3 * 60 * 60 * 1000;
-
   const updState = (() => {
     const raw = Store.get('grim_ghUpd_' + THEME_ID, null);
     return {
@@ -6317,25 +5655,6 @@
     };
   })();
   const saveUpdState = () => Store.set('grim_ghUpd_' + THEME_ID, updState);
-
-  const annState = (() => {
-    const raw = Store.get('grim_ghAnn_' + THEME_ID, null);
-    return {
-      lastCheck: (raw && +raw.lastCheck) || 0,
-      items: (raw && Array.isArray(raw.items)) ? raw.items : [],
-      seen: (raw && Array.isArray(raw.seen)) ? raw.seen : []
-    };
-  })();
-  const saveAnnState = () => Store.set('grim_ghAnn_' + THEME_ID, annState);
-
-  const fixState = (() => {
-    const raw = Store.get('grim_ghFix_' + THEME_ID, null);
-    return {
-      lastCheck: (raw && +raw.lastCheck) || 0,
-      css: (raw && typeof raw.css === 'string') ? raw.css : ''
-    };
-  })();
-  const saveFixState = () => Store.set('grim_ghFix_' + THEME_ID, fixState);
 
   function fetchRawGitHub(url) {
     const bust = `${url}${url.includes('?') ? '&' : '?'}_t=${Date.now()}`;
@@ -6366,87 +5685,14 @@
     return false;
   }
 
-  function hashStr36(str) {
-    let hv = 5381;
-    for (let i = 0; i < str.length; i++) hv = ((hv * 33) ^ str.charCodeAt(i)) >>> 0;
-    return hv.toString(36);
-  }
-
-  function annSig(item) {
-    return item.id + '#' + hashStr36([item.title, item.body, item.date, item.url, item.linkLabel].join('|'));
-  }
-
   function parseGitHubScriptMeta(rawText) {
     const head = String(rawText || '').slice(0, 3500);
     const verM = head.match(/^\/\/\s*@version\s+([^\s]+)/m);
     const descM = head.match(/^\/\/\s*@description\s+([^\r\n]+)/m);
-    return {
-      version: verM ? verM[1].trim().replace(/^v/i, '') : '',
-      url: GH_SCRIPT_URL,
-      note: descM ? descM[1].trim() : ''
-    };
+    return { version: verM ? verM[1].trim().replace(/^v/i, '') : '', url: GH_SCRIPT_URL, note: descM ? descM[1].trim() : '' };
   }
 
-  function parseAnnJson(rawText) {
-    const data = JSON.parse(String(rawText || '{}'));
-    const list = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
-    const now = Date.now();
-    const out = [];
-    const clean = (v, lim) => typeof v === 'string' ? v.trim().slice(0, lim) : '';
-    for (const it of list) {
-      if (!it || typeof it !== 'object') continue;
-      const target = it.target;
-      if (target && target !== 'all') {
-        const ok = Array.isArray(target)
-          ? target.map(x => String(x).toLowerCase()).includes(THEME_ID)
-          : String(target).toLowerCase() === THEME_ID;
-        if (!ok) continue;
-      }
-      const id = clean(String(it.id == null ? '' : it.id), 64);
-      const title = clean(it.title, 140);
-      const body = clean(it.body, 2000);
-      if (!id || (!title && !body)) continue;
-      if (it.until) {
-        const exp = Date.parse(String(it.until));
-        if (exp && exp < now) continue;
-      }
-      const url = normExternalUrl(it.url);
-      out.push({
-        id,
-        title: title || 'Thông báo mới',
-        body,
-        date: clean(it.date, 28),
-        url,
-        linkLabel: clean(it.linkLabel, 40) || 'Xem thêm ↗'
-      });
-    }
-    return out.slice(0, 30);
-  }
-
-  function getUnreadAnns() {
-    const seenSet = new Set(annState.seen || []);
-    return (annState.items || []).filter(it => !seenSet.has(annSig(it)));
-  }
-
-  function markAllAnnsSeen() {
-    const seenSet = new Set(annState.seen || []);
-    for (const it of (annState.items || [])) {
-      seenSet.add(it.id);
-      seenSet.add(annSig(it));
-    }
-    annState.seen = Array.from(seenSet).slice(-200);
-    saveAnnState();
-    hideAnnBar();
-  }
-
-  function hideUpdateBar() { const b = document.getElementById('grim-upd-bar'); if (b) b.remove(); repositionTopBars(); }
-  function hideAnnBar() { const b = document.getElementById('grim-ann-bar'); if (b) b.remove(); repositionTopBars(); }
-
-  function repositionTopBars() {
-    const ub = document.getElementById('grim-upd-bar');
-    const ab = document.getElementById('grim-ann-bar');
-    if (ab) ab.style.setProperty('top', ub ? '52px' : '10px', 'important');
-  }
+  function hideUpdateBar() { const b = document.getElementById('grim-upd-bar'); if (b) b.remove(); }
 
   let updModal = null;
   function openUpdateModal(info) {
@@ -6457,14 +5703,14 @@
         h('div', { className: 'grim-book-cover' },
           h('div', { className: 'grim-book-page' },
             h('div', { className: 'grim-page-head' },
-              h('span', {}, `✨ Grimoire có bản mới v${info.version}`),
+              h('span', {}, `Grimoire có bản mới v${info.version}`),
               h('button', { className: 'grim-close-x', type: 'button', textContent: '✕', on: { click: () => updModal.remove() } })
             ),
             h('div', { className: 'grim-page-body' },
               h('div', { className: 'grim-card' },
                 h('div', { style: 'font-size:12px;font-weight:800;margin-bottom:6px;' }, `Phiên bản mới trên GitHub: v${info.version} (Đang cài: v${APP_VER})`),
                 info.note ? h('div', { style: 'font-size:11.5px;line-height:1.5;white-space:pre-wrap;padding:8px;border-radius:6px;border:1px dashed currentColor;opacity:0.9;' }, info.note) : null,
-                h('div', { style: 'font-size:10.5px;opacity:0.78;margin-top:6px;' }, 'Tampermonkey / Stay sẽ tự cài đè bản mới khi bạn bấm nút bên dưới (hoặc tự cập nhật ngầm định kỳ).')
+                h('div', { style: 'font-size:10.5px;opacity:0.78;margin-top:6px;' }, 'Tampermonkey / Stay sẽ tự cài đè bản mới khi bạn bấm nút bên dưới.')
               )
             ),
             h('div', { className: 'grim-page-foot' },
@@ -6476,7 +5722,7 @@
                 className: 'grim-save-btn', href: link, target: '_blank', rel: 'noopener noreferrer',
                 style: 'flex:1;text-align:center;text-decoration:none;display:inline-block;',
                 on: { click: () => updModal.remove() }
-              }, '📥 Cập nhật ngay ↗')
+              }, 'Cập nhật ngay ↗')
             )
           )
         )
@@ -6491,7 +5737,7 @@
     if (updState.dismissedVer === info.version) { hideUpdateBar(); return; }
     hideUpdateBar();
     const bar = h('div', { id: 'grim-upd-bar', 'data-pico': '1' },
-      h('span', {}, `✨ Grimoire đã có bản mới v${info.version}`),
+      h('span', {}, `Grimoire đã có bản mới v${info.version}`),
       h('button', { className: 'grim-btn on', style: 'padding:3px 9px;font-size:11px;', type: 'button', textContent: 'Cập nhật', on: { click: () => openUpdateModal(info) } }),
       h('button', {
         className: 'grim-btn', style: 'padding:3px 7px;font-size:11px;', type: 'button', title: 'Ẩn thông báo bản này', textContent: '✕',
@@ -6499,188 +5745,22 @@
       })
     );
     document.body.append(bar);
-    repositionTopBars();
-  }
-
-  let annModal = null;
-  function openAnnModal() {
-    if (annModal) annModal.remove();
-    const items = annState.items || [];
-    const seenSet = new Set(annState.seen || []);
-    const bodyCards = items.length
-      ? items.map(it => {
-          const isNew = !seenSet.has(annSig(it));
-          return h('div', { className: 'grim-card grim-ann-item' + (isNew ? ' is-new' : '') },
-            h('div', { className: 'grim-card-title' },
-              h('span', { style: 'text-transform:none;font-size:12px;' }, (isNew ? '● ' : '') + it.title),
-              it.date ? h('span', { className: 'grim-badge', style: 'font-size:9px;min-width:auto;padding:2px 6px;' }, it.date) : null
-            ),
-            it.body ? h('div', { style: 'font-size:11.5px;line-height:1.55;white-space:pre-wrap;opacity:0.92;' }, it.body) : null,
-            it.url ? h('div', { style: 'margin-top:7px;' },
-              h('a', {
-                className: 'grim-btn on', href: it.url, target: '_blank', rel: 'noopener noreferrer',
-                style: 'display:inline-block;text-decoration:none;font-size:10.5px;padding:4px 10px;'
-              }, it.linkLabel || 'Xem thêm ↗')
-            ) : null
-          );
-        })
-      : [h('div', { className: 'grim-card', style: 'text-align:center;font-size:11.5px;opacity:0.8;padding:16px 10px;' }, 'Hiện chưa có thông báo mới từ ' + GRIM_AUTHOR + '. Bấm “🔄 Tải lại” để kiểm tra ngay!')];
-
-    const toggleAnnBtn = h('button', {
-      className: 'grim-btn' + (CFG.annOn ? ' on' : ''), type: 'button', style: 'flex:0.9;',
-      textContent: CFG.annOn ? '🔔 Báo tin: BẬT' : '🔕 Báo tin: TẮT',
-      on: {
-        click: () => {
-          CFG.annOn = !CFG.annOn;
-          saveCfg();
-          toggleAnnBtn.classList.toggle('on', CFG.annOn);
-          toggleAnnBtn.textContent = CFG.annOn ? '🔔 Báo tin: BẬT' : '🔕 Báo tin: TẮT';
-          if (!CFG.annOn) hideAnnBar();
-          showToast(CFG.annOn ? '🔔 Đã bật tự động báo tin mới!' : '🔕 Đã tắt báo tin tự động');
-        }
-      }
-    });
-
-    annModal = h('div', { className: 'grim-submodal-backdrop open', 'data-pico': '1' },
-      h('div', { className: 'grim-book-shell', style: 'width:min(430px,95vw);' },
-        h('div', { className: 'grim-book-cover' },
-          h('div', { className: 'grim-book-page' },
-            h('div', { className: 'grim-page-head' },
-              h('span', {}, '📜 Thư Từ Tác Giả · Grimoire'),
-              h('button', { className: 'grim-close-x', type: 'button', textContent: '✕', on: { click: () => { markAllAnnsSeen(); annModal.remove(); } } })
-            ),
-            h('div', { className: 'grim-page-body' }, ...bodyCards),
-            h('div', { className: 'grim-page-foot' },
-              toggleAnnBtn,
-              h('button', {
-                className: 'grim-btn', type: 'button', textContent: '🔄 Tải lại',
-                on: { click: async () => { await checkAuthorAnns(false, false); openAnnModal(); } }
-              }),
-              h('button', {
-                className: 'grim-save-btn', style: 'flex:1;', type: 'button', textContent: '✓ Đã đọc',
-                on: { click: () => { markAllAnnsSeen(); annModal.remove(); } }
-              })
-            )
-          )
-        )
-      )
-    );
-    annModal.addEventListener('pointerdown', e => { if (e.target === annModal) { markAllAnnsSeen(); annModal.remove(); } });
-    document.body.append(annModal);
-  }
-
-  function showAnnBar() {
-    if (!CFG.annOn) { hideAnnBar(); return; }
-    const unread = getUnreadAnns();
-    if (!unread.length) { hideAnnBar(); return; }
-    hideAnnBar();
-    const first = unread[0];
-    const extra = unread.length > 1 ? ` (+${unread.length - 1})` : '';
-    const bar = h('div', { id: 'grim-ann-bar', 'data-pico': '1' },
-      h('span', {}, `📜 Tin từ @Mèo-xù: ${first.title}${extra}`),
-      h('button', { className: 'grim-btn on', style: 'padding:3px 9px;font-size:11px;', type: 'button', textContent: 'Đọc', on: { click: () => { hideAnnBar(); openAnnModal(); } } }),
-      h('button', {
-        className: 'grim-btn', style: 'padding:3px 7px;font-size:11px;', type: 'button', title: 'Đánh dấu đã đọc', textContent: '✕',
-        on: { click: () => markAllAnnsSeen() }
-      })
-    );
-    document.body.append(bar);
-    repositionTopBars();
-  }
-
-  function sanitizeCustomCssPack(raw) {
-    if (typeof raw !== 'string') return { ok: false, css: '', warnings: ['Dữ liệu CSS không phải chuỗi hợp lệ'] };
-    const text = raw.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-    if (!text.trim()) return { ok: true, css: '', warnings: [] };
-    if (text.length > 60000) return { ok: false, css: '', warnings: ['Custom CSS vượt quá giới hạn an toàn 60.000 ký tự'] };
-    const stripped = text.replace(/\/\*[\s\S]*?\*\//g, '').trim();
-    if (!stripped) return { ok: true, css: '', warnings: [] };
-    const blockedChecks = [
-      [/@import\b/i, '@import (tải tài nguyên ngoài)'],
-      [/@font-face\b/i, '@font-face'],
-      [/@charset\b|@namespace\b/i, '@charset/@namespace'],
-      [/url\s*\(/i, 'url(...) (chặn gửi yêu cầu ngoài/tracking)'],
-      [/expression\s*\(/i, 'expression(...)'],
-      [/javascript\s*:|vbscript\s*:|data\s*:\s*text\/html/i, 'giao thức script/HTML nhúng'],
-      [/behavior\s*:|-moz-binding\s*:/i, 'behavior/-moz-binding'],
-      [/[<>\\]/, 'ký tự thẻ HTML (<, >) hoặc escape (\\)']
-    ];
-    const hit = [];
-    for (const [rx, lbl] of blockedChecks) {
-      if (rx.test(stripped)) hit.push(lbl);
-    }
-    if (hit.length) {
-      return { ok: false, css: '', warnings: [`Bộ lọc an toàn CSS đã chặn cú pháp không được phép: ${hit.join(', ')}`] };
-    }
-    return { ok: true, css: text, warnings: [] };
-  }
-
-  function sanitizeHotfixCss(raw) {
-    const r = sanitizeCustomCssPack(raw);
-    return r.ok ? r.css : '';
-  }
-
-  function applyHotfixCss(cssText) {
-    const safe = sanitizeHotfixCss(cssText);
-    let el = document.getElementById('grim-hotfix-css');
-    if (!safe) {
-      if (el) el.remove();
-      return;
-    }
-    if (!el) {
-      el = h('style', { id: 'grim-hotfix-css', 'data-pico': '1' });
-      (document.head || document.documentElement).append(el);
-    }
-    if (el.textContent !== safe) el.textContent = safe;
-  }
-
-  async function syncHotfixCss(silent = true) {
-    try {
-      const txt = await fetchRawGitHub(GH_FIX_URL);
-      const safe = sanitizeHotfixCss(txt);
-      fixState.lastCheck = Date.now();
-      fixState.css = safe;
-      saveFixState();
-      applyHotfixCss(safe);
-    } catch (e) {
-      if (!silent) showToast('Không tải được fix.css từ GitHub.');
-    }
-  }
-
-  async function checkAuthorAnns(silent = true, autoShowBar = true) {
-    try {
-      const txt = await fetchRawGitHub(GH_ANN_URL);
-      const items = parseAnnJson(txt);
-      annState.lastCheck = Date.now();
-      annState.items = items;
-      saveAnnState();
-      if (autoShowBar) showAnnBar();
-      if (!silent) showToast(`✓ Đã tải ${items.length} tin từ ${GRIM_AUTHOR}!`);
-      return items;
-    } catch (e) {
-      if (!silent) showToast('Chưa tải được tin.json từ GitHub (kiểm tra file tin.json trong repo).');
-      return null;
-    }
   }
 
   async function checkGrimUpdate(silent = false) {
     try {
-      if (!silent) showToast('🔄 Đang kiểm tra bản mới trên GitHub...');
+      if (!silent) showToast('Đang kiểm tra bản mới trên GitHub...');
       const raw = await fetchRawGitHub(GH_SCRIPT_URL);
       const info = parseGitHubScriptMeta(raw);
       updState.lastCheck = Date.now();
       if (info.version) updState.latest = info;
       saveUpdState();
-      if (!silent) {
-        checkAuthorAnns(true, true);
-        syncHotfixCss(true);
-      }
       if (info.version && isNewerVer(info.version, APP_VER)) {
-        if (!silent) openUpdateModal(info);
-        else showUpdateBar(info);
+        if (!silent) { updState.dismissedVer = ''; saveUpdState(); openUpdateModal(info); }
+        showUpdateBar(info);
       } else {
         hideUpdateBar();
-        if (!silent) showToast(`✓ Bạn đang dùng bản mới nhất (v${APP_VER})!`);
+        if (!silent) showToast(`✓ Bạn đang dùng Grimoire mới nhất v${APP_VER}!`);
       }
     } catch (e) {
       if (!silent) showToast('Không kiểm tra được GitHub: ' + (e.message || e));
@@ -6688,21 +5768,11 @@
   }
 
   function initUpdateCheck() {
-    if (fixState.css) applyHotfixCss(fixState.css);
     if (updState.latest && isNewerVer(updState.latest.version, APP_VER)) showUpdateBar(updState.latest);
-    if (CFG.annOn) showAnnBar();
-    const now = Date.now();
-    if (now - updState.lastCheck >= UPD_CHECK_MS) checkGrimUpdate(true);
-    if (CFG.annOn && now - annState.lastCheck >= ANN_CHECK_MS) checkAuthorAnns(true, true);
-    if (now - fixState.lastCheck >= FIX_CHECK_MS) syncHotfixCss(true);
+    if (Date.now() - updState.lastCheck >= UPD_CHECK_MS) checkGrimUpdate(true);
   }
-  let qaDock = null, qaBadge = null, oocChipsBox = null, oocEditMode = false, qaOpen = false;
-  let qaTab = 'shortcut', kaoCat = 'all', kaoSearch = '', libSearch = '';
-  let qaBodyWrap = null, qaTabShortBtn = null, qaTabSysBtn = null, qaTabLibBtn = null, qaTabLinkBtn = null, qaTabKaoBtn = null;
-  let _awaitingAiSysScan = false, _awaitingSysScanBaseKey = '', sysCmdBarEl = null;
-  const _handledSysScanTurns = new Set();
-  let thBusy = false, thStop = false, lastScanMerged = 0;
-  const prunedSet = new Set();
+
+  let thBusy = false;
   const turnKinds = new Map();
 
   function turnKey(turn) {
@@ -6767,7 +5837,7 @@
     t.classList.toggle('pico-user', isUser);
     t.classList.toggle('grim-is-thought', isThoughtOnly);
     if (thRoot) thRoot.setAttribute('data-grim-th', '1');
-    t.classList.toggle('pico-thought-only', isThoughtOnly && (CFG.hideThinking || CFG.zenMode));
+    t.classList.toggle('pico-thought-only', isThoughtOnly && !!CFG.zenMode);
     const key = turnKey(t);
     if (isUser) turnKinds.set(key, 'u');
     else if (isThoughtOnly) turnKinds.set(key, 't');
@@ -6803,6 +5873,7 @@
     });
     const isTh = !hasText;
     t.classList.toggle('grim-is-thought', isTh);
+    t.classList.toggle('pico-thought-only', isTh && !!CFG.zenMode);
     turnKinds.set(key, isTh ? 't' : 'm');
     return isTh;
   }
@@ -6854,15 +5925,13 @@
   }
 
   async function actionCopyTurn(turn) {
-    const swMd = getActiveSwipeMarkdown(turn);
-    const md = swMd || extractTurnMarkdown(turn);
-    if (md) { await copyTextSafe(md, swMd ? '✓ Đã copy bản đang xem!' : '✓ Đã copy nội dung!'); return; }
+    const md = extractTurnMarkdown(turn);
+    if (md) { await copyTextSafe(md, '✓ Đã copy nội dung!'); return; }
     await triggerTurnMenuAction(turn, /copy as markdown|markdown|copy/i, 'Không có nội dung để copy.');
   }
 
   async function actionReloadTurn(turn) {
     if (isModelGenerating()) { showToast('AI đang trả lời — đợi xong rồi Reload!'); return; }
-    safeRun('swipeSnap', () => swipeSnapshotBeforeRerun(turn));
     wakeTurnNativeActions(turn); await sleep(60);
     const btn = turn.querySelector('button.rerun-button, button[aria-label*="Rerun" i], button[aria-label*="Regenerate" i]') ||
       Array.from(turn.querySelectorAll('button')).find(b =>
@@ -7002,7 +6071,7 @@
     if (!turns || !turns.length) return;
     const skin = CFG.skin || 'grimoire';
     const subTag = skin === 'dreamcore' ? CFG.dreamcore.branch : '';
-    const sig = skin + '|' + subTag + '|' + turns.length + '|' + (CFG.showTurnNo ? 1 : 0) + '|' + (CFG.hideThinking ? 1 : 0) + '|' + (CFG.antiLag ? 1 : 0) + '|' + (antiLagSessionAuto ? 1 : 0) + '|' + (antiLagTempAll ? 1 : 0) + '|' + antiLagExtra + '|' + (_wasRunning ? 1 : 0);
+    const sig = skin + '|' + subTag + '|' + turns.length + '|' + (CFG.showTurnNo ? 1 : 0) + '|' + (CFG.antiLag ? 1 : 0) + '|' + (antiLagSessionAuto ? 1 : 0) + '|' + (antiLagTempAll ? 1 : 0) + '|' + antiLagExtra + '|' + (_wasRunning ? 1 : 0);
     if (!force && sig === _lastBadgeSig) return;
     _lastBadgeSig = sig;
     const sk = getSkin();
@@ -7117,9 +6186,7 @@
 
       const menu = h('div', { className: 'grim-head-menu', role: 'menu' },
         TTS_API && CFG.ttsEnabled ? mkTapMi('speaker', isSpk ? 'Dừng đọc' : 'Đọc TTS', isSpk ? 'is-on' : '', () => toggleSpeakTurn(turn)) : null,
-        mkTapMi('image', 'Xuất ảnh PNG', '', () => openTurnPngExportModal(turn)),
-        mkTapMi('branch', 'Rẽ nhánh', '', () => actionBranchTurn(turn)),
-        mkTapMi('bookmark', 'Đánh dấu', '', () => addTurnBookmark(turn))
+        mkTapMi('branch', 'Rẽ nhánh', '', () => actionBranchTurn(turn))
       );
 
       tapActEl.replaceChildren(h('div', { className: 'grim-head-wrap' }, pill, menu));
@@ -7216,9 +6283,7 @@
 
         const menu = h('div', { className: 'grim-head-menu', role: 'menu' },
           TTS_API ? mkMenuItem('speaker', 'Đọc TTS', 'grim-head-tts', () => toggleSpeakTurn(turn)) : null,
-          mkMenuItem('image', 'Xuất ảnh PNG', '', () => openTurnPngExportModal(turn)),
-          mkMenuItem('branch', 'Rẽ nhánh', '', () => actionBranchTurn(turn)),
-          mkMenuItem('bookmark', 'Đánh dấu', '', () => addTurnBookmark(turn))
+          mkMenuItem('branch', 'Rẽ nhánh', '', () => actionBranchTurn(turn))
         );
 
         hd = h('div', { className: 'grim-turn-head', 'data-pico': '1', 'data-th-only': '0' },
@@ -7247,7 +6312,6 @@
           mkBtn('copy', 'Copy', 'Copy nội dung', '', () => actionCopyTurn(turn)),
           mkBtn('reload', 'Reload', 'Tạo lại / Chạy lại phản hồi này', '', () => actionReloadTurn(turn)),
           mkBtn('branch', 'Nhánh', 'Rẽ nhánh cuộc trò chuyện từ đây', '', () => actionBranchTurn(turn)),
-          mkBtn('bookmark', 'Dấu', 'Lưu bookmark vị trí đọc tại lượt này', 'grim-bm-btn', () => addTurnBookmark(turn)),
           mkBtn('trash', 'Xoá', 'Xoá phản hồi này', 'is-del', () => actionDeleteTurn(turn, true))
         ];
         ft = h('div', { className: 'grim-turn-foot', 'data-pico': '1', 'data-th-only': '0', 'data-box': wantBox },
@@ -7266,7 +6330,6 @@
       const sp = editBtn.querySelector('span');
       if (sp) sp.textContent = isEditing ? 'Xong' : 'Sửa';
     }
-    if (!info.isUser && !info.isThoughtOnly) safeRun('swipeBadge', () => syncTurnSwipeBadge(turn));
     const hdEdit = hd.querySelector('.grim-head-edit');
     if (hdEdit) {
       hdEdit.classList.toggle('is-on', isEditing);
@@ -7375,7 +6438,7 @@
 
   // Sửa triệt để lỗi nút ↑ / ↓ không hoạt động khi phản hồi quá dài hoặc bị ảo hóa (virtual scroll)
   function getNavigableTurns() {
-    const hideTh = !!(CFG.hideThinking || CFG.zenMode);
+    const hideTh = false;
     const hideUser = !!(CFG.zenMode && CFG.zenHideUser);
     return Array.from(document.querySelectorAll('ms-chat-turn')).filter(t => {
       if (t.classList.contains('pico-pruned') || t.classList.contains('grim-collapsed')) return false;
@@ -7462,19 +6525,77 @@
     setTimeout(() => { lastStepScrollY = isDoc ? window.scrollY : scroller.scrollTop; }, 350);
   }
 
-  function toggleOocCmd(cmd) {
-    const ta = findActiveInput();
-    if (!ta) { showToast('Chưa thấy ô nhập chat!'); return; }
-    let val = getInputText(ta);
-    if (val.includes(cmd.text)) {
-      val = val.replace(cmd.text, '').replace(/\n{3,}/g, '\n\n').trim();
-    } else {
-      val = CFG.oocPos === 'end'
-        ? (val.trim() ? val.trim() + '\n' + cmd.text : cmd.text)
-        : (val.trim() ? cmd.text + '\n' + val.trim() : cmd.text);
+  function attachDrag(handleEl, targetEl, getPos, setPos, onTap) {
+    let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0, moved = false;
+    handleEl.addEventListener('pointerdown', e => {
+      if (e.target.closest('button:not(.pico-qa-fab):not(#grim-fab), input, select')) return;
+      dragging = true; moved = false;
+      const cur = getPos();
+      ox = cur.x; oy = cur.y;
+      sx = e.clientX - ox;
+      sy = e.clientY - oy;
+      try { handleEl.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    handleEl.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const nx = e.clientX - sx, ny = e.clientY - sy;
+      if (!moved && Math.abs(nx - ox) <= 4 && Math.abs(ny - oy) <= 4) return;
+      moved = true;
+      const cx = clamp(nx, 6, window.innerWidth - 44);
+      const cy = clamp(ny, 6, window.innerHeight - 44);
+      targetEl.style.setProperty('left', cx + 'px', 'important');
+      targetEl.style.setProperty('top', cy + 'px', 'important');
+      setPos(cx, cy, false);
+    });
+    handleEl.addEventListener('pointerup', e => {
+      if (!dragging) return;
+      dragging = false;
+      try { handleEl.releasePointerCapture(e.pointerId); } catch (err) {}
+      if (moved) {
+        const r = targetEl.getBoundingClientRect();
+        setPos(Math.round(r.left), Math.round(r.top), true);
+      } else if (onTap) {
+        onTap();
+      }
+    });
+  }
+
+
+  // ==================== BẢNG GỘP SHORTCUT & KAOMOJI (KHÔNG OOC: KAOMOJI · LỆNH SYS · SHARE LỆNH · LINK) ====================
+  let qaPanelEl = null, qaBodyWrap = null, qaOpen = false, qaPanelPos = null;
+  let qaTab = 'kao', oocEditMode = false, libSearch = '', kaoCat = 'vui', kaoSearch = '';
+  let qaTabKaoBtn = null, qaTabSysBtn = null, qaTabLibBtn = null, qaTabLinkBtn = null, qaEditBtn = null;
+  let kaoQuickBtnEl = null;
+
+  function makeQaLineSvg(kind) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const s = document.createElementNS(NS, 'svg');
+    s.setAttribute('viewBox', '0 0 24 24');
+    s.setAttribute('aria-hidden', 'true');
+    const add = (tag, attrs) => {
+      const n = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      s.appendChild(n);
+    };
+    if (kind === 'kaoqa') {
+      add('circle', { cx: '12', cy: '12', r: '9' });
+      add('circle', { cx: '9', cy: '10', r: '0.9' });
+      add('circle', { cx: '15', cy: '10', r: '0.9' });
+      add('path', { d: 'M8.5 14.2c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2' });
+    } else if (kind === 'up') {
+      add('line', { x1: '12', y1: '19', x2: '12', y2: '5' });
+      add('polyline', { points: '6 11 12 5 18 11' });
+    } else if (kind === 'down') {
+      add('line', { x1: '12', y1: '5', x2: '12', y2: '19' });
+      add('polyline', { points: '6 13 12 19 18 13' });
+    } else if (kind === 'edit') {
+      add('path', { d: 'M12 20h9' });
+      add('path', { d: 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z' });
+    } else if (kind === 'close') {
+      add('line', { x1: '6', y1: '6', x2: '18', y2: '18' });
+      add('line', { x1: '18', y1: '6', x2: '6', y2: '18' });
     }
-    setInputText(ta, val);
-    renderShortcutBody();
+    return s;
   }
 
   // ==================== BỘ QUÉT & NHẬP LỆNH TƯƠNG TÁC TỪ SYSTEM INSTRUCTIONS (0 TOKEN + NHỜ AI QUÉT) ====================
@@ -7653,16 +6774,11 @@
         seen.add(key);
         added++;
       }
-      if (alsoPinShortcut) {
-        if (!OOC_CMDS.some(c => c.text === it.cmd)) {
-          OOC_CMDS.push({ id: 's' + Date.now() + '_' + added, label: (it.label || it.cmd).slice(0, 26), text: it.cmd });
-        }
-      }
+
     }
     if (cur.length > 80) cur.length = 80;
     SYS_CMDS_MAP[cid] = cur;
     saveSysCmds();
-    if (alsoPinShortcut) saveCmds();
     if (qaOpen) renderShortcutBody();
     return { added, total: cur.length };
   }
@@ -7709,7 +6825,7 @@
       placeholder: 'Tuỳ chọn: Dán đoạn System hoặc phản hồi AI vào đây (hỗ trợ cả dạng /phone | Điện thoại | Mô tả)...',
       style: 'font-size:11px;resize:vertical;'
     });
-    const pinChk = h('input', { type: 'checkbox', checked: false, on: { change: e => { pinToo = e.target.checked; } } });
+    const pinChk = null;
 
     renderList();
     sysScanModal = h('div', { className: 'grim-submodal-backdrop open', 'data-pico': '1' },
@@ -7750,9 +6866,6 @@
                 h('button', { className: 'grim-btn', style: 'padding:3px 8px;font-size:10px;', type: 'button', textContent: 'Bỏ chọn', on: { click: () => { items.forEach(x => x.checked = false); renderList(); } } })
               ) : null,
               listWrap,
-              h('label', { style: 'display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;cursor:pointer;' },
-                pinChk, 'Ghim thêm các lệnh này vào mục Shortcut chung (dùng cho mọi chat)'
-              )
             ),
             h('div', { className: 'grim-page-foot' },
               h('button', {
@@ -7891,72 +7004,213 @@
     renderShortcutBody();
   }
 
+
+  function renderKaoTabBody(targetBox) {
+    if (!targetBox) return;
+    targetBox.replaceChildren();
+    const kaoIndex = getKaoIndex();
+    const catsWrap = h('div', { className: 'grim-kao-cats' });
+    const toneBanner = h('div', { className: 'grim-kao-tone-bar' });
+    const gridWrap = h('div', { className: 'grim-kao-grid' });
+    let editToneMode = false;
+
+    const getCatItems = catId => {
+      if (catId === 'rec') return KAO_META.rec.filter(f => kaoIndex.byFace.has(f)).map(f => kaoIndex.byFace.get(f));
+      if (catId === 'mine') return MY_KAO.map(m => kaoIndex.byFace.get(m.f)).filter(Boolean);
+      if (catId === 'ed') return Object.keys(KAO_META.tones || {}).filter(f => kaoIndex.byFace.has(f)).map(f => kaoIndex.byFace.get(f));
+      if (catId === 'all') return kaoIndex.list;
+      return kaoIndex.list.filter(it => it.cat === catId);
+    };
+
+    const updateToneBanner = () => {
+      toneBanner.replaceChildren();
+      if (editToneMode) {
+        toneBanner.append(h('b', {}, 'Sửa thái độ: '), 'Chạm một kaomoji để đặt ngữ điệu riêng gửi kèm AI (bỏ trống = về mặc định).');
+        return;
+      }
+      const catObj = KAOMOJI_CATS.find(c => c.id === kaoCat);
+      if (catObj && catObj.tone) {
+        toneBanner.append(
+          h('b', {}, 'Ngữ điệu: '),
+          catObj.tone + (CFG.kaoTone ? ' (đang BẬT)' : ' (đang TẮT)')
+        );
+      } else {
+        toneBanner.append(
+          h('b', {}, 'Gõ tắt: '),
+          '/khoc, :nhunvai, \\satkhi · ',
+          CFG.kaoTone ? 'Ngữ điệu ẩn BẬT' : 'Ngữ điệu ẩn TẮT'
+        );
+      }
+    };
+
+    const fillCats = () => {
+      catsWrap.replaceChildren();
+      const mk = (id, label, dot, cnt) => h('button', {
+        className: 'grim-kao-cat' + (kaoCat === id ? ' is-on' : ''), type: 'button',
+        on: { click: () => { kaoCat = id; fillCats(); updateToneBanner(); fillGrid(); } }
+      }, dot ? h('i', { style: `background:${dot};` }) : null, label, h('em', {}, String(cnt)));
+      catsWrap.append(mk('all', 'Tất cả', null, kaoIndex.list.length));
+      for (const c of KAOMOJI_CATS) {
+        const cnt = getCatItems(c.id).length;
+        if ((c.id === 'rec' || c.id === 'mine' || c.id === 'ed') && !cnt) continue;
+        catsWrap.append(mk(c.id, c.label, c.dot, cnt));
+      }
+    };
+
+    const fillGrid = () => {
+      gridWrap.replaceChildren();
+      const q = normViKey(kaoSearch.trim());
+      let items = getCatItems(kaoCat);
+      if (q) {
+        items = kaoIndex.list.filter(it => {
+          const catObj = KAOMOJI_CATS.find(c => c.id === it.cat);
+          const hay = normViKey(`${it.f} ${it.kw} ${it.tone} ${KAO_META.tones[it.f] || ''} ${catObj ? catObj.label + ' ' + catObj.kw : ''}`);
+          return hay.includes(q);
+        });
+      }
+      if (!items.length) {
+        gridWrap.append(h('div', { style: 'grid-column:1/-1;text-align:center;font-size:11px;opacity:0.75;padding:12px 0;' }, 'Không thấy mẫu nào khớp.'));
+        return;
+      }
+      const maxShow = q ? 120 : 180;
+      for (const it of items.slice(0, maxShow)) {
+        const customT = KAO_META.tones[it.f] || '';
+        const effTone = customT || it.tone || '';
+        const subLbl = customT ? ('✎ ' + customT.slice(0, 14)) : (it.kw ? ('/' + it.kw.split(' ')[0]) : (it.isUser ? 'riêng' : ''));
+        gridWrap.append(h('button', {
+          className: 'grim-kao-item' + (it.wide ? ' is-wide' : '') + (customT ? ' is-own' : ''),
+          type: 'button',
+          title: `${it.f}${effTone ? ' · ' + effTone : ''}${it.kw ? ' · gõ /' + it.kw : ''}`,
+          on: {
+            mousedown: e => e.preventDefault(),
+            click: () => {
+              if (editToneMode) {
+                const nextT = prompt(`Sửa thái độ / ngữ điệu ẩn cho ${it.f}\n(Mặc định: ${it.tone || 'chưa có'}\nBỏ trống để trả về mặc định):`, customT);
+                if (nextT === null) return;
+                const cleanT = nextT.replace(/\s+/g, ' ').trim().slice(0, 90);
+                if (cleanT) KAO_META.tones[it.f] = cleanT;
+                else delete KAO_META.tones[it.f];
+                saveKaoMeta(); fillCats(); updateToneBanner(); fillGrid();
+                showToast(cleanT ? `✓ Đã lưu thái độ riêng cho ${it.f}` : `Đã trả ${it.f} về mặc định.`);
+                return;
+              }
+              recordKaoRecent(it.f);
+              const toInsert = (CFG.kaoAutoEscape && !it.wide) ? escapeKaomojiMd(it.f) : it.f;
+              if (CFG.kaoMode === 'copy') copyTextSafe(it.f, '✓ Đã copy Kaomoji.');
+              else if (insertAtCursor(toInsert + ' ')) { showToast('✓ Đã chèn Kaomoji.'); }
+            }
+          }
+        }, h('span', {}, it.f), subLbl ? h('small', {}, subLbl) : null));
+      }
+      if (items.length > maxShow) {
+        gridWrap.append(h('div', { style: 'grid-column:1/-1;text-align:center;font-size:10px;opacity:0.68;padding:6px 0;' }, `Đang hiện ${maxShow}/${items.length} mẫu — chọn danh mục hoặc gõ từ khoá để lọc.`));
+      }
+    };
+
+    const searchInp = h('input', {
+      className: 'grim-kao-search', type: 'search', placeholder: 'Tìm 769 kaomoji, gõ tắt (/khoc), sắc thái…', value: kaoSearch,
+      on: { input: e => { kaoSearch = e.target.value; fillGrid(); } }
+    });
+    const modeBtn = h('button', {
+      className: 'grim-btn on', style: 'padding:5px 7px;font-size:10px;white-space:nowrap;flex:0 0 auto;', type: 'button',
+      textContent: CFG.kaoMode === 'copy' ? 'Copy' : 'Chèn',
+      on: { click: () => { CFG.kaoMode = CFG.kaoMode === 'copy' ? 'insert' : 'copy'; saveCfg(); modeBtn.textContent = CFG.kaoMode === 'copy' ? 'Copy' : 'Chèn'; } }
+    });
+    const addKaoBtn = h('button', {
+      className: 'grim-btn', style: 'padding:5px 7px;font-size:10px;white-space:nowrap;flex:0 0 auto;', type: 'button', textContent: '+ Thêm',
+      on: {
+        click: () => {
+          const f = prompt('Dán Kaomoji / Thanh ngăn cách riêng của bạn:');
+          if (!f || !f.trim()) return;
+          const kwRaw = prompt('Từ gõ tắt không dấu (tuỳ chọn, VD: meoluoi):', '') || '';
+          const toneRaw = prompt('Thái độ / ngữ điệu ẩn gửi AI (tuỳ chọn):', '') || '';
+          const kwClean = normViKey(kwRaw).slice(0, 24);
+          MY_KAO.unshift({ f: f.trim(), cat: 'mine', kw: kwClean, tone: toneRaw.replace(/\s+/g, ' ').trim().slice(0, 90) });
+          saveMyKao(); rebuildKaoIndex(); kaoCat = 'mine';
+          renderKaoTabBody(targetBox);
+          showToast('✓ Đã thêm Kaomoji riêng.');
+        }
+      }
+    });
+
+    const toneEditBtn = h('button', {
+      className: 'grim-btn', style: 'padding:3px 7px;font-size:10px;', type: 'button', textContent: 'Sửa thái độ',
+      on: { click: () => { editToneMode = !editToneMode; toneEditBtn.classList.toggle('on', editToneMode); updateToneBanner(); } }
+    });
+    const mkKaoSw = (lbl, key, cb) => {
+      const inp = h('input', { type: 'checkbox', checked: !!CFG[key], on: { change: e => { CFG[key] = e.target.checked; saveCfg(); if (cb) cb(); updateToneBanner(); } } });
+      return h('label', { style: 'display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;cursor:pointer;' }, inp, lbl);
+    };
+
+    catsWrap.addEventListener('wheel', e => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        catsWrap.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
+    const catsBar = h('div', { className: 'grim-kao-cats-bar' },
+      h('button', { className: 'grim-kao-nav', type: 'button', title: 'Cuộn trái', textContent: '‹', on: { click: () => catsWrap.scrollBy({ left: -140, behavior: 'smooth' }) } }),
+      catsWrap,
+      h('button', { className: 'grim-kao-nav', type: 'button', title: 'Cuộn phải', textContent: '›', on: { click: () => catsWrap.scrollBy({ left: 140, behavior: 'smooth' }) } })
+    );
+    fillCats(); updateToneBanner(); fillGrid();
+    targetBox.append(
+      h('div', { style: 'flex:0 0 auto;display:flex;gap:4px;align-items:center;' }, searchInp, modeBtn, addKaoBtn),
+      catsBar,
+      toneBanner,
+      gridWrap,
+      h('div', { style: 'flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;padding-top:4px;border-top:1px dashed currentColor;' },
+        h('div', { style: 'display:flex;flex-wrap:wrap;gap:7px;align-items:center;' },
+          mkKaoSw('Ngữ điệu ẩn', 'kaoTone'),
+          mkKaoSw('Gõ tắt', 'kaoAc')
+        ),
+        h('div', { style: 'display:flex;gap:4px;' }, toneEditBtn)
+      )
+    );
+  }
+
+  function placeFloatingPanel(panelEl, anchorEl, savedPos) {
+    if (!panelEl) return;
+    const vw = window.innerWidth || 360, vh = window.innerHeight || 640;
+    const pw = Math.min(panelEl.offsetWidth || 352, vw - 20);
+    const ph = panelEl.offsetHeight || 280;
+    const fr = (anchorEl && anchorEl.isConnected && anchorEl.getBoundingClientRect().width > 0)
+      ? anchorEl.getBoundingClientRect()
+      : { left: Math.round((vw - pw) / 2), top: Math.round(vh - ph - 86), bottom: Math.round(vh - 76) };
+    let px = savedPos ? savedPos.x : (vw <= 540 ? Math.round((vw - pw) / 2) : fr.left);
+    let py = savedPos ? savedPos.y : (fr.top - ph - 8);
+    if (!savedPos && py < 12) py = fr.bottom + 8;
+    px = clamp(px, 10, Math.max(10, vw - pw - 10));
+    py = clamp(py, 10, Math.max(10, vh - ph - 10));
+    panelEl.style.setProperty('left', Math.round(px) + 'px', 'important');
+    panelEl.style.setProperty('top', Math.round(py) + 'px', 'important');
+  }
+  function placeQaPanel(panelEl, fabEl) { placeFloatingPanel(panelEl, fabEl, qaPanelPos); }
+
+
   function renderShortcutBody() {
     if (!qaBodyWrap) return;
-    if (qaTab !== 'shortcut' && qaTab !== 'syscmd' && qaTab !== 'lib' && qaTab !== 'links') qaTab = 'shortcut';
+    if (qaTab !== 'kao' && qaTab !== 'syscmd' && qaTab !== 'lib' && qaTab !== 'links') qaTab = 'kao';
     const sysList = getCurrentSysCmds();
-    if (qaTabShortBtn) qaTabShortBtn.classList.toggle('is-on', qaTab === 'shortcut');
+    if (qaTabKaoBtn) qaTabKaoBtn.classList.toggle('is-on', qaTab === 'kao');
     if (qaTabSysBtn) {
       qaTabSysBtn.classList.toggle('is-on', qaTab === 'syscmd');
       qaTabSysBtn.textContent = sysList.length ? `Lệnh Sys (${sysList.length})` : 'Lệnh Sys';
     }
     if (qaTabLibBtn) qaTabLibBtn.classList.toggle('is-on', qaTab === 'lib');
     if (qaTabLinkBtn) qaTabLinkBtn.classList.toggle('is-on', qaTab === 'links');
+    if (qaEditBtn) qaEditBtn.style.setProperty('display', qaTab === 'syscmd' ? 'inline-flex' : 'none', 'important');
     qaBodyWrap.replaceChildren();
+
+    if (qaTab === 'kao') {
+      renderKaoTabBody(qaBodyWrap);
+      return;
+    }
     if (qaTab === 'links') {
       renderCharLinkPanel(qaBodyWrap, true);
       return;
     }
-
     const cur = getInputText(findActiveInput());
-    let activeCount = 0;
-    OOC_CMDS.forEach(cmd => { if (cur.includes(cmd.text)) activeCount++; });
-    sysList.forEach(sc => { if (cur.includes(sc.cmd)) activeCount++; });
-    if (qaBadge) {
-      qaBadge.textContent = String(activeCount);
-      qaBadge.hidden = activeCount === 0;
-    }
-
-    if (qaTab === 'shortcut') {
-      oocChipsBox = h('div', { className: 'pico-ooc-chips' });
-      OOC_CMDS.forEach((cmd, idx) => {
-        const on = cur.includes(cmd.text);
-        const chip = h('div', { className: 'pico-chip' + (on ? ' is-on' : '') },
-          h('button', {
-            className: 'pico-chip-btn', type: 'button', title: cmd.text, textContent: cmd.label,
-            on: {
-              click: e => {
-                e.preventDefault(); e.stopPropagation();
-                if (oocEditMode) {
-                  const nl = prompt('Sửa tên nút lệnh:', cmd.label);
-                  if (nl === null) return;
-                  const nt = prompt('Sửa nội dung shortcut:', cmd.text);
-                  if (nt && nt.trim()) {
-                    cmd.label = nl.trim() || cmd.label;
-                    cmd.text = nt.trim();
-                    saveCmds(); renderShortcutBody();
-                  }
-                } else toggleOocCmd(cmd);
-              }
-            }
-          }),
-          oocEditMode ? h('button', {
-            className: 'pico-chip-del', type: 'button', textContent: '×',
-            on: {
-              click: e => {
-                e.preventDefault(); e.stopPropagation();
-                OOC_CMDS.splice(idx, 1);
-                saveCmds(); renderShortcutBody();
-              }
-            }
-          }) : null
-        );
-        oocChipsBox.append(chip);
-      });
-      qaBodyWrap.append(oocChipsBox);
-      return;
-    }
-
     if (qaTab === 'syscmd') {
       const actionsRow = h('div', { style: 'display:flex;gap:4px;flex-wrap:wrap;align-items:center;' },
         h('button', {
@@ -8163,420 +7417,113 @@
     fillLib();
   }
 
-  function renderOocChips() { renderShortcutBody(); }
-
-  // ==================== BẢNG KAOMOJI ĐỘC LẬP (TÁCH RIÊNG KHỎI SHORTCUT · ĐẦY ĐỦ 769 MẪU) ====================
-  let kaoPanelEl = null, kaoPanelBody = null, kaoPanelOpen = false, kaoPanelPos = null;
-  function closeKaoPanel() {
-    kaoPanelOpen = false;
-    if (kaoPanelEl) kaoPanelEl.classList.remove('is-open');
+  function closeQaPanel() {
+    qaOpen = false;
+    if (qaPanelEl) qaPanelEl.classList.remove('is-open');
+    if (kaoQuickBtnEl) kaoQuickBtnEl.classList.remove('is-on');
   }
-  function renderKaoPanelBody() {
-    if (!kaoPanelBody) return;
-    kaoPanelBody.replaceChildren();
-    const kaoIndex = getKaoIndex();
-    const catsWrap = h('div', { className: 'grim-kao-cats' });
-    const toneBanner = h('div', { className: 'grim-kao-tone-bar' });
-    const gridWrap = h('div', { className: 'grim-kao-grid' });
-    let editToneMode = false;
-    let pickIconMode = false;
 
-    const getCatItems = catId => {
-      if (catId === 'rec') return KAO_META.rec.filter(f => kaoIndex.byFace.has(f)).map(f => kaoIndex.byFace.get(f));
-      if (catId === 'mine') return MY_KAO.map(m => kaoIndex.byFace.get(m.f)).filter(Boolean);
-      if (catId === 'ed') return Object.keys(KAO_META.tones || {}).filter(f => kaoIndex.byFace.has(f)).map(f => kaoIndex.byFace.get(f));
-      if (catId === 'all') return kaoIndex.list;
-      return kaoIndex.list.filter(it => it.cat === catId);
-    };
-
-    const updateToneBanner = () => {
-      toneBanner.replaceChildren();
-      if (pickIconMode) {
-        toneBanner.append(
-          h('b', {}, 'Chọn hình nút: '),
-          'Chạm một kaomoji bên dưới để đặt làm icon nút nhanh cạnh ô nhập. ',
-          CFG.kaoIcon ? h('button', {
-            className: 'grim-btn', type: 'button', style: 'padding:2px 7px;font-size:10px;margin-left:4px;',
-            textContent: 'Mặc định (◕‿◕)',
-            on: { click: () => { CFG.kaoIcon = ''; saveCfg(); syncKaoQuickBtn(); pickIconMode = false; updateToneBanner(); showToast('Đã trả icon nút Kaomoji về mặc định.'); } }
-          }) : null
-        );
-        return;
-      }
-      if (editToneMode) {
-        toneBanner.append(h('b', {}, 'Sửa thái độ: '), 'Chạm một kaomoji để đặt ngữ điệu riêng gửi kèm AI (bỏ trống = về mặc định).');
-        return;
-      }
-      const catObj = KAOMOJI_CATS.find(c => c.id === kaoCat);
-      if (catObj && catObj.tone) {
-        toneBanner.append(
-          h('b', {}, 'Ngữ điệu: '),
-          catObj.tone + (CFG.kaoTone ? ' (đang BẬT)' : ' (đang TẮT)')
-        );
-      } else {
-        toneBanner.append(
-          h('b', {}, 'Gõ tắt: '),
-          '/khoc, :nhunvai, \\satkhi · ',
-          CFG.kaoTone ? 'Ngữ điệu ẩn BẬT' : 'Ngữ điệu ẩn TẮT'
-        );
-      }
-    };
-
-    const fillCats = () => {
-      catsWrap.replaceChildren();
-      const mk = (id, label, dot, cnt) => h('button', {
-        className: 'grim-kao-cat' + (kaoCat === id ? ' is-on' : ''), type: 'button',
-        on: { click: () => { kaoCat = id; fillCats(); updateToneBanner(); fillGrid(); } }
-      }, dot ? h('i', { style: `background:${dot};` }) : null, label, h('em', {}, String(cnt)));
-      catsWrap.append(mk('all', 'Tất cả', null, kaoIndex.list.length));
-      for (const c of KAOMOJI_CATS) {
-        const cnt = getCatItems(c.id).length;
-        if ((c.id === 'rec' || c.id === 'mine' || c.id === 'ed') && !cnt) continue;
-        catsWrap.append(mk(c.id, c.label, c.dot, cnt));
-      }
-    };
-
-    const fillGrid = () => {
-      gridWrap.replaceChildren();
-      const q = normViKey(kaoSearch.trim());
-      let items = getCatItems(kaoCat);
-      if (q) {
-        items = kaoIndex.list.filter(it => {
-          const catObj = KAOMOJI_CATS.find(c => c.id === it.cat);
-          const hay = normViKey(`${it.f} ${it.kw} ${it.tone} ${KAO_META.tones[it.f] || ''} ${catObj ? catObj.label + ' ' + catObj.kw : ''}`);
-          return hay.includes(q);
-        });
-      }
-      if (!items.length) {
-        gridWrap.append(h('div', { style: 'grid-column:1/-1;text-align:center;font-size:11px;opacity:0.75;padding:12px 0;' }, 'Không thấy mẫu nào khớp.'));
-        return;
-      }
-      const maxShow = q ? 120 : 180;
-      for (const it of items.slice(0, maxShow)) {
-        const customT = KAO_META.tones[it.f] || '';
-        const effTone = customT || it.tone || '';
-        const subLbl = customT ? ('✎ ' + customT.slice(0, 14)) : (it.kw ? ('/' + it.kw.split(' ')[0]) : (it.isUser ? 'riêng' : ''));
-        gridWrap.append(h('button', {
-          className: 'grim-kao-item' + (it.wide ? ' is-wide' : '') + (customT ? ' is-own' : ''),
-          type: 'button',
-          title: `${it.f}${effTone ? ' · ' + effTone : ''}${it.kw ? ' · gõ /' + it.kw : ''}`,
-          on: {
-            mousedown: e => e.preventDefault(),
-            click: () => {
-              if (pickIconMode) {
-                CFG.kaoIcon = it.f;
-                saveCfg(); syncKaoQuickBtn();
-                pickIconMode = false; updateToneBanner();
-                showToast(`✓ Đã đặt ${it.f} làm biểu tượng nút nhanh.`);
-                return;
-              }
-              if (editToneMode) {
-                const nextT = prompt(`Sửa thái độ / ngữ điệu ẩn cho ${it.f}\n(Mặc định: ${it.tone || 'chưa có'}\nBỏ trống để trả về mặc định):`, customT);
-                if (nextT === null) return;
-                const cleanT = nextT.replace(/\s+/g, ' ').trim().slice(0, 90);
-                if (cleanT) KAO_META.tones[it.f] = cleanT;
-                else delete KAO_META.tones[it.f];
-                saveKaoMeta(); fillCats(); updateToneBanner(); fillGrid();
-                showToast(cleanT ? `✓ Đã lưu thái độ riêng cho ${it.f}` : `Đã trả ${it.f} về mặc định.`);
-                return;
-              }
-              recordKaoRecent(it.f);
-              const toInsert = (CFG.kaoAutoEscape && !it.wide) ? escapeKaomojiMd(it.f) : it.f;
-              if (CFG.kaoMode === 'copy') copyTextSafe(it.f, '✓ Đã copy Kaomoji.');
-              else if (insertAtCursor(toInsert + ' ')) { showToast('✓ Đã chèn Kaomoji.'); }
-            }
-          }
-        }, h('span', {}, it.f), subLbl ? h('small', {}, subLbl) : null));
-      }
-      if (items.length > maxShow) {
-        gridWrap.append(h('div', { style: 'grid-column:1/-1;text-align:center;font-size:10px;opacity:0.68;padding:6px 0;' }, `Đang hiện ${maxShow}/${items.length} mẫu — chọn danh mục hoặc gõ từ khoá để lọc.`));
-      }
-    };
-
-    const searchInp = h('input', {
-      className: 'grim-kao-search', type: 'search', placeholder: 'Tìm 769 kaomoji, gõ tắt (/khoc), sắc thái…', value: kaoSearch,
-      on: { input: e => { kaoSearch = e.target.value; fillGrid(); } }
-    });
-    const modeBtn = h('button', {
-      className: 'grim-btn on', style: 'padding:5px 7px;font-size:10px;white-space:nowrap;flex:0 0 auto;', type: 'button',
-      textContent: CFG.kaoMode === 'copy' ? 'Copy' : 'Chèn',
-      on: { click: () => { CFG.kaoMode = CFG.kaoMode === 'copy' ? 'insert' : 'copy'; saveCfg(); modeBtn.textContent = CFG.kaoMode === 'copy' ? 'Copy' : 'Chèn'; } }
-    });
-    const addKaoBtn = h('button', {
-      className: 'grim-btn', style: 'padding:5px 7px;font-size:10px;white-space:nowrap;flex:0 0 auto;', type: 'button', textContent: '+ Thêm',
+  function ensureQaPanel() {
+    if (qaPanelEl) return qaPanelEl;
+    qaBodyWrap = h('div', { style: 'flex:1 1 auto;display:flex;flex-direction:column;gap:7px;min-height:0;overflow:hidden;' });
+    qaEditBtn = h('button', {
+      className: 'pico-ib', type: 'button', title: 'Sửa / Xóa mục trong Lệnh Sys', 'aria-label': 'Sửa Lệnh Sys',
       on: {
         click: () => {
-          const f = prompt('Dán Kaomoji / Thanh ngăn cách riêng của bạn:');
-          if (!f || !f.trim()) return;
-          const kwRaw = prompt('Từ gõ tắt không dấu (tuỳ chọn, VD: meoluoi):', '') || '';
-          const toneRaw = prompt('Thái độ / ngữ điệu ẩn gửi AI (tuỳ chọn):', '') || '';
-          const kwClean = normViKey(kwRaw).slice(0, 24);
-          MY_KAO.unshift({ f: f.trim(), cat: 'mine', kw: kwClean, tone: toneRaw.replace(/\s+/g, ' ').trim().slice(0, 90) });
-          saveMyKao(); rebuildKaoIndex(); kaoCat = 'mine';
-          renderKaoPanelBody();
-          showToast('✓ Đã thêm Kaomoji riêng.');
+          oocEditMode = !oocEditMode;
+          qaEditBtn.classList.toggle('active', oocEditMode);
+          renderShortcutBody();
         }
       }
-    });
+    }, makeQaLineSvg('edit'));
 
-    const toneEditBtn = h('button', {
-      className: 'grim-btn', style: 'padding:3px 7px;font-size:10px;', type: 'button', textContent: 'Sửa thái độ',
-      on: { click: () => { editToneMode = !editToneMode; pickIconMode = false; toneEditBtn.classList.toggle('on', editToneMode); iconPickBtn.classList.remove('on'); updateToneBanner(); } }
-    });
-    const iconPickBtn = h('button', {
-      className: 'grim-btn', style: 'padding:3px 7px;font-size:10px;', type: 'button', textContent: 'Hình nút',
-      on: { click: () => { pickIconMode = !pickIconMode; editToneMode = false; iconPickBtn.classList.toggle('on', pickIconMode); toneEditBtn.classList.remove('on'); updateToneBanner(); } }
-    });
-    const mkKaoSw = (lbl, key, cb) => {
-      const inp = h('input', { type: 'checkbox', checked: !!CFG[key], on: { change: e => { CFG[key] = e.target.checked; saveCfg(); if (cb) cb(); updateToneBanner(); } } });
-      return h('label', { style: 'display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;cursor:pointer;' }, inp, lbl);
-    };
-
-    catsWrap.addEventListener('wheel', e => {
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-        e.preventDefault();
-        catsWrap.scrollLeft += e.deltaY;
-      }
-    }, { passive: false });
-    const catsBar = h('div', { className: 'grim-kao-cats-bar' },
-      h('button', { className: 'grim-kao-nav', type: 'button', title: 'Cuộn trái', textContent: '‹', on: { click: () => catsWrap.scrollBy({ left: -140, behavior: 'smooth' }) } }),
-      catsWrap,
-      h('button', { className: 'grim-kao-nav', type: 'button', title: 'Cuộn phải', textContent: '›', on: { click: () => catsWrap.scrollBy({ left: 140, behavior: 'smooth' }) } })
-    );
-    fillCats(); updateToneBanner(); fillGrid();
-    kaoPanelBody.append(
-      h('div', { style: 'flex:0 0 auto;display:flex;gap:4px;align-items:center;' }, searchInp, modeBtn, addKaoBtn),
-      catsBar,
-      toneBanner,
-      gridWrap,
-      h('div', { style: 'flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;padding-top:4px;border-top:1px dashed currentColor;' },
-        h('div', { style: 'display:flex;flex-wrap:wrap;gap:7px;align-items:center;' },
-          mkKaoSw('Ngữ điệu ẩn', 'kaoTone'),
-          mkKaoSw('Gõ tắt', 'kaoAc'),
-          mkKaoSw('Nút ô nhập', 'kaoQuickBtn', () => syncKaoQuickBtn())
-        ),
-        h('div', { style: 'display:flex;gap:4px;' }, toneEditBtn, iconPickBtn)
+    const headEl = h('div', { className: 'pico-ooc-head', title: 'Kéo thanh này để di chuyển bảng' },
+      h('span', { className: 'pico-ooc-title' }, 'SHORTCUT & KAOMOJI'),
+      h('div', { className: 'pico-ooc-tools' },
+        h('button', { className: 'pico-ib', type: 'button', title: 'Lên 1 phản hồi', 'aria-label': 'Lên 1 phản hồi', on: { click: () => stepTurn(-1) } }, makeQaLineSvg('up')),
+        h('button', { className: 'pico-ib', type: 'button', title: 'Xuống 1 phản hồi', 'aria-label': 'Xuống 1 phản hồi', on: { click: () => stepTurn(1) } }, makeQaLineSvg('down')),
+        qaEditBtn,
+        h('button', { className: 'pico-ib', type: 'button', title: 'Đóng bảng', 'aria-label': 'Đóng', on: { click: closeQaPanel } }, makeQaLineSvg('close'))
       )
     );
-  }
-  function ensureKaoPanel() {
-    if (kaoPanelEl) return kaoPanelEl;
-    kaoPanelBody = h('div', { style: 'flex:1 1 auto;display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden;' });
-    const headEl = h('div', { className: 'pico-ooc-head', title: 'Kéo để di chuyển bảng Kaomoji' },
-      h('span', { className: 'pico-ooc-title' }, 'KAOMOJI (769 MẪU)'),
-      h('button', { className: 'pico-ib', type: 'button', title: 'Đóng bảng Kaomoji', textContent: '×', on: { click: closeKaoPanel } })
+
+    qaTabKaoBtn = h('button', {
+      className: 'pico-subtab is-on', type: 'button', textContent: 'Kaomoji',
+      on: { click: () => { qaTab = 'kao'; renderShortcutBody(); requestAnimationFrame(() => placeFloatingPanel(qaPanelEl, kaoQuickBtnEl, qaPanelPos)); } }
+    });
+    qaTabSysBtn = h('button', {
+      className: 'pico-subtab', type: 'button', textContent: 'Lệnh Sys',
+      on: { click: () => { qaTab = 'syscmd'; renderShortcutBody(); requestAnimationFrame(() => placeFloatingPanel(qaPanelEl, kaoQuickBtnEl, qaPanelPos)); } }
+    });
+    qaTabLibBtn = h('button', {
+      className: 'pico-subtab', type: 'button', textContent: 'Share lệnh',
+      on: { click: () => { qaTab = 'lib'; renderShortcutBody(); if (CFG.cmdSubTab !== 'user' && !SHEET_CMDS.length) syncCmdSheet('main', true); requestAnimationFrame(() => placeFloatingPanel(qaPanelEl, kaoQuickBtnEl, qaPanelPos)); } }
+    });
+    qaTabLinkBtn = h('button', {
+      className: 'pico-subtab', type: 'button', textContent: 'Link', title: 'Kho Link Char & Sổ Chat theo Gmail',
+      on: { click: () => { qaTab = 'links'; renderShortcutBody(); requestAnimationFrame(() => placeFloatingPanel(qaPanelEl, kaoQuickBtnEl, qaPanelPos)); } }
+    });
+
+    qaPanelEl = h('div', { id: 'grim-qa-panel', className: 'pico-qa-panel', 'data-pico': '1', role: 'dialog', 'aria-label': 'Shortcut & Kaomoji' },
+      headEl,
+      h('div', { className: 'pico-subtabs' }, qaTabKaoBtn, qaTabSysBtn, qaTabLibBtn, qaTabLinkBtn),
+      qaBodyWrap
     );
-    kaoPanelEl = h('div', { id: 'grim-kao-panel', 'data-pico': '1', role: 'dialog', 'aria-label': 'Bảng Kaomoji' }, headEl, kaoPanelBody);
-    document.body.append(kaoPanelEl);
+    document.body.append(qaPanelEl);
+
     attachDrag(
-      headEl, kaoPanelEl,
-      () => { const r = kaoPanelEl.getBoundingClientRect(); return { x: r.left, y: r.top }; },
-      (x, y) => { kaoPanelPos = { x, y }; },
+      headEl, qaPanelEl,
+      () => { const r = qaPanelEl.getBoundingClientRect(); return { x: r.left, y: r.top }; },
+      (x, y) => { qaPanelPos = { x, y }; },
       null
     );
-    return kaoPanelEl;
+    return qaPanelEl;
   }
-  function toggleKaoPanel(anchorEl) {
-    ensureKaoPanel();
-    kaoPanelOpen = !kaoPanelOpen;
-    kaoPanelEl.classList.toggle('is-open', kaoPanelOpen);
-    if (kaoPanelOpen) {
-      renderKaoPanelBody();
-      requestAnimationFrame(() => placeFloatingPanel(kaoPanelEl, anchorEl, kaoPanelPos));
+
+  function toggleQaPanel(anchorEl, forceTab) {
+    ensureQaPanel();
+    if (forceTab) qaTab = forceTab;
+    qaOpen = !qaOpen;
+    qaPanelEl.classList.toggle('is-open', qaOpen);
+    if (kaoQuickBtnEl) kaoQuickBtnEl.classList.toggle('is-on', qaOpen);
+    if (qaOpen) {
+      renderShortcutBody();
+      if (qaTab === 'lib' && CFG.cmdSubTab !== 'user' && !SHEET_CMDS.length) syncCmdSheet('main', true);
+      requestAnimationFrame(() => placeFloatingPanel(qaPanelEl, anchorEl || kaoQuickBtnEl, qaPanelPos));
     }
   }
 
-  function attachDrag(handleEl, targetEl, getPos, setPos, onTap) {
-    let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0, moved = false;
-    handleEl.addEventListener('pointerdown', e => {
-      if (e.target.closest('button:not(.pico-qa-fab):not(#grim-fab), input, select')) return;
-      dragging = true; moved = false;
-      const cur = getPos();
-      ox = cur.x; oy = cur.y;
-      sx = e.clientX - ox;
-      sy = e.clientY - oy;
-      try { handleEl.setPointerCapture(e.pointerId); } catch (err) {}
-    });
-    handleEl.addEventListener('pointermove', e => {
-      if (!dragging) return;
-      const nx = e.clientX - sx, ny = e.clientY - sy;
-      if (!moved && Math.abs(nx - ox) <= 4 && Math.abs(ny - oy) <= 4) return;
-      moved = true;
-      const cx = clamp(nx, 6, window.innerWidth - 44);
-      const cy = clamp(ny, 6, window.innerHeight - 44);
-      targetEl.style.setProperty('left', cx + 'px', 'important');
-      targetEl.style.setProperty('top', cy + 'px', 'important');
-      setPos(cx, cy, false);
-    });
-    handleEl.addEventListener('pointerup', e => {
-      if (!dragging) return;
-      dragging = false;
-      try { handleEl.releasePointerCapture(e.pointerId); } catch (err) {}
-      if (moved) {
-        const r = targetEl.getBoundingClientRect();
-        setPos(Math.round(r.left), Math.round(r.top), true);
-      } else if (onTap) {
-        onTap();
-      }
-    });
-  }
-
-  let qaPanelEl = null, qaPanelPos = null, qaFabIconEl = null;
-  function placeFloatingPanel(panelEl, anchorEl, savedPos) {
-    if (!panelEl) return;
-    const vw = window.innerWidth || 360, vh = window.innerHeight || 640;
-    const pw = Math.min(panelEl.offsetWidth || 352, vw - 20);
-    const ph = panelEl.offsetHeight || 280;
-    const fr = (anchorEl && anchorEl.isConnected && anchorEl.getBoundingClientRect().width > 0)
-      ? anchorEl.getBoundingClientRect()
-      : { left: Math.round((vw - pw) / 2), top: Math.round(vh - ph - 86), bottom: Math.round(vh - 76) };
-    let px = savedPos ? savedPos.x : (vw <= 540 ? Math.round((vw - pw) / 2) : fr.left);
-    let py = savedPos ? savedPos.y : (fr.top - ph - 8);
-    if (!savedPos && py < 12) py = fr.bottom + 8;
-    px = clamp(px, 10, Math.max(10, vw - pw - 10));
-    py = clamp(py, 10, Math.max(10, vh - ph - 10));
-    panelEl.style.setProperty('left', Math.round(px) + 'px', 'important');
-    panelEl.style.setProperty('top', Math.round(py) + 'px', 'important');
-  }
-  function placeQaPanel(panelEl, fabEl) { placeFloatingPanel(panelEl, fabEl, qaPanelPos); }
-
-  function ensureOocDock() {
-    if (!qaDock) {
-      qaBodyWrap = h('div', { style: 'flex:1 1 auto;display:flex;flex-direction:column;gap:7px;min-height:0;overflow:hidden;' });
-      qaBadge = h('span', { className: 'pico-qa-badge', hidden: true }, '0');
-      qaFabIconEl = h('span', {}, '⚡');
-      const fabBtn = h('button', {
-        className: 'pico-qa-fab', type: 'button', 'data-pico': '1', title: 'Bấm mở bảng Shortcut · Kéo để di chuyển'
-      }, qaFabIconEl, qaBadge);
-
-      const editBtn = h('button', {
-        className: 'pico-ib', type: 'button', title: 'Sửa / Xóa mục trong Shortcut hoặc Lệnh Sys', textContent: '✎',
+  function syncKaoQuickBtn() {
+    if (!CFG.kaoQuickBtn || GRIM_PAUSED) {
+      if (kaoQuickBtnEl) kaoQuickBtnEl.remove();
+      kaoQuickBtnEl = null;
+      closeQaPanel();
+      return;
+    }
+    const promptRoot = document.querySelector('.prompt-box-container') || document.querySelector('ms-prompt-input, .prompt-input-wrapper, ms-prompt-box');
+    const runBtn = promptRoot
+      ? (promptRoot.querySelector('button.run-button, ms-run-button button') || document.querySelector('button.run-button, ms-run-button button'))
+      : document.querySelector('button.run-button, ms-run-button button');
+    const runHost = runBtn ? (runBtn.closest('ms-run-button') || runBtn) : null;
+    if (!runHost || !runHost.parentElement) return;
+    if (!kaoQuickBtnEl) {
+      kaoQuickBtnEl = h('button', {
+        id: 'grim-kao-quick-btn', type: 'button', 'data-pico': '1',
+        title: 'Mở Shortcut & Kaomoji (Kaomoji · Lệnh Sys · Share lệnh · Link)',
+        'aria-label': 'Shortcut & Kaomoji',
         on: {
-          click: () => {
-            if (qaTab === 'lib') qaTab = 'shortcut';
-            oocEditMode = !oocEditMode;
-            editBtn.classList.toggle('active', oocEditMode);
-            renderShortcutBody();
+          click: e => {
+            e.preventDefault(); e.stopPropagation();
+            toggleQaPanel(kaoQuickBtnEl);
           }
         }
-      });
-
-      const headEl = h('div', { className: 'pico-ooc-head', title: 'Kéo thanh này để di chuyển bảng Shortcut' },
-        h('span', { className: 'pico-ooc-title' }, 'SHORTCUT'),
-        h('div', { className: 'pico-ooc-tools' },
-          h('button', { className: 'pico-ib', type: 'button', title: 'Lên 1 phản hồi', textContent: '↑', on: { click: () => stepTurn(-1) } }),
-          h('button', { className: 'pico-ib', type: 'button', title: 'Xuống 1 phản hồi', textContent: '↓', on: { click: () => stepTurn(1) } }),
-          h('button', {
-            className: 'pico-ib', type: 'button', title: 'Thêm Shortcut mới', textContent: '+',
-            on: {
-              click: () => {
-                qaTab = 'shortcut';
-                const lbl = prompt('Tên nút Shortcut mới (VD: Tả cảnh):');
-                if (!lbl) return;
-                const txt = prompt('Nội dung Shortcut:', '(OOC: ' + lbl + ')');
-                if (txt && txt.trim()) {
-                  OOC_CMDS.push({ id: 'c' + Date.now(), label: lbl.trim(), text: txt.trim() });
-                  saveCmds(); renderShortcutBody();
-                }
-              }
-            }
-          }),
-          h('button', {
-            className: 'pico-ib' + (CFG.autoCleanOoc ? ' active' : ''), type: 'button',
-            title: CFG.autoCleanOoc ? 'Tự xoá OOC sau khi gửi: ĐANG BẬT' : 'Tự xoá OOC sau khi gửi: ĐANG TẮT',
-            textContent: '🧹',
-            on: {
-              click: e => {
-                CFG.autoCleanOoc = !CFG.autoCleanOoc;
-                saveCfg();
-                e.currentTarget.classList.toggle('active', CFG.autoCleanOoc);
-                e.currentTarget.title = CFG.autoCleanOoc ? 'Tự xoá OOC sau khi gửi: ĐANG BẬT' : 'Tự xoá OOC sau khi gửi: ĐANG TẮT';
-                showToast(CFG.autoCleanOoc ? '🧹 Đã bật tự dọn OOC sau khi AI trả lời xong.' : 'Đã tắt tự dọn OOC.');
-              }
-            }
-          }),
-          editBtn,
-          h('button', {
-            className: 'pico-ib', type: 'button', title: 'Đóng bảng Shortcut', textContent: '×',
-            on: {
-              click: () => {
-                qaOpen = false;
-                qaPanelEl.classList.remove('is-open');
-                if (qaFabIconEl) qaFabIconEl.textContent = '⚡';
-              }
-            }
-          })
-        )
-      );
-
-      qaTabShortBtn = h('button', {
-        className: 'pico-subtab is-on', type: 'button', textContent: 'Shortcut',
-        on: { click: () => { qaTab = 'shortcut'; renderShortcutBody(); requestAnimationFrame(() => placeQaPanel(qaPanelEl, fabBtn)); } }
-      });
-      qaTabSysBtn = h('button', {
-        className: 'pico-subtab', type: 'button', textContent: 'Lệnh Sys',
-        on: { click: () => { qaTab = 'syscmd'; renderShortcutBody(); requestAnimationFrame(() => placeQaPanel(qaPanelEl, fabBtn)); } }
-      });
-      qaTabLibBtn = h('button', {
-        className: 'pico-subtab', type: 'button', textContent: 'Share lệnh',
-        on: { click: () => { qaTab = 'lib'; renderShortcutBody(); if (CFG.cmdSubTab !== 'user' && !SHEET_CMDS.length) syncCmdSheet('main', true); requestAnimationFrame(() => placeQaPanel(qaPanelEl, fabBtn)); } }
-      });
-      qaTabLinkBtn = h('button', {
-        className: 'pico-subtab', type: 'button', textContent: 'Link', title: 'Kho Link Char & Sổ Chat theo Gmail',
-        on: { click: () => { qaTab = 'links'; renderShortcutBody(); requestAnimationFrame(() => placeQaPanel(qaPanelEl, fabBtn)); } }
-      });
-      qaTabKaoBtn = null;
-
-      qaPanelEl = h('div', { className: 'pico-qa-panel', 'data-pico': '1' },
-        headEl,
-        h('div', { className: 'pico-subtabs' }, qaTabShortBtn, qaTabSysBtn, qaTabLibBtn, qaTabLinkBtn),
-        qaBodyWrap
-      );
-      qaDock = fabBtn;
-      document.body.append(fabBtn, qaPanelEl);
-
-      const initH = Math.max(window.innerHeight || 600, _baseInnerH || 600);
-      if (CFG.oocY == null) {
-        const ta = findActiveInput();
-        const r = ta ? ta.getBoundingClientRect() : null;
-        CFG.oocY = r ? clamp(Math.round(r.top - 52), 60, initH - 130) : Math.max(80, initH - 190);
-      }
-      const dispOx = clamp(CFG.oocX || 16, 6, Math.max(6, window.innerWidth - 46));
-      const dispOy = clamp(CFG.oocY, 56, Math.max(56, initH - 56));
-      fabBtn.style.setProperty('left', dispOx + 'px', 'important');
-      fabBtn.style.setProperty('top', dispOy + 'px', 'important');
-
-      const getFabPos = () => ({ x: CFG.oocX, y: CFG.oocY });
-      const setFabPos = (x, y, save) => { CFG.oocX = x; CFG.oocY = y; if (save) saveCfg(); };
-
-      attachDrag(fabBtn, fabBtn, getFabPos, setFabPos, () => {
-        qaOpen = !qaOpen;
-        qaPanelPos = null;
-        qaPanelEl.classList.toggle('is-open', qaOpen);
-        if (qaFabIconEl) qaFabIconEl.textContent = qaOpen ? '×' : '⚡';
-        if (qaOpen) {
-          renderShortcutBody();
-          requestAnimationFrame(() => placeQaPanel(qaPanelEl, fabBtn));
-        }
-      });
-
-      attachDrag(
-        headEl, qaPanelEl,
-        () => {
-          const r = qaPanelEl.getBoundingClientRect();
-          return { x: r.left, y: r.top };
-        },
-        (x, y) => { qaPanelPos = { x, y }; },
-        null
-      );
-      renderShortcutBody();
+      }, makeQaLineSvg('kaoqa'));
     }
-    const showFab = !!(CFG.showOocBar && !CFG.zenMode && !GRIM_PAUSED);
-    qaDock.style.setProperty('display', showFab ? 'inline-flex' : 'none', 'important');
-    if (!showFab && qaPanelEl) {
-      qaOpen = false;
-      qaPanelEl.classList.remove('is-open');
-      if (qaFabIconEl) qaFabIconEl.textContent = '⚡';
+    kaoQuickBtnEl.classList.toggle('is-on', qaOpen);
+    const cBtn = document.getElementById('grim-prompt-compact-btn');
+    const beforeNode = (cBtn && cBtn.parentElement === runHost.parentElement) ? cBtn : runHost;
+    if (!kaoQuickBtnEl.isConnected || kaoQuickBtnEl.parentElement !== runHost.parentElement || kaoQuickBtnEl.nextSibling !== beforeNode) {
+      try { runHost.parentElement.insertBefore(kaoQuickBtnEl, beforeNode); } catch (e) {}
     }
   }
 
@@ -8756,444 +7703,6 @@
       Array.from(scrubEl.children).forEach((tk, i) => tk.classList.toggle('is-active', i === activeTick));
     }
   }
-
-  // ==================== BỘ QUÉT & XOÁ THINKING CHUẨN GGAI MỚI (GIAO DIỆN ĐẾM & CHỌN KHOẢNG) ====================
-  let lastScanStats = { replies: 0, unscanned: 0 };
-
-  async function scanAllThoughtsGGAI(onProg) {
-    const allTurns = Array.from(document.querySelectorAll('ms-chat-turn'));
-    const scroller = getScrollParent(allTurns[0]);
-    if (!scroller || !allTurns.length) return [];
-
-    const prevBusy = thBusy;
-    thBusy = true;
-    antiLagPaused = true;
-    applyAntiLag();
-    const prevHide = CFG.hideThinking;
-    CFG.hideThinking = false;
-    document.documentElement.setAttribute('data-grim-hide-th', '0');
-    document.documentElement.setAttribute('data-grim-zen', '0');
-    document.querySelectorAll('ms-chat-turn.pico-thought-only').forEach(t => t.classList.remove('pico-thought-only'));
-
-    const oldTop = scroller.scrollTop;
-    const foundMap = new Map();
-    const replySet = new Set();
-    const mergedSet = new Set();
-    const checkedEls = new Set();
-
-    const recordTurn = (t, idx, scrollY) => {
-      if (!t || !t.isConnected || !hasNativeTurnRendered(t)) return false;
-      checkedEls.add(t);
-      const info = classifyTurn(t);
-      const key = turnKey(t);
-      if (info.isThoughtOnly) {
-        const raw = ((info.thRoot || t).textContent || '')
-          .replace(/\s+/g, ' ')
-          .replace(/^(?:thoughts?(?:\s+for\s+[^a-z]*s(?:econds?)?)?|thinking(?:\s+process)?|suy nghĩ)\s*/i, '')
-          .trim();
-        if (!foundMap.has(key)) {
-          foundMap.set(key, {
-            el: t, id: t.id || '', key, no: idx + 1, scrollY,
-            preview: raw.slice(0, 64) || '(Thinking)', chars: raw.length || 600
-          });
-        }
-      } else if (!info.isUser && info.hasText) {
-        replySet.add(key);
-        if (info.thRoot) mergedSet.add(key);
-      }
-      return true;
-    };
-
-    const recordWindow = centerIdx => {
-      const a = Math.max(0, centerIdx - 6);
-      const b = Math.min(allTurns.length - 1, centerIdx + 6);
-      const curY = scroller.scrollTop;
-      for (let j = a; j <= b; j++) {
-        if (!checkedEls.has(allTurns[j])) recordTurn(allTurns[j], j, curY);
-      }
-    };
-
-    try {
-      for (let i = 0; i < allTurns.length; i++) recordTurn(allTurns[i], i, scroller.scrollTop);
-
-      // Lượt 1: Nhảy trực tiếp từng lượt chưa tải (không bị giới hạn 500 bước cho chat 400k–500k token)
-      for (let i = 0; i < allTurns.length; i++) {
-        if (thStop) break;
-        const t = allTurns[i];
-        if (!checkedEls.has(t)) {
-          t.scrollIntoView({ block: 'center', behavior: 'auto' });
-          for (let w = 0; w < 14; w++) {
-            await sleep(45);
-            if (hasNativeTurnRendered(t)) break;
-          }
-          recordTurn(t, i, scroller.scrollTop);
-          recordWindow(i);
-        }
-        if (onProg && (i === allTurns.length - 1 || i % 2 === 0)) {
-          onProg(i + 1, allTurns.length, foundMap.size);
-        }
-      }
-
-      // Lượt 2 (vét sót): Thử lại những lượt chưa kịp tải ở lượt 1
-      for (let i = 0; i < allTurns.length; i++) {
-        if (thStop) break;
-        const t = allTurns[i];
-        if (checkedEls.has(t)) continue;
-        t.scrollIntoView({ block: 'center', behavior: 'auto' });
-        for (let w = 0; w < 18; w++) {
-          await sleep(55);
-          if (hasNativeTurnRendered(t)) break;
-        }
-        recordTurn(t, i, scroller.scrollTop);
-        if (onProg) onProg(i + 1, allTurns.length, foundMap.size);
-      }
-    } finally {
-      scroller.scrollTop = oldTop;
-      CFG.hideThinking = prevHide;
-      applyZenState();
-      antiLagPaused = false;
-      applyAntiLag();
-      thBusy = prevBusy;
-    }
-
-    lastScanMerged = mergedSet.size;
-    const finalTurns = Array.from(document.querySelectorAll('ms-chat-turn'));
-    const unscannedCnt = finalTurns.filter(t => !checkedEls.has(t) && !hasNativeTurnRendered(t)).length;
-    lastScanStats = { replies: replySet.size, unscanned: unscannedCnt };
-
-    const orderMap = new Map(finalTurns.map((t, idx) => [turnKey(t), idx + 1]));
-    const list = Array.from(foundMap.values());
-    list.forEach(it => { if (orderMap.has(it.key)) it.no = orderMap.get(it.key); });
-    return list.sort((a, b) => a.no - b.no);
-  }
-
-  async function deleteOneThoughtGGAI(item) {
-    const prevHide = CFG.hideThinking;
-    const prevPaused = antiLagPaused;
-    CFG.hideThinking = false;
-    antiLagPaused = true;
-    applyAntiLag();
-    document.documentElement.setAttribute('data-grim-hide-th', '0');
-    document.documentElement.setAttribute('data-grim-zen', '0');
-    try {
-      const scroller = getScrollParent(document.querySelector('ms-chat-turn'));
-      const findTurn = () =>
-        (item.id && document.getElementById(item.id)) ||
-        (item.el && item.el.isConnected ? item.el : null) ||
-        Array.from(document.querySelectorAll('ms-chat-turn')).find(t => turnKey(t) === item.key) ||
-        null;
-
-      let turn = findTurn();
-      if (!turn && scroller && typeof item.scrollY === 'number') {
-        scroller.scrollTop = item.scrollY;
-        for (let w = 0; w < 10; w++) {
-          await sleep(60);
-          turn = findTurn();
-          if (turn) break;
-        }
-      }
-      if (!turn) return { ok: false, gone: true };
-
-      turn.classList.remove('pico-thought-only', 'pico-pruned');
-      turn.scrollIntoView({ block: 'center' });
-      for (let w = 0; w < 14; w++) {
-        await sleep(55);
-        if (hasNativeTurnRendered(turn)) break;
-      }
-      await sleep(90);
-
-      const info = classifyTurn(turn);
-      if (!info.isThoughtOnly || info.hasText) return { ok: false, reason: 'Không phải khối chỉ-Thinking' };
-
-      const nextId = turn.nextElementSibling && turn.nextElementSibling.id;
-      const okClick = await triggerTurnMenuAction(turn, /\bdelete\b|xóa|xoá/i);
-      if (!okClick) return { ok: false, reason: 'Không thấy mục Delete' };
-
-      await sleep(220);
-      const cf = Array.from(document.querySelectorAll('.mat-mdc-dialog-container button, .cdk-overlay-container [role="dialog"] button'))
-        .find(b => /\bdelete\b|confirm|xóa|xoá|đồng ý/i.test(b.textContent || '') && !/cancel|hủy/i.test(b.textContent || ''));
-      if (cf) cf.click();
-
-      for (let k = 0; k < 35; k++) {
-        await sleep(80);
-        if (!turn.isConnected || (item.id && !document.getElementById(item.id))) break;
-      }
-      if (turn.isConnected) return { ok: false, reason: 'Chưa xoá được' };
-      if (nextId && !document.getElementById(nextId)) return { ok: false, fatal: true, reason: 'Tự dừng an toàn!' };
-      return { ok: true };
-    } finally {
-      CFG.hideThinking = prevHide;
-      if (!prevPaused) {
-        antiLagPaused = false;
-        applyAntiLag();
-      }
-      applyZenState();
-    }
-  }
-
-  let thinkModal = null;
-  function openThinkingCleanerModal() {
-    if (thinkModal) thinkModal.remove();
-    const initialTurns = Array.from(document.querySelectorAll('ms-chat-turn'));
-    let totalTurns = Math.max(1, initialTurns.length);
-    let fromVal = 1;
-    let toVal = Math.max(1, totalTurns - 2);
-    let items = [];
-    let hasFullScan = false;
-
-    const statThinking = h('b', {}, '0');
-    const statReplies = h('b', {}, '0');
-    const statTokens = h('b', {}, '0');
-    const statUnknown = h('b', {}, '0');
-    const progFill = h('i', {});
-    const progWrap = h('div', { className: 'grim-th-prog', style: 'display:none;' }, progFill);
-    const noteBox = h('div', { style: 'padding:7px 10px;border-radius:7px;border:1px dashed currentColor;font-size:11px;opacity:0.86;margin:6px 0;' });
-    const summaryBar = h('div', { style: 'padding:9px 11px;border-radius:7px;border:1.5px solid currentColor;border-left:4px solid #8B7EC8;font-size:11.5px;font-weight:700;margin:8px 0;' });
-    const stopBtn = h('button', { className: 'grim-btn', style: 'display:none;', type: 'button', textContent: '⏹ Dừng', on: { click: () => { thStop = true; } } });
-
-    const inpFrom = h('input', {
-      type: 'number', className: 'grim-input', min: 1, value: fromVal,
-      on: { input: e => { fromVal = clamp(parseInt(e.target.value, 10) || 1, 1, Math.max(1, totalTurns)); updateStats(); } }
-    });
-    const inpTo = h('input', {
-      type: 'number', className: 'grim-input', min: 1, value: toVal,
-      on: { input: e => { toVal = clamp(parseInt(e.target.value, 10) || totalTurns, 1, Math.max(1, totalTurns)); updateStats(); } }
-    });
-
-    function collectVisibleSnapshot() {
-      const all = Array.from(document.querySelectorAll('ms-chat-turn'));
-      totalTurns = Math.max(1, all.length);
-      let repCount = 0, unkCount = 0;
-      const visItems = [];
-      all.forEach((t, idx) => {
-        if (!hasNativeTurnRendered(t)) {
-          unkCount++;
-          return;
-        }
-        const info = classifyTurn(t);
-        if (info.isThoughtOnly) {
-          const raw = ((info.thRoot || t).textContent || '').replace(/\s+/g, ' ').replace(/^thoughts?\s*/i, '').trim();
-          visItems.push({ el: t, id: t.id || '', key: turnKey(t), no: idx + 1, preview: raw.slice(0, 64) || '(Thinking)', chars: raw.length || 600 });
-        } else if (!info.isUser && info.hasText) {
-          repCount++;
-        }
-      });
-      items = visItems;
-      lastScanStats = { replies: repCount, unscanned: unkCount };
-    }
-
-    function getSelectedItems(allMode) {
-      if (allMode) return items.slice();
-      return items.filter(it => it.no >= fromVal && it.no <= toVal);
-    }
-
-    function updateStats() {
-      const allNow = document.querySelectorAll('ms-chat-turn');
-      totalTurns = Math.max(1, allNow.length);
-      const thCount = items.length;
-      const charSum = items.reduce((s, it) => s + (it.chars || 600), 0);
-      const estTokens = Math.round(charSum / 3.4);
-
-      statThinking.textContent = String(thCount);
-      statReplies.textContent = String(lastScanStats.replies || 0);
-      statTokens.textContent = estTokens.toLocaleString('vi-VN');
-      statUnknown.textContent = String(lastScanStats.unscanned || 0);
-
-      if (!thBusy) {
-        if (lastScanStats.unscanned > 0) {
-          noteBox.textContent = `Còn ${lastScanStats.unscanned} lượt chưa quét — bấm “Quét chat” để nhận diện đầy đủ.`;
-        } else if (hasFullScan) {
-          noteBox.textContent = `Đã nhận diện đầy đủ (${thCount} khối thinking xoá được` + (lastScanMerged ? `, giữ an toàn ${lastScanMerged} khối gộp chung truyện).` : ').');
-        } else {
-          noteBox.textContent = 'Đã nhận diện các lượt hiện có — bấm “Quét chat” để quét toàn bộ phiên chat.';
-        }
-      }
-
-      const sel = getSelectedItems(false);
-      const keep = Math.max(0, thCount - sel.length);
-      summaryBar.textContent = `Đang chọn xóa ${sel.length} lượt thinking (giữ lại ${keep} lượt gần nhất)`;
-    }
-
-    async function runFullScan() {
-      if (thBusy) return;
-      if (isModelGenerating()) { showToast('AI đang trả lời — đợi xong rồi quét!'); return; }
-      thBusy = true; thStop = false; stopBtn.style.display = ''; progWrap.style.display = '';
-      try {
-        items = await scanAllThoughtsGGAI((c, tot, foundCnt = 0) => {
-          progFill.style.width = Math.round((c / Math.max(1, tot)) * 100) + '%';
-          noteBox.textContent = `Đang quét: ${c}/${tot} lượt (đã thấy ${foundCnt} thinking)…`;
-        });
-        hasFullScan = true;
-        const curTotal = Math.max(1, document.querySelectorAll('ms-chat-turn').length);
-        totalTurns = curTotal;
-        if (toVal > totalTurns) { toVal = totalTurns; inpTo.value = toVal; }
-      } catch (e) {
-        noteBox.textContent = '⚠️ Lỗi khi quét — hãy thử lại!';
-      } finally {
-        thBusy = false; stopBtn.style.display = 'none'; progWrap.style.display = 'none';
-        updateStats();
-      }
-    }
-
-    async function runDeleteList(list) {
-      if (!list.length || thBusy) return;
-      thBusy = true; thStop = false; stopBtn.style.display = ''; progWrap.style.display = '';
-      antiLagPaused = true; applyAntiLag();
-      let okN = 0, failN = 0;
-      const rev = list.slice().reverse();
-      const removedKeys = new Set();
-      try {
-        for (let i = 0; i < rev.length; i++) {
-          if (thStop) break;
-          progFill.style.width = Math.round(((i + 1) / rev.length) * 100) + '%';
-          noteBox.textContent = `Đang xóa thật ${i + 1}/${rev.length} (Lượt #${rev[i].no})…`;
-          const res = await deleteOneThoughtGGAI(rev[i]);
-          if (res.ok) { okN++; removedKeys.add(rev[i].key); }
-          else if (res.gone) { removedKeys.add(rev[i].key); }
-          else { failN++; if (res.fatal) { noteBox.textContent = '⚠️ ' + res.reason; break; } }
-          await sleep(120);
-        }
-        items = items.filter(x => !removedKeys.has(x.key));
-        noteBox.textContent = `Xong! Đã xóa thật ${okN} khối thinking` + (failN ? ` (${failN} lỗi).` : '.');
-        showToast(`🧹 Đã xóa thật ${okN} thinking!`);
-      } finally {
-        antiLagPaused = false; applyAntiLag(); applyZenState();
-        thBusy = false; stopBtn.style.display = 'none'; progWrap.style.display = 'none';
-        updateStats();
-      }
-    }
-
-    collectVisibleSnapshot();
-    updateStats();
-
-    const thPane = h('div', { style: 'display:flex;flex-direction:column;gap:6px;' },
-      h('p', { style: 'margin:0;font-size:11.5px;opacity:0.85;' }, 'Xóa khối Thoughts cũ để giảm token. Nội dung truyện của AI vẫn được giữ nguyên.'),
-      h('div', { className: 'grim-stats-grid' },
-        h('div', { className: 'grim-stat-cell' }, statThinking, h('small', {}, 'thinking')),
-        h('div', { className: 'grim-stat-cell' }, statReplies, h('small', {}, 'trả lời')),
-        h('div', { className: 'grim-stat-cell' }, statTokens, h('small', {}, '≈ token')),
-        h('div', { className: 'grim-stat-cell' }, statUnknown, h('small', {}, 'chưa quét'))
-      ),
-      h('div', { style: 'display:flex;gap:6px;align-items:center;' },
-        h('button', { className: 'grim-btn on', style: 'flex:1;', type: 'button', textContent: '🔍 Quét chat', on: { click: runFullScan } }),
-        stopBtn
-      ),
-      progWrap,
-      noteBox,
-      h('div', { style: 'display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end;' },
-        h('label', { style: 'font-size:11px;font-weight:700;' }, h('span', { style: 'display:block;margin-bottom:3px;' }, 'Từ lượt'), inpFrom),
-        h('span', { style: 'padding-bottom:7px;font-weight:700;' }, '→'),
-        h('label', { style: 'font-size:11px;font-weight:700;' }, h('span', { style: 'display:block;margin-bottom:3px;' }, 'Đến lượt'), inpTo)
-      ),
-      summaryBar,
-      h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;' },
-        h('button', {
-          className: 'grim-btn', type: 'button', textContent: 'Ẩn tạm',
-          on: {
-            click: () => {
-              const sel = getSelectedItems(false);
-              sel.forEach(it => {
-                const t = (it.id && document.getElementById(it.id)) || (it.el && it.el.isConnected ? it.el : null);
-                if (!t) return;
-                prunedSet.add(t);
-                const th = getThoughtRoot(t);
-                if (th) th.style.display = 'none';
-                t.classList.add('pico-pruned');
-              });
-              showToast(`Đã ẩn tạm ${sel.length} khối thinking!`);
-            }
-          }
-        }),
-        h('button', {
-          className: 'grim-btn', type: 'button', textContent: 'Hoàn tác',
-          on: {
-            click: () => {
-              prunedSet.forEach(t => {
-                t.classList.remove('pico-pruned');
-                const th = getThoughtRoot(t);
-                if (th) th.style.display = '';
-              });
-              prunedSet.clear();
-              CFG.hideThinking = false;
-              saveCfg(); refreshAll(); updateStats();
-              showToast('Đã hiện lại các khối thinking ẩn tạm!');
-            }
-          }
-        }),
-        h('button', {
-          className: 'grim-btn on', type: 'button', textContent: 'Xóa khoảng chọn...',
-          on: {
-            click: async () => {
-              const list = getSelectedItems(false);
-              if (!list.length) { showToast('Không có khối thinking nào trong khoảng đã chọn!'); return; }
-              if (!confirm(`⚠️ XOÁ THẬT ${list.length} khối thinking trong khoảng từ lượt ${fromVal} đến ${toVal}?\nNội dung truyện vẫn giữ nguyên 100%.`)) return;
-              await runDeleteList(list);
-            }
-          }
-        })
-      ),
-      h('div', { className: 'grim-danger-zone' },
-        h('div', { style: 'font-weight:800;font-size:12px;margin-bottom:4px;' }, 'Xóa toàn bộ thinking'),
-        h('button', {
-          className: 'grim-save-btn', type: 'button', textContent: 'Xóa tất cả thinking...',
-          on: {
-            click: async () => {
-              if (!hasFullScan) await runFullScan();
-              const allTh = getSelectedItems(true);
-              if (!allTh.length) { showToast('Không tìm thấy khối thinking nào để xóa!'); return; }
-              if (!confirm(`⚠️ XOÁ THẬT toàn bộ ${allTh.length} khối thinking?\nNội dung truyện vẫn giữ nguyên 100%.`)) return;
-              await runDeleteList(allTh);
-            }
-          }
-        })
-      )
-    );
-
-    const rangePane = h('div', { style: 'display:none;flex-direction:column;gap:6px;' });
-    let cleanTab = 'think';
-    const tabThinkBtn = h('button', {
-      className: 'grim-lk-tab is-on', type: 'button', textContent: '💭 Dọn Thinking',
-      on: { click: () => { cleanTab = 'think'; syncCleanTabs(); } }
-    });
-    const tabRangeBtn = h('button', {
-      className: 'grim-lk-tab', type: 'button', textContent: '🗑️ Xóa lượt theo khoảng',
-      on: { click: () => { cleanTab = 'range'; syncCleanTabs(); } }
-    });
-    const syncCleanTabs = () => {
-      tabThinkBtn.classList.toggle('is-on', cleanTab === 'think');
-      tabRangeBtn.classList.toggle('is-on', cleanTab === 'range');
-      thPane.style.display = cleanTab === 'think' ? 'flex' : 'none';
-      rangePane.style.display = cleanTab === 'range' ? 'flex' : 'none';
-      if (cleanTab === 'range' && !rangePane.dataset.built) {
-        rangePane.dataset.built = '1';
-        buildRangeDeletePane(rangePane, () => { if (thinkModal) thinkModal.remove(); });
-      }
-    };
-
-    thinkModal = h('div', { className: 'grim-submodal-backdrop open', 'data-pico': '1' },
-      h('div', { className: 'grim-book-shell', style: 'width:min(460px,95vw);' },
-        h('div', { className: 'grim-book-cover' },
-          h('div', { className: 'grim-book-page' },
-            h('div', { className: 'grim-page-head' },
-              h('span', {}, '🧹 Dọn Token & Xóa Lượt Chat'),
-              h('button', { className: 'grim-close-x', textContent: '✕', on: { click: () => { thStop = true; thinkModal.remove(); } } })
-            ),
-            h('div', { className: 'grim-page-body' },
-              h('div', { className: 'grim-lk-tabs' }, tabThinkBtn, tabRangeBtn),
-              thPane,
-              rangePane
-            ),
-            h('div', { className: 'grim-page-foot' },
-              h('button', { className: 'grim-save-btn', type: 'button', textContent: 'Đóng', on: { click: () => { thStop = true; thinkModal.remove(); } } })
-            )
-          )
-        )
-      )
-    );
-    thinkModal.addEventListener('pointerdown', e => { if (e.target === thinkModal) thinkModal.remove(); });
-    document.body.append(thinkModal);
-  }
-
   // ==================== 15. XỬ LÝ VĂN BẢN AN TOÀN, KÍNH MỜ PLAYGROUND/INPUT & FONT MARKDOWN ====================
   const QUOTE_RX = /("[^"\n]+"|“[^”\n]+”)/g;
   const BACKTICK_RX = /`([^`\n]+)`/g;
@@ -9329,14 +7838,11 @@
         _lastBadgeSig = '';
         stopBgKeepAlive(2500);
         playSound('finish');
+        safeRun('gmailLogDone', () => recordGmailChatSession(true));
+        if (CFG.sysCmdAutoScan) setTimeout(() => safeRun('sysAutoScan', () => importCommandsFromLastAiTurn(true, true)), 650);
         if (typeof drawPiPFrame === 'function' && isPiPActive()) drawPiPFrame();
-        // Tô màu luôn phản hồi vừa xong + chụp Swipe + tự dọn OOC + ghi sổ Gmail
-        setTimeout(() => {
-          styleFinishedLastTurn();
-          safeRun('swipeFinish', swipeCaptureAfterGen);
-          safeRun('gmailRec', () => recordGmailChatSession(true));
-          if (CFG.autoCleanOoc) setTimeout(() => safeRun('autoCleanOoc', autoCleanLastUserOoc), 650);
-        }, 550);
+        // Tô màu luôn phản hồi vừa xong
+        setTimeout(() => { styleFinishedLastTurn(); }, 550);
       }
     } else if (pipGenStart) {
       pipGenStart = 0;
@@ -9893,20 +8399,26 @@
   }
 
   function findTopbarScope() {
-    const direct = document.querySelector('ms-toolbar, header, .playground-header, ms-playground-header, [data-pico-pc="topbar"]');
-    if (direct && direct.isConnected) {
-      const r = direct.getBoundingClientRect();
-      if (r.width > 120 && r.height >= 36 && r.height <= 96 && r.top <= 20) return direct;
+    const skipRx = '#grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, .pico-qa-panel, .pico-qa-fab, #grim-fab, #anom-ticker, #anom-scanlines, ms-chat-turn, nav, mat-sidenav, ms-navbar, [data-pico-pc="leftnav"], [data-pico-pc="rightpanel"]';
+    const directs = document.querySelectorAll('ms-toolbar, .playground-header, ms-playground-header, [data-pico-pc="topbar"], header');
+    for (let i = 0; i < directs.length; i++) {
+      const el = directs[i];
+      if (!el || !el.isConnected || el.closest(skipRx)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width > 160 && r.height >= 34 && r.height <= 104 && r.top >= -4 && r.top <= 48) return el;
     }
     if (typeof document.elementsFromPoint === 'function') {
-      const xs = [Math.round(window.innerWidth * 0.28), Math.round(window.innerWidth * 0.45)];
-      for (const x of xs) {
-        const els = document.elementsFromPoint(x, 26) || [];
-        for (const el of els) {
-          if (!el || el.closest('#grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, .pico-qa-panel, .pico-qa-fab, #grim-fab, ms-chat-turn, nav, mat-sidenav')) continue;
-          const r = el.getBoundingClientRect();
-          if (r.width >= window.innerWidth * 0.5 && r.height >= 40 && r.height <= 96 && r.top >= -4 && r.top <= 18) {
-            return el;
+      const xs = [Math.round(window.innerWidth * 0.28), Math.round(window.innerWidth * 0.52)];
+      const ys = [26, 44];
+      for (const y of ys) {
+        for (const x of xs) {
+          const els = document.elementsFromPoint(x, y) || [];
+          for (const el of els) {
+            if (!el || el.closest(skipRx)) continue;
+            const r = el.getBoundingClientRect();
+            if (r.width >= window.innerWidth * 0.45 && r.height >= 36 && r.height <= 104 && r.top >= -4 && r.top <= 48) {
+              return el;
+            }
           }
         }
       }
@@ -10097,6 +8609,265 @@
     if (uNm && uNm.textContent !== names.u) uNm.textContent = names.u;
     if (aNm && aNm.textContent !== names.a) aNm.textContent = names.a;
   }
+  function makeLaunchPaletteSvg() {
+    const NS = 'http://www.w3.org/2000/svg';
+    const s = document.createElementNS(NS, 'svg');
+    s.setAttribute('viewBox', '0 0 24 24');
+    s.setAttribute('aria-hidden', 'true');
+    const p1 = document.createElementNS(NS, 'path');
+    p1.setAttribute('d', 'M12 3a9 9 0 1 0 0 18h1.5a2.5 2.5 0 0 0 0-5H12a2 2 0 0 1 0-4h4.5A4.5 4.5 0 0 0 12 3z');
+    s.appendChild(p1);
+    [[7.5, 10.5], [10.5, 7.5], [14.5, 7.5]].forEach(([cx, cy]) => {
+      const c = document.createElementNS(NS, 'circle');
+      c.setAttribute('cx', String(cx)); c.setAttribute('cy', String(cy)); c.setAttribute('r', '1.15');
+      c.setAttribute('fill', 'currentColor'); c.setAttribute('stroke', 'none');
+      s.appendChild(c);
+    });
+    return s;
+  }
+
+  function makeCompactChevronSvg(isCompact) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const s = document.createElementNS(NS, 'svg');
+    s.setAttribute('viewBox', '0 0 24 24');
+    s.setAttribute('aria-hidden', 'true');
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', isCompact ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6');
+    s.appendChild(p);
+    return s;
+  }
+
+  function syncPromptCompactControls() {
+    const promptRoot = document.querySelector('.prompt-box-container') || document.querySelector('ms-prompt-input, .prompt-input-wrapper, ms-prompt-box');
+    const runBtn = promptRoot
+      ? (promptRoot.querySelector('button.run-button, ms-run-button button') || document.querySelector('button.run-button, ms-run-button button'))
+      : null;
+    if (!promptRoot || !runBtn || !runBtn.isConnected) return false;
+
+    const runHost = runBtn.closest('ms-run-button') || runBtn;
+    const runParent = runHost.parentElement;
+
+    // 1. Nút thu gọn / mở rộng ô nhập đặt ngay cạnh nút Run (tạo trước để không bị đánh dấu ẩn)
+    if (runParent) {
+      let cBtn = document.getElementById('grim-prompt-compact-btn');
+      if (!cBtn) {
+        cBtn = h('button', {
+          id: 'grim-prompt-compact-btn', type: 'button', 'data-pico': '1',
+          on: { click: e => { e.preventDefault(); e.stopPropagation(); toggleCompactPrompt(); } }
+        });
+      }
+      cBtn.classList.toggle('is-on', !!CFG.compactPrompt);
+      cBtn.title = CFG.compactPrompt ? 'Mở rộng ô nhập đầy đủ' : 'Thu gọn ô nhập thành 1 thanh ngang';
+      cBtn.setAttribute('aria-label', cBtn.title);
+      cBtn.replaceChildren(makeCompactChevronSvg(!!CFG.compactPrompt));
+      if (cBtn.parentElement !== runParent || cBtn.nextSibling !== runHost) {
+        runParent.insertBefore(cBtn, runHost);
+      }
+    }
+
+    safeRun('kaoQuickBtn', syncKaoQuickBtn);
+
+    // 2. Tìm đúng ô nhập prompt thật (bỏ qua cdk-textarea-autosize-measurer ẩn của Angular)
+    const ta = promptRoot.querySelector('textarea:not([data-pico]):not(.cdk-textarea-autosize-measurer)')
+      || promptRoot.querySelector('[contenteditable="true"]:not([data-pico])');
+    if (!ta || !runParent) return true;
+
+    let lca = ta.parentElement;
+    while (lca && lca !== promptRoot && !lca.contains(runHost)) lca = lca.parentElement;
+    if (!lca || !lca.contains(ta) || !lca.contains(runHost)) return true;
+
+    // Tìm nút (+) thêm tệp/ảnh trong ô nhập để giữ lại gọn bên trái giống thanh mẫu
+    const findAddBtn = () => {
+      const direct = lca.querySelector('ms-add-chunk-menu, button[aria-label*="Insert" i], button[aria-label*="Add media" i], button[aria-label*="Attach" i], button[aria-label*="Upload" i]');
+      if (direct && !direct.closest('[data-pico]')) return direct;
+      const btns = Array.from(lca.querySelectorAll('button')).filter(b => !b.closest('[data-pico]') && b !== runBtn && !b.contains(runBtn));
+      return btns.find(b => /^(add|add_circle|add_circle_outline|\+)$/i.test((b.textContent || '').trim())) || null;
+    };
+    const addEl = findAddBtn();
+
+    // Xóa dấu cũ trên phạm vi promptRoot trước khi gắn lại chính xác
+    const MARK_ATTRS = ['data-grim-p-lca', 'data-grim-p-ta-branch', 'data-grim-p-ta-chain', 'data-grim-p-ta', 'data-grim-p-run-branch', 'data-grim-p-add', 'data-grim-p-unwrap', 'data-grim-p-aux'];
+    promptRoot.querySelectorAll(MARK_ATTRS.map(a => `[${a}]`).join(',')).forEach(el => {
+      MARK_ATTRS.forEach(a => el.removeAttribute(a));
+    });
+
+    // Bước lùi lên con trực tiếp của LCA cho 2 nhánh Textarea và Run
+    let taBranch = ta;
+    while (taBranch.parentElement && taBranch.parentElement !== lca) taBranch = taBranch.parentElement;
+    let runBranch = runHost;
+    while (runBranch.parentElement && runBranch.parentElement !== lca) runBranch = runBranch.parentElement;
+
+    const isKeepNode = el => (
+      !el || el === ta || el.contains(ta) ||
+      el === runHost || el.contains(runHost) ||
+      el.id === 'grim-prompt-compact-btn' || el.id === 'grim-kao-quick-btn' ||
+      (el.querySelector && !!el.querySelector('#grim-prompt-compact-btn, #grim-kao-quick-btn, button.run-button, ms-run-button')) ||
+      (addEl && (el === addEl || el.contains(addEl)))
+    );
+
+    lca.setAttribute('data-grim-p-lca', '1');
+    ta.setAttribute('data-grim-p-ta', '1');
+
+    if (taBranch !== runBranch) {
+      taBranch.setAttribute('data-grim-p-ta-branch', '1');
+      // Gắn chuỗi từ ta -> taBranch để đảm bảo chiều rộng 100% và chiều cao 1 dòng gọn
+      let tcur = ta.parentElement;
+      while (tcur && tcur !== lca) {
+        tcur.setAttribute('data-grim-p-ta-chain', '1');
+        tcur = tcur.parentElement;
+      }
+      // Ẩn các nút phụ nằm chung nhánh textarea (như nút xóa x) nhưng KHÔNG đụng tới chính textarea
+      let tWalk = ta;
+      while (tWalk && tWalk !== taBranch) {
+        const p = tWalk.parentElement;
+        if (p) {
+          Array.from(p.children).forEach(sib => {
+            if (sib !== tWalk && !sib.contains(ta)) sib.setAttribute('data-grim-p-aux', '1');
+          });
+        }
+        tWalk = p;
+      }
+
+      // Kiểm tra xem nút (+) có nằm trong runBranch hay là anh em trực tiếp của LCA
+      const addInRunBranch = !!(addEl && runBranch.contains(addEl) && !runHost.contains(addEl));
+      const canUnwrapRun = addInRunBranch && runBranch !== runHost && /^(DIV|SECTION|FORM|SPAN)$/.test(runBranch.tagName);
+
+      if (canUnwrapRun) {
+        // Dùng display:contents cho wrapper trung gian để (+), [textarea] và [nút gọn + Run] dàn trên 1 hàng ngang!
+        let addNode = addEl;
+        while (addNode.parentElement && addNode.parentElement !== runBranch) addNode = addNode.parentElement;
+        let runGroup = runHost;
+        while (runGroup.parentElement && runGroup.parentElement !== runBranch) runGroup = runGroup.parentElement;
+
+        if (addNode !== runGroup) {
+          runBranch.setAttribute('data-grim-p-unwrap', '1');
+          addNode.setAttribute('data-grim-p-add', '1');
+          runGroup.setAttribute('data-grim-p-run-branch', '1');
+          Array.from(runBranch.children).forEach(ch => {
+            if (ch !== addNode && ch !== runGroup && !isKeepNode(ch)) ch.setAttribute('data-grim-p-aux', '1');
+          });
+          // Ẩn nút phụ bên trong addNode (chỉ giữ nút +)
+          let aWalk = addEl;
+          while (aWalk && aWalk !== addNode) {
+            const p = aWalk.parentElement;
+            if (p) {
+              Array.from(p.children).forEach(sib => {
+                if (sib !== aWalk && !sib.contains(addEl)) sib.setAttribute('data-grim-p-aux', '1');
+              });
+            }
+            aWalk = p;
+          }
+          // Ẩn nút phụ bên trong runGroup (chỉ giữ Run, thu gọn, nút mở cạnh Run)
+          let rWalk = runHost;
+          while (rWalk && rWalk !== runGroup) {
+            const p = rWalk.parentElement;
+            if (p) {
+              Array.from(p.children).forEach(sib => {
+                if (sib !== rWalk && !isKeepNode(sib)) sib.setAttribute('data-grim-p-aux', '1');
+              });
+            }
+            rWalk = p;
+          }
+        } else {
+          runBranch.setAttribute('data-grim-p-run-branch', '1');
+          let rWalk = runHost;
+          while (rWalk && rWalk !== runBranch) {
+            const p = rWalk.parentElement;
+            if (p) {
+              Array.from(p.children).forEach(sib => {
+                if (sib !== rWalk && !isKeepNode(sib)) sib.setAttribute('data-grim-p-aux', '1');
+              });
+            }
+            rWalk = p;
+          }
+        }
+      } else {
+        runBranch.setAttribute('data-grim-p-run-branch', '1');
+        // Dừng tại runBranch (TUYỆT ĐỐI không leo lên lca để tránh ẩn nhầm taBranch!)
+        let rWalk = runHost;
+        while (rWalk && rWalk !== runBranch) {
+          const p = rWalk.parentElement;
+          if (p) {
+            Array.from(p.children).forEach(sib => {
+              if (sib !== rWalk && !isKeepNode(sib)) sib.setAttribute('data-grim-p-aux', '1');
+            });
+          }
+          rWalk = p;
+        }
+      }
+
+      // Ở cấp LCA: giữ taBranch, runBranch và nhánh chứa nút (+) nếu (+) nằm tách riêng
+      Array.from(lca.children).forEach(ch => {
+        if (ch === taBranch || ch === runBranch) return;
+        if (addEl && (ch === addEl || ch.contains(addEl))) {
+          ch.setAttribute('data-grim-p-add', '1');
+        } else if (!isKeepNode(ch)) {
+          ch.setAttribute('data-grim-p-aux', '1');
+        }
+      });
+    } else {
+      // Trường hợp textarea và runHost đã chung 1 hàng sẵn trong taBranch
+      taBranch.setAttribute('data-grim-p-lca', '1');
+      Array.from(taBranch.children).forEach(ch => {
+        if (ch === ta || ch.contains(ta)) {
+          ch.setAttribute('data-grim-p-ta-branch', '1');
+          let tcur = ta.parentElement;
+          while (tcur && tcur !== taBranch) {
+            tcur.setAttribute('data-grim-p-ta-chain', '1');
+            tcur = tcur.parentElement;
+          }
+        } else if (addEl && (ch === addEl || ch.contains(addEl)) && !ch.contains(runHost)) {
+          ch.setAttribute('data-grim-p-add', '1');
+        } else if (isKeepNode(ch)) {
+          ch.setAttribute('data-grim-p-run-branch', '1');
+        } else {
+          ch.setAttribute('data-grim-p-aux', '1');
+        }
+      });
+    }
+
+    return true;
+  }
+
+  function syncLaunchTriggers() {
+    const toggleFn = () => { if (typeof window.__grimToggleHub === 'function') window.__grimToggleHub(); };
+    ['grim-nav-launch', 'grim-run-launch', 'grim-fab'].forEach(id => { const x = document.getElementById(id); if (x) x.remove(); });
+
+    const topScope = findTopbarScope();
+    let btn = document.getElementById('grim-top-launch');
+    if (!btn) {
+      btn = h('button', {
+        id: 'grim-top-launch', type: 'button', 'data-pico': '1',
+        title: `Mở Grimoire v${APP_VER}`, 'aria-label': `Mở Grimoire v${APP_VER}`,
+        on: { click: e => { e.preventDefault(); e.stopPropagation(); toggleFn(); } }
+      }, makeLaunchPaletteSvg());
+    }
+
+    if (topScope) {
+      btn.classList.remove('is-fixed-fallback');
+      const minX = (window.innerWidth || 600) * 0.35;
+      const btns = Array.from(topScope.querySelectorAll('button')).filter(b => {
+        if (b === btn || b.closest('[data-pico], [data-sph]')) return false;
+        const r = b.getBoundingClientRect();
+        if (r.width < 14 || r.height < 14 || r.left < minX) return false;
+        const cs = window.getComputedStyle(b);
+        return cs.display !== 'none' && cs.visibility !== 'hidden' && cs.opacity !== '0';
+      }).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+
+      const targetBtn = btns[0] || null;
+      if (targetBtn && targetBtn.parentElement && topScope.contains(targetBtn.parentElement)) {
+        if (btn.parentElement !== targetBtn.parentElement || btn.nextSibling !== targetBtn) {
+          targetBtn.parentElement.insertBefore(btn, targetBtn);
+        }
+      } else if (btn.parentElement !== topScope) {
+        topScope.append(btn);
+      }
+    } else {
+      btn.classList.add('is-fixed-fallback');
+      if (btn.parentElement !== document.body && document.body) document.body.append(btn);
+    }
+  }
+
 
   let lastKnownChatId = getChatId();
   let lastScrollTs = 0, lastTypeTs = 0, lastChromeTs = 0, lastLibTs = 0, lastPathScanned = '';
@@ -10154,10 +8925,7 @@
       _lastBadgeSig = '';
       antiLagSessionAuto = false;
       resetGenTimer();
-      _draftDismissedChat = '';
-      _resumeShownForChat = '';
       refreshAll();
-      setTimeout(() => { safeRun('draft', checkDraftRecoveryPrompt); safeRun('resume', checkResumeReadingPill); }, 450);
     }
     if (pathChanged) {
       lastPathScanned = location.pathname;
@@ -10202,9 +8970,9 @@
       }
     }
 
-    safeRun('oocDock', ensureOocDock);
-    safeRun('kaoQuickBtn', syncKaoQuickBtn);
     safeRun('vnCast', updateVNPromptCast);
+    safeRun('promptCompact', syncPromptCompactControls);
+    safeRun('launchTrig', syncLaunchTriggers);
 
     const P = getPalette();
     // Tạm dừng quét lại khung viền định kỳ khi bảng System Instructions đang mở để tránh kích hoạt reflow / nhảy textarea
@@ -10463,103 +9231,11 @@
     }, delayMs);
   }
 
-  // ==================== 15B. ĐỌC TRUYỆN (ZEN), TOÀN CẢNH, GỌN LUỒNG, GIỮ PHIÊN PiP, ĐÓNG SÁCH & GÓP Ý ====================
+  // ==================== 15B. GỌN LUỒNG & GIỮ PHIÊN MÈO PiP ====================
   let antiLagExtra = 0, antiLagPaused = false;
-  let zenBarEl = null;
 
   function updateHubTileStates() {
     if (typeof window.__grimUpdateHubStates === 'function') window.__grimUpdateHubStates();
-  }
-
-  function applyZenState() {
-    const root = document.documentElement;
-    root.setAttribute('data-grim-zen', CFG.zenMode ? '1' : '0');
-    root.setAttribute('data-grim-zen-nouser', CFG.zenHideUser ? '1' : '0');
-    root.setAttribute('data-grim-hide-th', CFG.hideThinking ? '1' : '0');
-    if (CFG.zenMode) {
-      hideTapTurnBar();
-      closeAllTurnMenus();
-      document.querySelectorAll('ms-chat-turn.grim-turn-active').forEach(el => el.classList.remove('grim-turn-active'));
-      if (qaPanelEl) { qaOpen = false; qaPanelEl.classList.remove('is-open'); }
-      closeKaoPanel();
-    }
-    if (typeof ensureOocDock === 'function' && qaDock) ensureOocDock();
-    if (typeof syncKaoQuickBtn === 'function') syncKaoQuickBtn();
-    if (!zenBarEl && document.body) {
-      const toggleUserBtn = h('button', {
-        className: 'grim-zen-pill', type: 'button',
-        textContent: CFG.zenHideUser ? 'Hiện User' : 'Ẩn User',
-        on: {
-          click: () => {
-            CFG.zenHideUser = !CFG.zenHideUser;
-            saveCfg();
-            toggleUserBtn.textContent = CFG.zenHideUser ? 'Hiện User' : 'Ẩn User';
-            applyZenState();
-          }
-        }
-      });
-      const exitBtn = h('button', {
-        className: 'grim-zen-pill', type: 'button', textContent: '× Thoát đọc',
-        on: {
-          click: () => {
-            CFG.zenMode = false;
-            saveCfg();
-            applyZenState();
-            updateHubTileStates();
-          }
-        }
-      });
-      const statBadge = h('span', { id: 'grim-zen-stat', className: 'grim-zen-stat' }, '');
-      zenBarEl = h('div', { id: 'grim-zen-bar', 'data-pico': '1' }, statBadge, toggleUserBtn, exitBtn);
-      document.body.append(zenBarEl);
-    }
-    updateHubTileStates();
-  }
-
-  function toggleZenMode() {
-    CFG.zenMode = !CFG.zenMode;
-    saveCfg();
-    applyZenState();
-    showToast(CFG.zenMode ? '📖 Đã bật chế độ Đọc truyện!' : 'Đã thoát chế độ Đọc truyện');
-  }
-
-  function isFullscreenActive() {
-    return !!(document.fullscreenElement || document.webkitFullscreenElement);
-  }
-
-  let fsExitBtn = null;
-  function syncFullscreenState() {
-    const active = isFullscreenActive();
-    document.documentElement.setAttribute('data-grim-fs', active ? '1' : '0');
-    if (!fsExitBtn && document.body) {
-      fsExitBtn = h('button', {
-        id: 'grim-fs-exit', className: 'grim-zen-pill', type: 'button', 'data-pico': '1',
-        textContent: '✕ Thoát toàn màn hình',
-        on: { click: e => { e.stopPropagation(); toggleFullscreen(); } }
-      });
-      document.body.append(fsExitBtn);
-    }
-    updateHubTileStates();
-  }
-
-  function toggleFullscreen() {
-    const de = document.documentElement;
-    if (isFullscreenActive()) {
-      const ex = document.exitFullscreen || document.webkitExitFullscreen;
-      if (ex) Promise.resolve(ex.call(document)).catch(() => {});
-      setTimeout(syncFullscreenState, 150);
-      return;
-    }
-    const req = de.requestFullscreen || de.webkitRequestFullscreen;
-    if (!req) {
-      showToast('Trình duyệt này (iOS Safari) không cho bật Toàn màn hình — hãy dùng “Thêm vào Màn hình chính”!');
-      return;
-    }
-    Promise.resolve(req.call(de)).then(() => {
-      syncFullscreenState();
-    }).catch(() => {
-      showToast('Không thể bật Toàn màn hình trên trình duyệt này.');
-    });
   }
 
   let antiLagTempAll = false, antiLagAway = false, antiLagSessionAuto = false, antiLagUserDisabled = false;
@@ -11670,607 +10346,6 @@
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  function mdToBookHtml(md) {
-    const blocks = String(md || '').replace(/\r\n?/g, '\n').split(/\n{2,}/);
-    const out = [];
-    for (let b of blocks) {
-      b = b.trim();
-      if (!b) continue;
-      if (/^---+$/.test(b)) { out.push('<hr/>'); continue; }
-      const hm = b.match(/^(#{1,4})\s+(.+)$/);
-      if (hm) {
-        const lvl = Math.min(4, hm[1].length + 1);
-        out.push(`<h${lvl}>${escXml(hm[2])}</h${lvl}>`);
-        continue;
-      }
-      let safe = escXml(b)
-        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-        .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>')
-        .replace(/\n/g, '<br/>');
-      out.push(`<p>${safe}</p>`);
-    }
-    return out.join('\n');
-  }
-
-  // Pure JS ZIP (STORE) để đóng gói file .epub chuẩn mở được trên mọi app đọc sách
-  function makeZipBlob(files, mimeType) {
-    const enc = new TextEncoder();
-    const crcTable = new Uint32Array(256);
-    for (let i = 0; i < 256; i++) {
-      let c = i;
-      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
-      crcTable[i] = c >>> 0;
-    }
-    const crc32 = bytes => {
-      let c = 0xFFFFFFFF;
-      for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
-      return (c ^ 0xFFFFFFFF) >>> 0;
-    };
-    const u16 = n => [n & 0xFF, (n >>> 8) & 0xFF];
-    const u32 = n => [n & 0xFF, (n >>> 8) & 0xFF, (n >>> 16) & 0xFF, (n >>> 24) & 0xFF];
-
-    const localParts = [], centralParts = [];
-    let offset = 0;
-    for (const f of files) {
-      const nameB = enc.encode(f.name);
-      const dataB = typeof f.data === 'string' ? enc.encode(f.data) : f.data;
-      const crc = crc32(dataB);
-      const sz = dataB.length;
-      const lh = new Uint8Array([
-        0x50, 0x4B, 0x03, 0x04, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        ...u32(crc), ...u32(sz), ...u32(sz), ...u16(nameB.length), 0, 0
-      ]);
-      localParts.push(lh, nameB, dataB);
-      const ch = new Uint8Array([
-        0x50, 0x4B, 0x01, 0x02, 20, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        ...u32(crc), ...u32(sz), ...u32(sz), ...u16(nameB.length), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        ...u32(offset)
-      ]);
-      centralParts.push(ch, nameB);
-      offset += lh.length + nameB.length + sz;
-    }
-    const cdSize = centralParts.reduce((s, a) => s + a.length, 0);
-    const eocd = new Uint8Array([
-      0x50, 0x4B, 0x05, 0x06, 0, 0, 0, 0,
-      ...u16(files.length), ...u16(files.length),
-      ...u32(cdSize), ...u32(offset), 0, 0
-    ]);
-    return new Blob([...localParts, ...centralParts, eocd], { type: mimeType || 'application/epub+zip' });
-  }
-
-  async function collectStoryTurnsForExport(onlyModel, loIdx, hiIdx, onProg, shouldStop) {
-    const allTurns = Array.from(document.querySelectorAll('ms-chat-turn'));
-    const scroller = getScrollParent(allTurns[0]);
-    if (!scroller || !allTurns.length) return [];
-
-    const startI = clamp(loIdx ?? 0, 0, allTurns.length - 1);
-    const endI = clamp(hiIdx ?? (allTurns.length - 1), startI, allTurns.length - 1);
-    const span = Math.max(1, endI - startI + 1);
-
-    const prevBusy = thBusy;
-    thBusy = true;
-    antiLagPaused = true;
-    applyAntiLag();
-    const prevHide = CFG.hideThinking;
-    document.documentElement.setAttribute('data-grim-zen-nouser', '0');
-    const oldTop = scroller.scrollTop;
-    const map = new Map();
-    const checked = new Set();
-
-    const grab = (t, idx) => {
-      if (!t || !t.isConnected || !hasNativeTurnRendered(t)) return false;
-      checked.add(t);
-      const info = classifyTurn(t);
-      if (info.isThoughtOnly) return true;
-      if (onlyModel && info.isUser) return true;
-      const md = extractTurnMarkdown(t);
-      if (!md) return true;
-      const key = turnKey(t);
-      const prev = map.get(key);
-      if (!prev || md.length > prev.md.length) {
-        map.set(key, { key, idx, isUser: info.isUser, md });
-      }
-      return true;
-    };
-
-    const grabWindow = (centerIdx) => {
-      const a = Math.max(startI, centerIdx - 6);
-      const b = Math.min(endI, centerIdx + 6);
-      for (let j = a; j <= b; j++) {
-        if (!checked.has(allTurns[j])) grab(allTurns[j], j);
-      }
-    };
-
-    try {
-      // Gom trước các lượt đã dựng sẵn trên màn hình
-      for (let i = startI; i <= endI; i++) grab(allTurns[i], i);
-
-      // Lượt 1: Cuộn trực tiếp từng lượt chưa tải trong khoảng [startI..endI] và chờ GGAI dựng DOM xong
-      for (let i = startI; i <= endI; i++) {
-        if (shouldStop && shouldStop()) return null;
-        const t = allTurns[i];
-        if (!checked.has(t)) {
-          t.scrollIntoView({ block: 'center', behavior: 'auto' });
-          for (let w = 0; w < 16; w++) {
-            await sleep(45);
-            if (shouldStop && shouldStop()) return null;
-            if (hasNativeTurnRendered(t)) break;
-          }
-          grab(t, i);
-          grabWindow(i);
-        }
-        if (onProg && (i === endI || (i - startI) % 2 === 0)) {
-          onProg(Math.round(((i - startI + 1) / span) * 95), map.size);
-        }
-      }
-
-      // Lượt 2 (vét sót): Kiểm tra lại những lượt vẫn chưa kịp tải ở lượt 1 với thời gian chờ lâu hơn
-      for (let i = startI; i <= endI; i++) {
-        if (shouldStop && shouldStop()) return null;
-        const t = allTurns[i];
-        if (checked.has(t)) continue;
-        t.scrollIntoView({ block: 'center', behavior: 'auto' });
-        for (let w = 0; w < 22; w++) {
-          await sleep(55);
-          if (shouldStop && shouldStop()) return null;
-          if (hasNativeTurnRendered(t)) break;
-        }
-        grab(t, i);
-      }
-      if (onProg) onProg(100, map.size);
-
-      return Array.from(map.values()).sort((a, b) => a.idx - b.idx);
-    } finally {
-      scroller.scrollTop = oldTop;
-      CFG.hideThinking = prevHide;
-      applyZenState();
-      antiLagPaused = false;
-      applyAntiLag();
-      thBusy = prevBusy;
-    }
-  }
-
-  const BOOK_FONTS = {
-    serif: { name: 'Noto Serif (Tiểu thuyết)', css: '"Noto Serif", Georgia, serif' },
-    georgia: { name: 'Georgia (Cổ điển)', css: 'Georgia, "Times New Roman", serif' },
-    lora: { name: 'Lora (Sách in)', css: '"Lora", Georgia, serif' },
-    sans: { name: 'Be Vietnam Pro (Hiện đại)', css: '"Be Vietnam Pro", system-ui, sans-serif' }
-  };
-  const BOOK_PAPERS = {
-    cream: { name: '📜 Giấy kem', bg: '#FAF5E8', fg: '#2B2118', muted: '#6E5F52', rule: '#D9CBB2' },
-    white: { name: '📄 Trắng sạch', bg: '#FFFFFF', fg: '#1F2328', muted: '#656D76', rule: '#D8DEE4' },
-    mist:  { name: '🌫️ Xám dịu', bg: '#F1F3F5', fg: '#212529', muted: '#5C646D', rule: '#CED4DA' },
-    night: { name: '🌙 Ban đêm', bg: '#16181F', fg: '#E6E8EE', muted: '#9AA0AE', rule: '#2E3342' }
-  };
-
-  function stripOocForBook(md) {
-    return String(md || '')
-      .replace(/\((?:OOC|ooc|Out of Character)\s*[:：\-]?[\s\S]*?\)/g, '')
-      .replace(/\[(?:OOC|ooc|Out of Character)\s*[:：\-]?[\s\S]*?\]/g, '')
-      .replace(/^[ \t]*(?:\/ooc|\/\/).*$/gm, '')
-      .replace(/\n{3,}/g, '\n\n')
-      .trim();
-  }
-
-  function buildBookChapters(entries, chapEvery) {
-    const perRaw = parseInt(chapEvery, 10);
-    // -1 = Tự động tách chương dựa trên tiêu đề Chương / Hồi / Phần / # Heading trong văn bản
-    if (perRaw === -1) {
-      const chapRx = /^(?:#{1,3}\s+(.+)|((?:chương|hồi|phần|chapter|act)\s+[0-9ivxlcdm]+[^\n]{0,60}))$/im;
-      const chapters = [];
-      let cur = { title: 'Mở đầu', items: [] };
-      for (const e of entries) {
-        const m = !e.isUser && e.md ? chapRx.exec(e.md) : null;
-        if (m) {
-          if (cur.items.length) chapters.push(cur);
-          cur = { title: (m[1] || m[2] || '').replace(/^#+\s*/, '').trim().slice(0, 80), items: [e] };
-        } else {
-          cur.items.push(e);
-        }
-      }
-      if (cur.items.length) chapters.push(cur);
-      return chapters.length ? chapters : [{ title: '', items: entries }];
-    }
-    const per = Math.max(0, perRaw || 0);
-    if (!per) return [{ title: '', items: entries }];
-    const chapters = [];
-    let cur = [], aiCount = 0;
-    for (const e of entries) {
-      cur.push(e);
-      if (!e.isUser) {
-        aiCount++;
-        if (aiCount >= per) {
-          chapters.push({ title: `Chương ${chapters.length + 1}`, items: cur });
-          cur = [];
-          aiCount = 0;
-        }
-      }
-    }
-    if (cur.length) chapters.push({ title: `Chương ${chapters.length + 1}`, items: cur });
-    return chapters.length ? chapters : [{ title: '', items: entries }];
-  }
-
-  function exportBookAsTxt(title, author, chapters, names, showSpeaker) {
-    const safeTitle = title.trim() || 'Truyen_Grimoire';
-    const lines = [safeTitle.toUpperCase()];
-    if (author.trim()) lines.push(author.trim());
-    lines.push('='.repeat(36), '');
-    chapters.forEach(ch => {
-      if (ch.title) lines.push('', `--- ${ch.title} ---`, '');
-      ch.items.forEach(e => {
-        if (showSpeaker) lines.push(`[${e.isUser ? names.u : names.a}]`);
-        lines.push(e.md, '');
-      });
-    });
-    const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
-    const fname = safeTitle.replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60) + '.txt';
-    const url = URL.createObjectURL(blob);
-    const a = h('a', { href: url, download: fname, style: 'display:none;' });
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-    showToast(`📝 Đã tải file ${fname}!`);
-  }
-
-  function exportBookAsEpub(title, author, chapters, names, opts) {
-    const safeTitle = title.trim() || 'Truyen_Grimoire';
-    const uidStr = 'grim-' + Date.now();
-    const paper = BOOK_PAPERS[opts.paper] || BOOK_PAPERS.cream;
-    const font = BOOK_FONTS[opts.font] || BOOK_FONTS.serif;
-    const showSpk = !opts.onlyModel;
-
-    const css = `body{font-family:${font.css};font-size:${opts.size}pt;line-height:1.82;margin:1.1em;background:${paper.bg};color:${paper.fg}}
-.hdr{margin:0 0 1.4em;padding-bottom:.8em;border-bottom:1px solid ${paper.rule}}
-.hdr h1{font-size:1.45em;margin:0 0 .25em}.hdr p{font-size:.9em;color:${paper.muted};margin:0;text-indent:0}
-h2.ch{font-size:1.25em;margin:1.2em 0 .8em;padding-bottom:.3em;border-bottom:1px dashed ${paper.rule}}
-.spk{font-weight:bold;font-size:.82em;letter-spacing:.05em;color:${paper.muted};margin:1.1em 0 .35em;text-transform:uppercase}
-p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
-.sep{text-align:center;color:${paper.muted};margin:1.3em 0}`;
-
-    const files = [
-      { name: 'mimetype', data: 'application/epub+zip' },
-      { name: 'META-INF/container.xml', data: `<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>` },
-      { name: 'OEBPS/style.css', data: css }
-    ];
-    const manifestItems = [
-      '<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>',
-      '<item id="css" href="style.css" media-type="text/css"/>'
-    ];
-    const spineItems = [];
-    const navPoints = [];
-
-    chapters.forEach((ch, ci) => {
-      const chId = `ch${ci + 1}`;
-      const chHref = `${chId}.xhtml`;
-      const chLabel = ch.title || safeTitle;
-      const headBlock = ci === 0
-        ? `<div class="hdr"><h1>${escXml(safeTitle)}</h1>${author.trim() ? `<p>${escXml(author)}</p>` : ''}</div>`
-        : '';
-      const chHeading = ch.title ? `<h2 class="ch">${escXml(ch.title)}</h2>` : '';
-      const bodyHtml = ch.items.map((e, i) => {
-        const who = e.isUser ? names.u : names.a;
-        const lbl = showSpk ? `<div class="spk">${escXml(who)}</div>` : '';
-        return `<section>${lbl}${mdToBookHtml(e.md)}</section>${i < ch.items.length - 1 ? '<div class="sep">✦</div>' : ''}`;
-      }).join('\n');
-
-      const xhtml = `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="vi">
-<head><meta charset="UTF-8"/><title>${escXml(chLabel)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>
-<body>${headBlock}${chHeading}${bodyHtml}</body></html>`;
-
-      files.push({ name: `OEBPS/${chHref}`, data: xhtml });
-      manifestItems.push(`<item id="${chId}" href="${chHref}" media-type="application/xhtml+xml"/>`);
-      spineItems.push(`<itemref idref="${chId}"/>`);
-      navPoints.push(`<navPoint id="n${ci + 1}" playOrder="${ci + 1}"><navLabel><text>${escXml(chLabel)}</text></navLabel><content src="${chHref}"/></navPoint>`);
-    });
-
-    const opf = `<?xml version="1.0" encoding="UTF-8"?>
-<package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="BookId">
-  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
-    <dc:title>${escXml(safeTitle)}</dc:title>
-    <dc:creator>${escXml(author)}</dc:creator>
-    <dc:language>vi</dc:language>
-    <dc:identifier id="BookId">${uidStr}</dc:identifier>
-  </metadata>
-  <manifest>${manifestItems.join('\n')}</manifest>
-  <spine toc="ncx">${spineItems.join('\n')}</spine>
-</package>`;
-
-    const ncx = `<?xml version="1.0" encoding="UTF-8"?>
-<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
-  <head><meta name="dtb:uid" content="${uidStr}"/></head>
-  <docTitle><text>${escXml(safeTitle)}</text></docTitle>
-  <navMap>${navPoints.join('\n')}</navMap>
-</ncx>`;
-
-    files.push({ name: 'OEBPS/content.opf', data: opf }, { name: 'OEBPS/toc.ncx', data: ncx });
-
-    const blob = makeZipBlob(files, 'application/epub+zip');
-    const fname = safeTitle.replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60) + '.epub';
-    const url = URL.createObjectURL(blob);
-    const a = h('a', { href: url, download: fname, style: 'display:none;' });
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-    showToast(`📚 Đã tải file ${fname}!`);
-  }
-
-  function exportBookAsPdf(title, author, chapters, names, opts, preWin) {
-    const safeTitle = title.trim() || 'Truyen_Grimoire';
-    const paper = BOOK_PAPERS[opts.paper] || BOOK_PAPERS.cream;
-    const font = BOOK_FONTS[opts.font] || BOOK_FONTS.serif;
-    const showSpk = !opts.onlyModel;
-
-    const bodyHtml = chapters.map((ch, ci) => {
-      const chHeading = ch.title ? `<h2 class="ch${ci > 0 ? ' brk' : ''}">${escXml(ch.title)}</h2>` : '';
-      const segs = ch.items.map((e, i) => {
-        const who = e.isUser ? names.u : names.a;
-        const lbl = showSpk ? `<div class="spk">${escXml(who)}</div>` : '';
-        return `<section>${lbl}${mdToBookHtml(e.md)}</section>${i < ch.items.length - 1 ? '<div class="sep">✦</div>' : ''}`;
-      }).join('\n');
-      return chHeading + segs;
-    }).join('\n');
-
-    const htmlDoc = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"/><title>${escXml(safeTitle)}</title>
-<style>
-  @page { margin: 18mm 16mm; }
-  body { font-family: ${font.css}; font-size: ${opts.size}pt; line-height: 1.82; color: ${paper.fg}; max-width: 720px; margin: 0 auto; padding: 24px 18px; background: ${paper.bg}; }
-  .hdr { margin: 0 0 24px; padding-bottom: 12px; border-bottom: 1.5px solid ${paper.rule}; }
-  .hdr h1 { font-size: 19pt; margin: 0 0 4px; }
-  .hdr p { font-size: 10.5pt; color: ${paper.muted}; margin: 0; text-indent: 0; }
-  h2.ch { font-size: 14.5pt; margin: 26px 0 12px; padding-bottom: 4px; border-bottom: 1px dashed ${paper.rule}; }
-  h2.ch.brk { page-break-before: always; break-before: page; }
-  .spk { font-family: system-ui, sans-serif; font-size: 9pt; font-weight: 700; letter-spacing: .06em; color: ${paper.muted}; margin: 16px 0 5px; text-transform: uppercase; }
-  p { margin: 0 0 10px; text-align: justify; }
-  .sep { text-align: center; color: ${paper.muted}; margin: 16px 0; }
-  .no-print { position: sticky; top: 0; background: #22202A; color: #fff; padding: 10px 14px; border-radius: 10px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; font-family: system-ui, sans-serif; font-size: 13px; }
-  .no-print button { background: #e2c275; color: #1a1410; border: 0; border-radius: 8px; padding: 6px 14px; font-weight: 700; cursor: pointer; }
-  @media print { .no-print { display: none !important; } body { padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
-</style></head><body>
-  <div class="no-print"><span>📖 Chọn <b>Lưu dưới dạng PDF</b> trong hộp thoại in</span><button onclick="window.print()">🖨️ Lưu PDF</button></div>
-  <div class="hdr"><h1>${escXml(safeTitle)}</h1>${author.trim() ? `<p>${escXml(author)}</p>` : ''}</div>
-  ${bodyHtml}
-</body></html>`;
-
-    const w = (preWin && !preWin.closed) ? preWin : window.open('', '_blank');
-    if (w) {
-      w.document.open(); w.document.write(htmlDoc); w.document.close();
-      setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 450);
-      showToast('📄 Đã mở bản in sách — chọn Lưu thành PDF!');
-    } else {
-      const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = h('a', { href: url, download: safeTitle.replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60) + '_Sach.html' });
-      document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-      showToast('📄 Trình duyệt chặn popup — đã tải bản HTML (mở lên rồi In → PDF)!');
-    }
-  }
-
-  let exportModal = null;
-  function openExportBookModal() {
-    if (exportModal) exportModal.remove();
-    const names = getCurrentNames();
-    const totalTurns = Math.max(1, document.querySelectorAll('ms-chat-turn').length);
-    let onlyModel = false;
-    let fromTurn = 1, toTurn = totalTurns;
-    let cleanOoc = CFG.bookCleanOoc !== false;
-    let chapEvery = typeof CFG.bookChapEvery === 'number' ? CFG.bookChapEvery : 6;
-    let bookFont = BOOK_FONTS[CFG.bookFont] ? CFG.bookFont : 'serif';
-    let bookSize = CFG.bookSize || 13.5;
-    let bookPaper = BOOK_PAPERS[CFG.bookPaper] ? CFG.bookPaper : 'cream';
-
-    const titleInp = h('input', { className: 'grim-input', value: getSavedChatTitle() || names.a || 'Truyện Grimoire', placeholder: 'Tên truyện...' });
-    const authorInp = h('input', { className: 'grim-input', value: `${names.u} & ${names.a}`, placeholder: 'Tác giả / Nhân vật (có thể bỏ trống)...' });
-    const fromInp = h('input', { type: 'number', className: 'grim-input', min: 1, max: totalTurns, value: fromTurn, on: { input: e => { fromTurn = clamp(parseInt(e.target.value, 10) || 1, 1, totalTurns); } } });
-    const toInp = h('input', { type: 'number', className: 'grim-input', min: 1, max: totalTurns, value: toTurn, on: { input: e => { toTurn = clamp(parseInt(e.target.value, 10) || totalTurns, 1, totalTurns); } } });
-    const chapSel = h('select', { className: 'grim-select', on: { change: e => { chapEvery = parseInt(e.target.value, 10) || 0; CFG.bookChapEvery = chapEvery; saveCfg(); } } },
-      ...[
-        [-1, '✨ Tự chia theo tiêu đề Chương / Heading (Mục lục)'],
-        [0, 'Một mạch (không chia chương)'],
-        [3, 'Chia chương mỗi 3 lượt AI'],
-        [6, 'Chia chương mỗi 6 lượt AI'],
-        [10, 'Chia chương mỗi 10 lượt AI'],
-        [15, 'Chia chương mỗi 15 lượt AI']
-      ].map(([v, lbl]) => h('option', { value: String(v), selected: chapEvery === v, textContent: lbl }))
-    );
-    const fontSel = h('select', { className: 'grim-select', on: { change: e => { bookFont = e.target.value; CFG.bookFont = bookFont; saveCfg(); } } },
-      ...Object.entries(BOOK_FONTS).map(([k, o]) => h('option', { value: k, selected: bookFont === k, textContent: 'Font: ' + o.name }))
-    );
-    const sizeSel = h('select', { className: 'grim-select', on: { change: e => { bookSize = parseFloat(e.target.value) || 13.5; CFG.bookSize = bookSize; saveCfg(); } } },
-      ...[12, 13.5, 15, 16.5].map(sz => h('option', { value: String(sz), selected: bookSize === sz, textContent: `Cỡ chữ: ${sz}pt` }))
-    );
-    const paperSel = h('select', { className: 'grim-select', on: { change: e => { bookPaper = e.target.value; CFG.bookPaper = bookPaper; saveCfg(); } } },
-      ...Object.entries(BOOK_PAPERS).map(([k, o]) => h('option', { value: k, selected: bookPaper === k, textContent: o.name }))
-    );
-    const onlyCb = h('input', { type: 'checkbox', checked: onlyModel, on: { change: e => { onlyModel = e.target.checked; } } });
-    const oocCb = h('input', { type: 'checkbox', checked: cleanOoc, on: { change: e => { cleanOoc = e.target.checked; CFG.bookCleanOoc = cleanOoc; saveCfg(); } } });
-    let expStop = false;
-    const progFill = h('i', {});
-    const progWrap = h('div', { className: 'grim-th-prog', style: 'display:none;' }, progFill);
-    const stopExpBtn = h('button', {
-      className: 'grim-btn', style: 'display:none;width:100%;', type: 'button', textContent: '⏹ Dừng xuất sách',
-      on: { click: () => { expStop = true; } }
-    });
-    const statusEl = h('div', { style: 'font-size:11px;opacity:0.86;' }, `Phiên hiện có ${totalTurns} lượt. Chọn PDF, EPUB hoặc TXT để xuất gọn sạch (không bìa thừa).`);
-
-    const runExport = async fmt => {
-      if (thBusy) return;
-      if (isModelGenerating()) { showToast('AI đang viết — đợi xong rồi xuất sách nhé!'); return; }
-      expStop = false;
-      // Mở sẵn tab in PDF ngay trong sự kiện chạm tay để iOS Safari / Android Chrome không chặn popup
-      let preWin = null;
-      if (fmt === 'pdf') {
-        try {
-          preWin = window.open('', '_blank');
-          if (preWin) {
-            preWin.document.open();
-            preWin.document.write('<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"/><title>Đang gom sách...</title><style>body{font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:90vh;background:#171526;color:#f2effa;text-align:center;padding:24px}</style></head><body><div><h2>📖 Đang gom nội dung truyện...</h2><p>Vui lòng giữ tab này mở, bản in PDF sẽ hiện ngay khi quét xong.</p></div></body></html>');
-            preWin.document.close();
-          }
-        } catch (err) { preWin = null; }
-      }
-      progWrap.style.display = '';
-      stopExpBtn.style.display = '';
-      progFill.style.width = '5%';
-      statusEl.textContent = 'Đang quét nội dung phiên chat...';
-      try {
-        const lo = Math.min(fromTurn, toTurn) - 1;
-        const hi = Math.max(fromTurn, toTurn) - 1;
-        const rawEntries = await collectStoryTurnsForExport(onlyModel, lo, hi, (pct, cnt) => {
-          progFill.style.width = pct + '%';
-          statusEl.textContent = `Đang gom nội dung: ${pct}% (${cnt} đoạn)...`;
-        }, () => expStop);
-        if (expStop || rawEntries === null) {
-          if (preWin && !preWin.closed) preWin.close();
-          statusEl.textContent = '⏹ Đã dừng xuất sách.';
-          return;
-        }
-        const filtered = [];
-        for (const e of rawEntries) {
-          if (e.idx < lo || e.idx > hi) continue;
-          const cleaned = cleanOoc ? stripOocForBook(e.md) : e.md;
-          if (!cleaned) continue;
-          filtered.push({ ...e, md: cleaned });
-        }
-        if (!filtered.length) {
-          if (preWin && !preWin.closed) preWin.close();
-          statusEl.textContent = 'Không có đoạn truyện nào khớp khoảng lượt đã chọn!';
-          return;
-        }
-        const chapters = buildBookChapters(filtered, chapEvery);
-        const words = filtered.reduce((s, e) => s + e.md.split(/\s+/).filter(Boolean).length, 0);
-        const estPages = Math.max(1, Math.round(words / 260));
-        statusEl.textContent = `✓ ${chapters.length} chương · ${words.toLocaleString('vi-VN')} từ (≈ ${estPages} trang) — đang xuất ${fmt.toUpperCase()}...`;
-        const opts = { font: bookFont, size: bookSize, paper: bookPaper, onlyModel };
-        if (fmt === 'txt') exportBookAsTxt(titleInp.value, authorInp.value, chapters, names, !onlyModel);
-        else if (fmt === 'epub') exportBookAsEpub(titleInp.value, authorInp.value, chapters, names, opts);
-        else exportBookAsPdf(titleInp.value, authorInp.value, chapters, names, opts, preWin);
-      } catch (e) {
-        if (preWin && !preWin.closed) preWin.close();
-        statusEl.textContent = '⚠️ Lỗi khi xuất sách: ' + (e.message || e);
-      } finally {
-        progWrap.style.display = 'none';
-        stopExpBtn.style.display = 'none';
-      }
-    };
-
-    exportModal = h('div', { className: 'grim-submodal-backdrop open', 'data-pico': '1' },
-      h('div', { className: 'grim-book-shell', style: 'width:min(440px,95vw);' },
-        h('div', { className: 'grim-book-cover' },
-          h('div', { className: 'grim-book-page' },
-            h('div', { className: 'grim-page-head' },
-              h('span', {}, '📚 Đóng Sách (PDF · EPUB · TXT)'),
-              h('button', { className: 'grim-close-x', textContent: '✕', on: { click: () => exportModal.remove() } })
-            ),
-            h('div', { className: 'grim-page-body' },
-              h('div', { className: 'grim-card', style: 'display:flex;flex-direction:column;gap:7px;' },
-                h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:6px;' },
-                  h('label', { style: 'font-size:10.5px;font-weight:700;' }, h('span', { style: 'display:block;margin-bottom:2px;' }, 'Tên truyện'), titleInp),
-                  h('label', { style: 'font-size:10.5px;font-weight:700;' }, h('span', { style: 'display:block;margin-bottom:2px;' }, 'Tác giả / Nhân vật'), authorInp)
-                ),
-                h('div', { style: 'display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:end;' },
-                  h('label', { style: 'font-size:10.5px;font-weight:700;' }, h('span', { style: 'display:block;margin-bottom:2px;' }, 'Từ lượt'), fromInp),
-                  h('span', { style: 'padding-bottom:6px;font-weight:800;' }, '→'),
-                  h('label', { style: 'font-size:10.5px;font-weight:700;' }, h('span', { style: 'display:block;margin-bottom:2px;' }, 'Đến lượt'), toInp)
-                ),
-                chapSel,
-                h('div', { style: 'display:grid;grid-template-columns:1.25fr 0.75fr;gap:6px;' }, fontSel, sizeSel),
-                paperSel,
-                h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;cursor:pointer;' }, onlyCb, h('span', {}, 'Chỉ xuất truyện AI (ẩn lượt của bạn)')),
-                h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;cursor:pointer;' }, oocCb, h('span', {}, 'Tự lọc dòng OOC / ghi chú thừa')),
-                progWrap,
-                stopExpBtn,
-                statusEl
-              )
-            ),
-            h('div', { className: 'grim-page-foot' },
-              h('button', { className: 'grim-btn on', style: 'flex:1;', type: 'button', textContent: '📄 PDF', on: { click: () => runExport('pdf') } }),
-              h('button', { className: 'grim-save-btn', style: 'flex:1;', type: 'button', textContent: '📚 EPUB', on: { click: () => runExport('epub') } }),
-              h('button', { className: 'grim-btn', style: 'flex:0.7;', type: 'button', textContent: '📝 TXT', on: { click: () => runExport('txt') } })
-            )
-          )
-        )
-      )
-    );
-    exportModal.addEventListener('pointerdown', e => { if (e.target === exportModal) exportModal.remove(); });
-    document.body.append(exportModal);
-  }
-
-  // ----- GÓP Ý & BÁO LỖI + COPY THÔNG SỐ MÁY -----
-  function buildDiagnosticsText() {
-    const turns = Array.from(document.querySelectorAll('ms-chat-turn'));
-    const uCnt = turns.filter(t => t.classList.contains('pico-user')).length;
-    const thCnt = turns.filter(t => t.classList.contains('pico-thought-only')).length;
-    const mCnt = turns.length - uCnt - thCnt;
-    const tokEl = document.querySelector('[data-pico-pc="topbar"], ms-toolbar, header');
-    const tokMatch = tokEl ? (tokEl.textContent || '').match(/[\d,.]+\s*tokens?/i) : null;
-    const ua = navigator.userAgent || '';
-    const isMob = /Android|iPhone|iPad|Mobile/i.test(ua);
-    const lines = [
-      `=== GRIMOIRE VN DIAGNOSTICS (${GRIM_AUTHOR}) ===`,
-      `Version: v${APP_VER}`,
-      `Device: ${isMob ? 'Mobile' : 'Desktop'} | Viewport: ${window.innerWidth}x${window.innerHeight} | DPR: ${(window.devicePixelRatio || 1).toFixed(2)}`,
-      `UA: ${ua.slice(0, 140)}`,
-      `Path: ${location.pathname.replace(/\/prompts\/[^/?#]+/, '/prompts/<id>')}`,
-      `Tokens: ${tokMatch ? tokMatch[0] : 'N/A'}`,
-      `Turns: total=${turns.length} (user=${uCnt}, model=${mCnt}, thoughtOnly=${thCnt})`,
-      `Skin: ${CFG.skin} | Theme: ${getSkin().getActiveThemeName()} | Mode: ${CFG.mode} (dark=${isDarkActive()})`,
-      `CastPos: ${CFG.castPos} | Zen: ${CFG.zenMode} | AntiLag: ${CFG.antiLag} (keep=${CFG.antiLagKeep}) | PiP: ${isPiPActive()}`,
-      `DOM: topbar=${!!document.querySelector('[data-pico-pc="topbar"]')} leftnav=${!!document.querySelector('[data-pico-pc="leftnav"]')} rightpanel=${!!document.querySelector('[data-pico-pc="rightpanel"]')} input=${!!findActiveInput()}`,
-      `Storage: ${Store.backend} (ok=${Store.lastOk}${Store.lastError ? ', err=' + Store.lastError : ''}) | ModErrors: ${GRIM_DIAG_ERRS.length} | LastUpdCheck: ${updState.lastCheck ? new Date(updState.lastCheck).toISOString().slice(0, 10) : 'none'}`,
-      `CustomBg: ${CUSTOM_BG ? 'yes' : 'no'} | PresetBg: ${CFG.bgPreset} | FX: ${CFG.fxEnabled ? CFG.fxList.join(',') : 'off'}`
-    ];
-    return lines.join('\n');
-  }
-
-  let feedbackModal = null;
-  function openFeedbackModal() {
-    if (feedbackModal) feedbackModal.remove();
-    const diagTxt = buildDiagnosticsText();
-    const diagBox = h('textarea', {
-      className: 'grim-input', readOnly: true, rows: 7,
-      style: 'font-family:var(--font-code);font-size:10px;line-height:1.45;resize:none;white-space:pre;overflow:auto;'
-    });
-    diagBox.value = diagTxt;
-
-    feedbackModal = h('div', { className: 'grim-submodal-backdrop open', 'data-pico': '1' },
-      h('div', { className: 'grim-book-shell', style: 'width:min(440px,95vw);' },
-        h('div', { className: 'grim-book-cover' },
-          h('div', { className: 'grim-book-page' },
-            h('div', { className: 'grim-page-head' },
-              h('span', {}, `💌 Góp ý & Báo lỗi · ${GRIM_AUTHOR}`),
-              h('button', { className: 'grim-close-x', textContent: '✕', on: { click: () => feedbackModal.remove() } })
-            ),
-            h('div', { className: 'grim-page-body' },
-              h('div', { className: 'grim-card', style: 'display:flex;flex-direction:column;gap:8px;' },
-                h('div', { style: 'font-size:11.5px;line-height:1.5;' },
-                  'Gặp lỗi giao diện hoặc muốn góp ý tính năng? Bấm ',
-                  h('strong', {}, 'Copy thông số máy'),
-                  ' bên dưới (không chứa nội dung truyện) rồi dán vào biểu mẫu để ',
-                  h('strong', {}, GRIM_AUTHOR),
-                  ' kiểm tra nhanh nhất nhé!'
-                ),
-                diagBox
-              )
-            ),
-            h('div', { className: 'grim-page-foot' },
-              h('button', {
-                className: 'grim-btn on', style: 'flex:1;', type: 'button', textContent: '📋 Copy thông số',
-                on: { click: () => copyTextSafe(diagTxt, '✓ Đã copy thông số máy — dán vào biểu mẫu nhé!') }
-              }),
-              h('a', {
-                className: 'grim-save-btn', href: GRIM_FEEDBACK_URL, target: '_blank', rel: 'noopener noreferrer',
-                style: 'flex:1;text-align:center;text-decoration:none;display:inline-block;'
-              }, '📝 Mở biểu mẫu ↗')
-            )
-          )
-        )
-      )
-    );
-    feedbackModal.addEventListener('pointerdown', e => { if (e.target === feedbackModal) feedbackModal.remove(); });
-    document.body.append(feedbackModal);
-  }
-
   // ==================== 16. HIỆU ỨNG PIXEL 30 FPS ====================
   function initPixelEffects() {
     const cv = h('canvas', { id: 'grim-fx-canvas' });
@@ -12569,7 +10644,6 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     syncFxLoop();
   }
 
-
   // ==================== 16B. CÁC MODULE MỚI v2.5.0 (PC/MOBILE, KEYBOARD, KAOMOJI PRO, DRAFT, SEARCH, BOOKMARK/TOC, BACKUP, SAFE MODE) ====================
   function normViKey(str) {
     return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
@@ -12611,6 +10685,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     de.setAttribute('data-grim-turnno', CFG.showTurnNo ? '1' : '0');
     de.setAttribute('data-grim-turnhover', CFG.turnActHover ? '1' : '0');
     de.setAttribute('data-grim-paused', GRIM_PAUSED ? '1' : '0');
+    de.setAttribute('data-grim-compact-prompt', CFG.compactPrompt ? '1' : '0');
     const prog = document.getElementById('grim-read-prog');
     if (prog) prog.style.setProperty('display', CFG.readingProgress && !GRIM_PAUSED ? 'block' : 'none', 'important');
   }
@@ -12634,22 +10709,15 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
       fab.style.setProperty('left', fx + 'px', 'important');
       fab.style.setProperty('top', fy + 'px', 'important');
     }
-    if (qaDock) {
-      const ox = clamp(CFG.oocX ?? 16, 6, Math.max(6, w - 48));
-      const oy = clamp(CFG.oocY ?? Math.max(80, hVal - 190), 56, Math.max(56, hVal - 58));
-      qaDock.style.setProperty('left', ox + 'px', 'important');
-      qaDock.style.setProperty('top', oy + 'px', 'important');
-    }
+
   }
   function resetFloatingPositions() {
     const w = window.innerWidth || 800, hVal = Math.max(window.innerHeight || 600, _baseInnerH);
     CFG.fabX = CFG.fabSide === 'right' ? Math.max(8, w - 58) : 14;
     CFG.fabY = clamp(Math.round(hVal * 0.42), 70, Math.max(70, hVal - 110));
-    CFG.oocX = 14;
-    CFG.oocY = Math.max(80, hVal - 170);
     saveCfg();
     document.documentElement.setAttribute('data-grim-kb', '0');
-    clampFloatingPositions();
+    
     showToast('✓ Đã đặt lại vị trí các nút nổi!');
   }
 
@@ -12680,12 +10748,12 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     document.addEventListener('focusin', () => setTimeout(updateKb, 60), true);
     document.addEventListener('focusout', () => setTimeout(updateKb, 160), true);
     window.addEventListener('orientationchange', () => {
-      setTimeout(() => { _baseInnerH = window.innerHeight || 800; syncResponsiveState(); updateKb(); clampFloatingPositions(); }, 250);
+      setTimeout(() => { _baseInnerH = window.innerHeight || 800; syncResponsiveState(); updateKb();  }, 250);
     }, { passive: true });
     window.addEventListener('resize', () => {
       updateKb();
       syncResponsiveState();
-      clampFloatingPositions();
+      
     }, { passive: true });
   }
 
@@ -12923,32 +10991,24 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     kaoAcEl.style.setProperty('top', clamp(top, 8, Math.max(8, window.innerHeight - ph - 8)) + 'px', 'important');
   }
 
-  let kaoQuickBtnEl = null;
-  function syncKaoQuickBtn() {
-    if (!CFG.kaoQuickBtn || CFG.zenMode || GRIM_PAUSED) {
-      if (kaoQuickBtnEl) kaoQuickBtnEl.remove();
-      kaoQuickBtnEl = null;
-      return;
-    }
-    const runBtn = document.querySelector('ms-run-button, run-button, button.run-button');
-    if (!runBtn || !runBtn.parentElement) return;
-    if (!kaoQuickBtnEl) {
-      kaoQuickBtnEl = h('button', {
-        id: 'grim-kao-quick-btn', type: 'button', 'data-pico': '1',
-        title: 'Mở bảng Kaomoji riêng (769 mẫu, ngữ điệu ẩn & gõ tắt)', 'aria-label': 'Mở Kaomoji',
-        on: {
-          click: e => {
-            e.preventDefault(); e.stopPropagation();
-            toggleKaoPanel(kaoQuickBtnEl);
-          }
-        }
-      });
-    }
-    const lbl = CFG.kaoIcon || '(◕‿◕)';
-    if (kaoQuickBtnEl.textContent !== lbl) kaoQuickBtnEl.textContent = lbl;
-    if (!kaoQuickBtnEl.isConnected || kaoQuickBtnEl.nextElementSibling !== runBtn) {
-      try { runBtn.parentElement.insertBefore(kaoQuickBtnEl, runBtn); } catch (e) {}
-    }
+
+  function downloadJsonFile(obj, filename) {
+    const jsonStr = JSON.stringify(obj, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3500);
+    return blob.size;
+  }
+
+  function downloadTextFile(content, filename, mime = 'text/plain;charset=utf-8') {
+    const blob = new Blob([content], { type: mime });
+    const u = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = u; a.download = filename;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 2500);
   }
 
   // --- 16B.3. Draft Recovery (Debounce 1s · Chỉ xóa sau khi xác nhận gửi thành công · Trạng thái lưu nháp) ---
@@ -12957,7 +11017,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
   let _sendConfirmTm = 0;
 
   function showDraftStatus(state, msg) {
-    if (!CFG.draftRecovery || GRIM_PAUSED || CFG.zenMode || !document.body) return;
+    if (!CFG.draftRecovery || GRIM_PAUSED || !document.body) return;
     if (!draftStatusEl) {
       draftStatusEl = h('div', { id: 'grim-draft-status', 'data-pico': '1', role: 'status', 'aria-live': 'polite' });
       document.body.append(draftStatusEl);
@@ -13560,7 +11620,7 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     document.body.append(draftsModalEl);
   }
   function checkDraftRecoveryPrompt() {
-    if (!CFG.draftRecovery || CFG.zenMode || GRIM_PAUSED) {
+    if (!CFG.draftRecovery || GRIM_PAUSED) {
       if (draftBarEl) draftBarEl.classList.remove('is-show');
       return;
     }
@@ -13612,5493 +11672,6 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     renderDraftBar();
   }
 
-  // --- 16B.4. Tìm kiếm trong hội thoại (Không dấu tiếng Việt, Ctrl+Shift+F) ---
-  let searchBarEl = null, searchPrevScroll = null;
-  function openChatSearchBar() {
-    if (GRIM_PAUSED) return;
-    if (!searchBarEl) {
-      let roleFilter = 'all'; // 'all' | 'user' | 'ai'
-      const inp = h('input', {
-        className: 'grim-input', type: 'search', placeholder: 'Tìm trong chat (không cần dấu)…', 'aria-label': 'Tìm kiếm trong cuộc trò chuyện'
-      });
-      const statSpan = h('span', { style: 'font-size:10.5px;opacity:0.8;white-space:nowrap;' }, 'DOM hiện có');
-      const listBox = h('div', { className: 'grim-search-list' });
-      const roleBtns = {};
-      const mkRole = (k, lbl) => {
-        const b = h('button', {
-          className: 'grim-btn' + (roleFilter === k ? ' on' : ''), type: 'button', style: 'padding:3px 7px;font-size:10px;',
-          textContent: lbl,
-          on: { click: () => { roleFilter = k; Object.entries(roleBtns).forEach(([id, el]) => el.classList.toggle('on', id === k)); runSearch(); } }
-        });
-        roleBtns[k] = b; return b;
-      };
-      const runSearch = () => {
-        listBox.replaceChildren();
-        const q = normViKey(inp.value);
-        const turns = Array.from(document.querySelectorAll('ms-chat-turn')).filter(t => !t.classList.contains('pico-thought-only'));
-        if (!q) {
-          statSpan.textContent = `Quét ${turns.length} lượt đã tải`;
-          return;
-        }
-        const hits = [];
-        const names = getCurrentNames();
-        turns.forEach((t, idx) => {
-          const isU = t.classList.contains('pico-user') || !!t.querySelector('.chat-turn-container.user, [data-turn-role="User"]');
-          if (roleFilter === 'user' && !isU) return;
-          if (roleFilter === 'ai' && isU) return;
-          const nodes = Array.from(t.querySelectorAll('ms-text-chunk, ms-cmark-node')).filter(n => !n.closest(THOUGHT_ALL_SEL) && !n.closest('[data-pico]'));
-          const raw = nodes.map(n => n.textContent || '').join(' ').replace(/\s+/g, ' ').trim();
-          if (!raw) return;
-          // Ánh xạ vị trí chuẩn hóa -> vị trí thật trong chuỗi gốc để trích đoạn không bị lệch dấu/khoảng trắng
-          let nRaw = '';
-          const idxMap = [];
-          for (let ci = 0; ci < raw.length; ci++) {
-            const piece = raw[ci].normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9\s]/g, '');
-            for (let pi = 0; pi < piece.length; pi++) {
-              nRaw += piece[pi];
-              idxMap.push(ci);
-            }
-          }
-          const pos = nRaw.indexOf(q);
-          if (pos >= 0) {
-            const origStart = idxMap[pos] ?? 0;
-            const origEnd = (idxMap[Math.min(idxMap.length - 1, pos + q.length - 1)] ?? origStart) + 1;
-            const snipStart = Math.max(0, origStart - 30);
-            const snipEnd = Math.min(raw.length, Math.max(snipStart + 115, origEnd + 55));
-            const snip = (snipStart > 0 ? '…' : '') + raw.slice(snipStart, snipEnd) + (snipEnd < raw.length ? '…' : '');
-            hits.push({ turn: t, idx, isU, role: isU ? names.u : names.a, snip });
-          }
-        });
-        statSpan.textContent = `${hits.length} kết quả / ${turns.length} lượt đã tải`;
-        if (!hits.length) {
-          listBox.append(h('div', { style: 'font-size:11px;opacity:0.75;text-align:center;padding:8px;' }, 'Không tìm thấy trong các lượt đã tải trong DOM.'));
-          return;
-        }
-        hits.slice(0, 60).forEach(hit => {
-          listBox.append(h('button', {
-            type: 'button', className: 'grim-search-hit',
-            on: {
-              click: () => {
-                if (hit.turn.classList.contains('grim-collapsed')) { antiLagExtra = 99999; applyAntiLag(); }
-                const sc = getScrollParent(hit.turn);
-                scrollToTurnEl(hit.turn, sc);
-                document.querySelectorAll('ms-chat-turn.grim-find-flash').forEach(x => x.classList.remove('grim-find-flash'));
-                hit.turn.classList.add('grim-find-flash');
-                setTimeout(() => hit.turn.classList.remove('grim-find-flash'), 2200);
-              }
-            }
-          }, h('b', {}, `#${hit.idx + 1} · ${hit.role}`), hit.snip));
-        });
-      };
-      inp.addEventListener('input', runSearch);
-      const closeSearch = (restorePos = false) => {
-        searchBarEl.classList.remove('is-open');
-        if (restorePos && searchPrevScroll) {
-          const { sc, y } = searchPrevScroll;
-          if (sc === document.documentElement || sc === document.body) window.scrollTo({ top: y, behavior: 'smooth' });
-          else if (sc && sc.isConnected) sc.scrollTo({ top: y, behavior: 'smooth' });
-        }
-      };
-      searchBarEl = h('div', { id: 'grim-search-bar', 'data-pico': '1', role: 'search' },
-        h('div', { style: 'display:flex;gap:5px;align-items:center;' },
-          inp,
-          h('button', { className: 'grim-btn', type: 'button', style: 'padding:4px 8px;font-size:10px;flex:none;', title: 'Quay lại vị trí trước khi tìm', textContent: '↩️', on: { click: () => closeSearch(true) } }),
-          h('button', { className: 'grim-close-x', type: 'button', textContent: '✕', on: { click: () => closeSearch(false) } })
-        ),
-        h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;' },
-          h('div', { style: 'display:flex;gap:4px;' }, mkRole('all', 'Tất cả'), mkRole('ai', 'AI'), mkRole('user', 'User')),
-          statSpan
-        ),
-        h('div', { style: 'font-size:9.5px;opacity:0.68;' }, 'Chỉ tìm trong nội dung hội thoại đã được tải trong DOM hiện tại.'),
-        listBox
-      );
-      searchBarEl._focusInp = () => { inp.focus(); inp.select(); runSearch(); };
-      document.body.append(searchBarEl);
-    }
-    const turns = getNavigableTurns();
-    const sc = getScrollParent(turns[0] || null);
-    searchPrevScroll = { sc, y: (sc === document.documentElement || sc === document.body) ? window.scrollY : (sc ? sc.scrollTop : 0) };
-    searchBarEl.classList.add('is-open');
-    setTimeout(() => searchBarEl._focusInp && searchBarEl._focusInp(), 30);
-  }
-
-  // --- 16B.5. Bookmark vị trí đọc, Tiếp tục đọc & Mục lục Chương tự động ---
-  let resumePillEl = null, _resumeShownForChat = '';
-  function getTurnStableId(turn, fallbackIdx) {
-    return (turn && turn.id) ? turn.id : ('idx:' + fallbackIdx);
-  }
-  function getTurnFingerprint(turn, idx) {
-    try {
-      const body = getTurnPreviewSnippet(turn, idx).body || '';
-      if (!body || body.startsWith('(Lượt chưa tải')) return '';
-      return normViKey(body).slice(0, 48);
-    } catch (e) { return ''; }
-  }
-  function findTurnByRef(refId, fallbackIdx, fp = '') {
-    if (refId && !String(refId).startsWith('idx:')) {
-      const byId = document.getElementById(refId);
-      if (byId) return byId;
-    }
-    const list = getNavigableTurns();
-    if (!list.length) return null;
-    if (fp && fp.length >= 8) {
-      let best = null, bestDist = Infinity;
-      for (let i = 0; i < list.length; i++) {
-        const curFp = getTurnFingerprint(list[i], i);
-        if (curFp && (curFp.startsWith(fp.slice(0, 24)) || curFp.includes(fp.slice(0, 24)))) {
-          const dist = Math.abs(i - (fallbackIdx || 0));
-          if (dist < bestDist) { bestDist = dist; best = list[i]; }
-        }
-      }
-      if (best) return best;
-    }
-    return list[clamp(fallbackIdx || 0, 0, Math.max(0, list.length - 1))] || null;
-  }
-  function addTurnBookmark(turn) {
-    const cid = getChatId();
-    const list = getNavigableTurns();
-    const idx = Math.max(0, list.indexOf(turn));
-    const snip = getTurnPreviewSnippet(turn, idx).body.slice(0, 70);
-    const fp = getTurnFingerprint(turn, idx);
-    const note = prompt(`Đặt tên / ghi chú cho Bookmark tại lượt #${idx + 1}:`, snip || `Mốc #${idx + 1}`);
-    if (note === null) return;
-    if (!Array.isArray(BOOKMARKS_MAP[cid])) BOOKMARKS_MAP[cid] = [];
-    BOOKMARKS_MAP[cid].unshift({
-      id: 'bm' + Date.now(),
-      ref: getTurnStableId(turn, idx),
-      idx,
-      fp,
-      note: (note.trim() || `Lượt #${idx + 1}`).slice(0, 80),
-      ts: Date.now()
-    });
-    if (BOOKMARKS_MAP[cid].length > 30) BOOKMARKS_MAP[cid].length = 30;
-    saveBookmarks();
-    showToast(`🔖 Đã lưu Bookmark tại lượt #${idx + 1}!`);
-  }
-  function scanChapterTOC() {
-    const list = getNavigableTurns();
-    const outToc = [];
-    const rx = /^(?:chương|hồi|phần|chapter|act)\s+[0-9ivxlcdm]+/i;
-    list.forEach((t, idx) => {
-      if (t.classList.contains('pico-user')) return;
-      const head = t.querySelector('h1, h2, h3');
-      let title = head ? (head.textContent || '').trim() : '';
-      if (!title) {
-        const firstP = t.querySelector('p, ms-text-chunk');
-        const line = ((firstP ? firstP.textContent : '') || '').split('\n')[0].trim();
-        if (rx.test(line)) title = line;
-      }
-      if (title) outToc.push({ idx, ref: getTurnStableId(t, idx), title: title.slice(0, 68) });
-    });
-    return outToc;
-  }
-  let _readPosTm = 0;
-  function trackReadingProgressAndPos() {
-    if (GRIM_PAUSED) return;
-    const turns = getNavigableTurns();
-    if (!turns.length) return;
-    const sc = getScrollParent(turns[0]);
-    const isDoc = (sc === document.documentElement || sc === document.body);
-    const maxS = isDoc ? Math.max(1, document.documentElement.scrollHeight - window.innerHeight) : Math.max(1, sc.scrollHeight - sc.clientHeight);
-    const curS = isDoc ? window.scrollY : sc.scrollTop;
-    const pct = clamp(Math.round((curS / maxS) * 100), 0, 100);
-    let prog = document.getElementById('grim-read-prog');
-    if (!prog && document.body) {
-      prog = h('div', { id: 'grim-read-prog', 'data-pico': '1', 'aria-hidden': 'true' }, h('i', {}));
-      document.body.append(prog);
-    }
-    if (prog && prog.firstElementChild) prog.firstElementChild.style.width = pct + '%';
-
-    clearTimeout(_readPosTm);
-    _readPosTm = setTimeout(() => {
-      const cid = getChatId();
-      if (!cid || cid === 'root' || turns.length < 3) return;
-      const anchorY = window.innerHeight * 0.28;
-      let activeIdx = 0;
-      for (let i = 0; i < turns.length; i++) {
-        const r = turns[i].getBoundingClientRect();
-        if (r.height > 0 && r.bottom >= anchorY) { activeIdx = i; break; }
-      }
-      READPOS_MAP[cid] = { idx: activeIdx, ref: getTurnStableId(turns[activeIdx], activeIdx), fp: getTurnFingerprint(turns[activeIdx], activeIdx), pct, ts: Date.now() };
-      const keys = Object.keys(READPOS_MAP);
-      if (keys.length > 60) {
-        keys.sort((a, b) => (READPOS_MAP[b].ts || 0) - (READPOS_MAP[a].ts || 0));
-        keys.slice(60).forEach(k => delete READPOS_MAP[k]);
-      }
-      saveReadPos();
-      updateReadingStatsUI();
-    }, 900);
-  }
-  function checkResumeReadingPill() {
-    if (GRIM_PAUSED) return;
-    const cid = getChatId();
-    if (!cid || cid === 'root' || _resumeShownForChat === cid) return;
-    const saved = READPOS_MAP[cid];
-    const turns = getNavigableTurns();
-    if (!saved || saved.idx < 2 || turns.length < 5) return;
-    _resumeShownForChat = cid;
-    if (!resumePillEl) {
-      resumePillEl = h('div', { id: 'grim-resume-pill', 'data-pico': '1' });
-      document.body.append(resumePillEl);
-    }
-    resumePillEl.replaceChildren(
-      h('span', {}, `📖 Đang đọc dở ở lượt #${saved.idx + 1} (${saved.pct || 0}%)`),
-      h('button', {
-        className: 'grim-btn on', type: 'button', style: 'padding:3px 9px;font-size:10.5px;', textContent: 'Tiếp tục đọc',
-        on: {
-          click: () => {
-            const target = findTurnByRef(saved.ref, saved.idx, saved.fp || '');
-            if (target) {
-              if (target.classList.contains('grim-collapsed')) { antiLagExtra = 99999; applyAntiLag(); }
-              scrollToTurnEl(target, getScrollParent(target));
-            }
-            resumePillEl.classList.remove('is-show');
-          }
-        }
-      }),
-      h('button', {
-        className: 'grim-btn', type: 'button', style: 'padding:3px 7px;font-size:10px;', textContent: '✕',
-        on: { click: () => resumePillEl.classList.remove('is-show') }
-      })
-    );
-    resumePillEl.classList.add('is-show');
-    setTimeout(() => { if (resumePillEl) resumePillEl.classList.remove('is-show'); }, 11000);
-  }
-
-  let _lastReadStatsText = '';
-  function computeReadingStats() {
-    const all = Array.from(document.querySelectorAll('ms-chat-turn')).filter(t => !t.classList.contains('pico-thought-only') && !t.classList.contains('pico-pruned') && !t.classList.contains('grim-is-thought'));
-    let words = 0;
-    for (let i = 0; i < all.length; i++) {
-      const nodes = all[i].querySelectorAll('ms-text-chunk, ms-cmark-node');
-      for (let j = 0; j < nodes.length; j++) {
-        if (nodes[j].closest(THOUGHT_ALL_SEL) || nodes[j].closest('[data-pico]')) continue;
-        const t = (nodes[j].textContent || '').trim();
-        if (t) words += t.split(/\s+/).length;
-      }
-    }
-    const mins = Math.max(1, Math.round(words / 250));
-    return { words, mins, turns: all.length };
-  }
-  function updateReadingStatsUI() {
-    if (!CFG.readingStats) {
-      const z = document.getElementById('grim-zen-stat');
-      if (z) z.style.display = 'none';
-      return;
-    }
-    const st = computeReadingStats();
-    _lastReadStatsText = `${st.words.toLocaleString('vi-VN')} từ · ~${st.mins} phút`;
-    const z = document.getElementById('grim-zen-stat');
-    if (z) { z.style.display = ''; z.textContent = _lastReadStatsText; }
-    const hf = document.getElementById('grim-hub-stat');
-    if (hf) hf.textContent = _lastReadStatsText;
-  }
-
-  // --- 16B.6. Sao lưu & Khôi phục JSON chuẩn chung xuyên 3 theme (Kiểm tra sâu + 2 chế độ Giao diện / Đầy đủ) ---
-  const isPlainObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
-  const SAFE_HEX_RX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
-  const cleanHex = (v, fb = '') => (typeof v === 'string' && SAFE_HEX_RX.test(v.trim())) ? v.trim().toUpperCase() : fb;
-  const cleanStr = (v, maxLen = 120, fb = '') => (typeof v === 'string') ? v.slice(0, maxLen) : fb;
-  const cleanNum = (v, min, max, fb) => (typeof v === 'number' && Number.isFinite(v)) ? clamp(v, min, max) : fb;
-  const cleanBool = (v, fb) => (typeof v === 'boolean') ? v : fb;
-  const cleanEnum = (v, allowed, fb) => (typeof v === 'string' && allowed.includes(v)) ? v : fb;
-  const isSafeKey = k => typeof k === 'string' && k.length > 0 && k.length <= 96 && k !== '__proto__' && k !== 'constructor' && k !== 'prototype';
-
-  function sanitizeImportedCfg(raw) {
-    if (!isPlainObj(raw)) return null;
-    const out = {};
-    const validThemes = THEMES.map(t => t.id);
-    const validBody = FONTS.body.map(f => f.id);
-    const validHead = FONTS.head.map(f => f.id);
-    const validCode = FONTS.code.map(f => f.id);
-    const validEmph = Object.keys(EMPH_MODES);
-    const validPresets = Object.keys(PRESET_BGS);
-    const validPats = Object.keys(BG_PATTERNS);
-    const validFx = Object.keys(FX_ITEMS);
-    const validSounds = Object.keys(SOUND_ITEMS);
-
-    if ('skin' in raw) out.skin = cleanEnum(raw.skin, getSkinIds(), DEFAULT_CFG.skin);
-    if ('theme' in raw) out.theme = cleanEnum(raw.theme, validThemes, DEFAULT_CFG.theme);
-    if (isPlainObj(raw.cat)) {
-      const cOut = Object.assign({}, DEFAULT_CFG.cat, CFG.cat);
-      if ('theme' in raw.cat) cOut.theme = cleanEnum(raw.cat.theme, Object.keys(CAT_THEMES), DEFAULT_CFG.cat.theme);
-      if ('palette' in raw.cat) cOut.palette = cleanEnum(raw.cat.palette, Object.keys(CAT_PALETTES), DEFAULT_CFG.cat.palette);
-      if ('bgStyle' in raw.cat) cOut.bgStyle = cleanEnum(raw.cat.bgStyle, Object.keys(CAT_BG_PATTERNS), DEFAULT_CFG.cat.bgStyle);
-      if ('bqStyle' in raw.cat) cOut.bqStyle = cleanEnum(raw.cat.bqStyle, Object.keys(CAT_BOX_STYLES), DEFAULT_CFG.cat.bqStyle);
-      if ('codeStyle' in raw.cat) cOut.codeStyle = cleanEnum(raw.cat.codeStyle, Object.keys(CAT_BOX_STYLES), DEFAULT_CFG.cat.codeStyle);
-      if ('artStyle' in raw.cat) cOut.artStyle = cleanEnum(raw.cat.artStyle, ['pixel', 'vector'], DEFAULT_CFG.cat.artStyle);
-      if ('opacity' in raw.cat) cOut.opacity = cleanNum(raw.cat.opacity, 0.15, 1, DEFAULT_CFG.cat.opacity);
-      if ('codeOpacity' in raw.cat) cOut.codeOpacity = cleanNum(raw.cat.codeOpacity, 0.15, 1, DEFAULT_CFG.cat.codeOpacity);
-      if ('bgDim' in raw.cat) cOut.bgDim = cleanNum(raw.cat.bgDim, 0, 0.85, DEFAULT_CFG.cat.bgDim);
-      for (const bk of ['bordered', 'shadowed', 'showTurnAvatar', 'userPickedFont', 'userPickedHeadFont', 'userPickedCodeFont']) {
-        if (bk in raw.cat) cOut[bk] = cleanBool(raw.cat[bk], DEFAULT_CFG.cat[bk]);
-      }
-      if (isPlainObj(raw.cat.custom)) {
-        cOut.custom = Object.assign({}, DEFAULT_CFG.cat.custom);
-        for (const ck of ['p', 'c', 's', 'b', 'a']) {
-          if (raw.cat.custom[ck]) cOut.custom[ck] = cleanHex(raw.cat.custom[ck], DEFAULT_CFG.cat.custom[ck]);
-        }
-      }
-      out.cat = cOut;
-    }
-    if (isPlainObj(raw.y2k)) {
-      const yOut = Object.assign({}, DEFAULT_CFG.y2k, CFG.y2k);
-      if ('theme' in raw.y2k) yOut.theme = cleanEnum(raw.y2k.theme, Y2K_THEMES.map(t => t.id), DEFAULT_CFG.y2k.theme);
-      if ('frameMode' in raw.y2k) yOut.frameMode = cleanEnum(raw.y2k.frameMode, Object.keys(Y2K_FRAME_MODES), DEFAULT_CFG.y2k.frameMode);
-      if ('boxStyle' in raw.y2k) yOut.boxStyle = cleanEnum(raw.y2k.boxStyle, Object.keys(Y2K_BOX_MODES), DEFAULT_CFG.y2k.boxStyle);
-      if ('bgStyle' in raw.y2k) yOut.bgStyle = cleanEnum(raw.y2k.bgStyle, Object.keys(Y2K_BG_STYLES), DEFAULT_CFG.y2k.bgStyle);
-      if ('chatBgStyle' in raw.y2k) yOut.chatBgStyle = cleanEnum(raw.y2k.chatBgStyle, Object.keys(Y2K_CHAT_BG_STYLES), DEFAULT_CFG.y2k.chatBgStyle);
-      if ('opacity' in raw.y2k) yOut.opacity = cleanNum(raw.y2k.opacity, 0.1, 1, DEFAULT_CFG.y2k.opacity);
-      if ('bgDim' in raw.y2k) yOut.bgDim = cleanNum(raw.y2k.bgDim, 0, 0.85, DEFAULT_CFG.y2k.bgDim);
-      for (const bk of ['bordered', 'rounded', 'shadowed', 'showTurnAvatar']) {
-        if (bk in raw.y2k) yOut[bk] = cleanBool(raw.y2k[bk], DEFAULT_CFG.y2k[bk]);
-      }
-      if (isPlainObj(raw.y2k.custom)) {
-        yOut.custom = Object.assign({}, DEFAULT_CFG.y2k.custom);
-        for (const ck of ['p', 'c', 's', 'b', 'a']) {
-          if (raw.y2k.custom[ck]) yOut.custom[ck] = cleanHex(raw.y2k.custom[ck], DEFAULT_CFG.y2k.custom[ck]);
-        }
-      }
-      out.y2k = yOut;
-    }
-    if (isPlainObj(raw.dreamcore)) {
-      const dOut = Object.assign({}, DEFAULT_CFG.dreamcore, CFG.dreamcore);
-      if ('branch' in raw.dreamcore) dOut.branch = cleanEnum(raw.dreamcore.branch, Object.keys(DREAMCORE_BRANCHES), DEFAULT_CFG.dreamcore.branch);
-      if ('glitchLvl' in raw.dreamcore) dOut.glitchLvl = cleanEnum(raw.dreamcore.glitchLvl, ['off', 'soft', 'mid'], DEFAULT_CFG.dreamcore.glitchLvl);
-      if ('opacity' in raw.dreamcore) dOut.opacity = cleanNum(raw.dreamcore.opacity, 0.2, 1, DEFAULT_CFG.dreamcore.opacity);
-      if ('bgDim' in raw.dreamcore) dOut.bgDim = cleanNum(raw.dreamcore.bgDim, 0, 0.85, DEFAULT_CFG.dreamcore.bgDim);
-      for (const bk of ['asymmetric', 'scanlines', 'tickerBar', 'turnFooter', 'showTurnAvatar']) {
-        if (bk in raw.dreamcore) dOut[bk] = cleanBool(raw.dreamcore[bk], DEFAULT_CFG.dreamcore[bk]);
-      }
-      for (const ck of ['customBg', 'customPri', 'customAlert']) {
-        if (ck in raw.dreamcore) dOut[ck] = raw.dreamcore[ck] === '' ? '' : cleanHex(raw.dreamcore[ck], '');
-      }
-      out.dreamcore = dOut;
-    }
-    if ('customCss' in raw && typeof raw.customCss === 'string') {
-      out.customCss = sanitizeHotfixCss(raw.customCss).slice(0, 40000);
-    }
-    if ('mode' in raw) out.mode = cleanEnum(raw.mode, ['auto', 'dark', 'light'], DEFAULT_CFG.mode);
-    if (isPlainObj(raw.custom)) {
-      out.custom = {
-        p: cleanHex(raw.custom.p, DEFAULT_CFG.custom.p),
-        c: cleanHex(raw.custom.c, DEFAULT_CFG.custom.c),
-        s: cleanHex(raw.custom.s, DEFAULT_CFG.custom.s),
-        b: cleanHex(raw.custom.b, DEFAULT_CFG.custom.b),
-        a: cleanHex(raw.custom.a, DEFAULT_CFG.custom.a)
-      };
-    }
-    for (const ck of ['customText', 'customBold', 'customCode', 'customQuote', 'customEm', 'customMdBorder']) {
-      if (ck in raw) out[ck] = raw[ck] === '' ? '' : cleanHex(raw[ck], '');
-    }
-    if ('bodyFont' in raw) out.bodyFont = cleanEnum(sanitizeFontId('body', raw.bodyFont), validBody, DEFAULT_CFG.bodyFont);
-    if ('headFont' in raw) out.headFont = cleanEnum(sanitizeFontId('head', raw.headFont), validHead, DEFAULT_CFG.headFont);
-    if ('codeFont' in raw) out.codeFont = cleanEnum(sanitizeFontId('code', raw.codeFont), validCode, DEFAULT_CFG.codeFont);
-    if ('fontSize' in raw) out.fontSize = cleanNum(raw.fontSize, 11, 28, DEFAULT_CFG.fontSize);
-    if ('codeFontScale' in raw) out.codeFontScale = cleanNum(raw.codeFontScale, 0.65, 1, DEFAULT_CFG.codeFontScale);
-    if ('lineHeight' in raw) out.lineHeight = cleanNum(raw.lineHeight, 1.2, 2.6, DEFAULT_CFG.lineHeight);
-    if ('letterSpacing' in raw) out.letterSpacing = cleanNum(raw.letterSpacing, -1, 4, DEFAULT_CFG.letterSpacing);
-    if ('paraGap' in raw) out.paraGap = cleanNum(raw.paraGap, 0, 2.5, DEFAULT_CFG.paraGap);
-    if ('bgPreset' in raw) out.bgPreset = cleanEnum(raw.bgPreset, validPresets, DEFAULT_CFG.bgPreset);
-    if ('bgPattern' in raw) out.bgPattern = cleanEnum(raw.bgPattern, validPats, DEFAULT_CFG.bgPattern);
-    if ('opacity' in raw) out.opacity = cleanNum(raw.opacity, 0, 1, DEFAULT_CFG.opacity);
-    if ('bgOpacity' in raw) out.bgOpacity = cleanNum(raw.bgOpacity, 0, 1, DEFAULT_CFG.bgOpacity);
-    if ('bgDim' in raw) out.bgDim = cleanNum(raw.bgDim, 0, 0.85, DEFAULT_CFG.bgDim);
-    if ('bgBlur' in raw) out.bgBlur = cleanNum(raw.bgBlur, 0, 24, DEFAULT_CFG.bgBlur);
-    if ('emphStyle' in raw) out.emphStyle = cleanEnum(raw.emphStyle, validEmph, DEFAULT_CFG.emphStyle);
-    if ('castPos' in raw) out.castPos = cleanEnum(raw.castPos, ['topbar', 'prompt', 'none'], DEFAULT_CFG.castPos);
-    if ('oocPos' in raw) out.oocPos = cleanEnum(raw.oocPos, ['start', 'end'], DEFAULT_CFG.oocPos);
-    if ('antiLagKeep' in raw) out.antiLagKeep = Math.round(cleanNum(raw.antiLagKeep, 2, 100, DEFAULT_CFG.antiLagKeep));
-    if ('fxDensity' in raw) out.fxDensity = cleanNum(raw.fxDensity, 0.1, 2.5, DEFAULT_CFG.fxDensity);
-    if ('soundType' in raw) out.soundType = cleanEnum(raw.soundType, validSounds, DEFAULT_CFG.soundType);
-    if ('soundVol' in raw) out.soundVol = cleanNum(raw.soundVol, 0, 1, DEFAULT_CFG.soundVol);
-    if ('ttsVoice' in raw) out.ttsVoice = cleanStr(raw.ttsVoice, 120, '');
-    if ('ttsRate' in raw) out.ttsRate = cleanNum(raw.ttsRate, 0.5, 2.2, DEFAULT_CFG.ttsRate);
-    if ('ttsPitch' in raw) out.ttsPitch = cleanNum(raw.ttsPitch, 0.5, 1.8, DEFAULT_CFG.ttsPitch);
-    if ('ttsVol' in raw) out.ttsVol = cleanNum(raw.ttsVol, 0, 1, DEFAULT_CFG.ttsVol);
-    if ('bookFont' in raw) out.bookFont = cleanEnum(raw.bookFont, ['serif', 'sans', 'mono'], DEFAULT_CFG.bookFont);
-    if ('bookSize' in raw) out.bookSize = cleanNum(raw.bookSize, 10, 22, DEFAULT_CFG.bookSize);
-    if ('bookPaper' in raw) out.bookPaper = cleanEnum(raw.bookPaper, ['cream', 'white', 'sepia', 'dark'], DEFAULT_CFG.bookPaper);
-    if ('bookChapEvery' in raw) out.bookChapEvery = Math.round(cleanNum(raw.bookChapEvery, 1, 50, DEFAULT_CFG.bookChapEvery));
-    if ('kaoMode' in raw) out.kaoMode = cleanEnum(raw.kaoMode, ['insert', 'copy'], DEFAULT_CFG.kaoMode);
-    if ('pipSize' in raw) out.pipSize = cleanEnum(raw.pipSize, ['slim', 'mini', 'standard'], DEFAULT_CFG.pipSize);
-    if ('cmdSubTab' in raw) out.cmdSubTab = cleanEnum(raw.cmdSubTab, ['main', 'user'], DEFAULT_CFG.cmdSubTab);
-    if ('userSheetUrl' in raw) out.userSheetUrl = normExternalUrl(raw.userSheetUrl || '');
-    if ('nameUser' in raw) out.nameUser = cleanStr(raw.nameUser, 42, DEFAULT_CFG.nameUser);
-    if ('nameAI' in raw) out.nameAI = cleanStr(raw.nameAI, 42, DEFAULT_CFG.nameAI);
-    if ('kaoIcon' in raw) out.kaoIcon = cleanStr(raw.kaoIcon, 28, '');
-    if ('uiMode' in raw) out.uiMode = cleanEnum(raw.uiMode, ['auto', 'pc', 'mobile'], DEFAULT_CFG.uiMode);
-    if ('density' in raw) out.density = cleanEnum(raw.density, ['minimal', 'standard', 'full'], DEFAULT_CFG.density);
-    if ('ctrlSize' in raw) out.ctrlSize = cleanEnum(raw.ctrlSize, ['standard', 'large'], DEFAULT_CFG.ctrlSize);
-    if ('fxMode' in raw) out.fxMode = cleanEnum(raw.fxMode, ['auto', 'full', 'reduced'], DEFAULT_CFG.fxMode);
-    if ('fabSide' in raw) out.fabSide = cleanEnum(raw.fabSide, ['left', 'right'], DEFAULT_CFG.fabSide);
-    if ('turnActPos' in raw) out.turnActPos = cleanEnum(raw.turnActPos, ['tap', 'top', 'bottom', 'both'], DEFAULT_CFG.turnActPos);
-    if ('scrubberMode' in raw) out.scrubberMode = cleanEnum(raw.scrubberMode, ['off', 'mobile', 'both'], DEFAULT_CFG.scrubberMode);
-    if ('dialogueHighlight' in raw) out.dialogueHighlight = cleanEnum(raw.dialogueHighlight, ['always', 'zen', 'off'], DEFAULT_CFG.dialogueHighlight);
-    if ('fabOpacity' in raw) out.fabOpacity = cleanNum(raw.fabOpacity, 0.2, 1, DEFAULT_CFG.fabOpacity);
-    if ('maskGesture' in raw) out.maskGesture = cleanEnum(raw.maskGesture, ['off', 'dbl', 'triple'], DEFAULT_CFG.maskGesture);
-    if ('maskTheme' in raw) out.maskTheme = cleanEnum(raw.maskTheme, ['doc', 'sheet', 'wiki'], DEFAULT_CFG.maskTheme);
-    if ('fabX' in raw) out.fabX = Math.round(cleanNum(raw.fabX, 6, 4000, DEFAULT_CFG.fabX));
-    if ('fabY' in raw) out.fabY = Math.round(cleanNum(raw.fabY, 50, 4000, DEFAULT_CFG.fabY));
-    if ('oocX' in raw) out.oocX = Math.round(cleanNum(raw.oocX, 6, 4000, DEFAULT_CFG.oocX));
-    if ('oocY' in raw && raw.oocY != null) out.oocY = Math.round(cleanNum(raw.oocY, 50, 4000, 200));
-
-    for (const bk of [
-      'useCustomBg', 'showTurnSpeakers', 'showTurnNo', 'showOocBar', 'hideThinking', 'zenMode', 'zenHideUser',
-      'antiLag', 'introOn', 'fxEnabled', 'soundOn', 'ttsEnabled', 'antiLagAutoFold', 'idleSleep', 'bookCleanOoc',
-      'showMobileScrubber', 'annOn', 'turboRender', 'freezeSys', 'bgKeepAlive', 'antiLagAuto', 'showTurnActions',
-      'turnActHover', 'draftRecovery', 'readingProgress', 'readingStats', 'autoSaveProfile', 'kaoTone', 'kaoAc', 'sysCmdAc', 'sysCmdAutoScan',
-      'kaoAutoEscape', 'kaoQuickBtn', 'splitModeColors', 'autoCleanOoc', 'swipeEnabled', 'charLinkAuto', 'gmailLogAuto', 'safeMode'
-    ]) {
-      if (bk in raw) out[bk] = cleanBool(raw[bk], DEFAULT_CFG[bk]);
-    }
-    if (Array.isArray(raw.fxList)) {
-      out.fxList = raw.fxList.filter(x => validFx.includes(x)).slice(0, 10);
-    }
-    if (Array.isArray(raw.pinnedHub)) {
-      const validPins = [...ALL_HUB_PINS, 'charLinks', 'recap', 'mask'];
-      const pins = raw.pinnedHub.filter(x => validPins.includes(x)).slice(0, 20);
-      if (pins.length) out.pinnedHub = pins;
-    }
-    if (isPlainObj(raw.partStyle)) {
-      const ps = JSON.parse(JSON.stringify(DEFAULT_CFG.partStyle));
-      for (const pk of ['quote', 'bold', 'em']) {
-        if (!isPlainObj(raw.partStyle[pk])) continue;
-        const src = raw.partStyle[pk];
-        ps[pk].style = (src.style === 'inherit' || validEmph.includes(src.style)) ? src.style : 'inherit';
-        ps[pk].colorMode = cleanEnum(src.colorMode, ['bg', 'both'], 'both');
-        ps[pk].bg = src.bg ? cleanHex(src.bg, '') : '';
-        ps[pk].bgAlpha = Math.round(cleanNum(src.bgAlpha, 6, 70, ps[pk].bgAlpha));
-        if (pk === 'quote') ps[pk].weight = Math.round(cleanNum(src.weight, 400, 700, 600));
-      }
-      out.partStyle = ps;
-    }
-    if (isPlainObj(raw.btnStyle)) {
-      const bs = JSON.parse(JSON.stringify(DEFAULT_CFG.btnStyle));
-      bs.enabled = cleanBool(raw.btnStyle.enabled, false);
-      bs.runSeparate = cleanBool(raw.btnStyle.runSeparate, false);
-      bs.runC1 = raw.btnStyle.runC1 ? cleanHex(raw.btnStyle.runC1, '') : '';
-      bs.runC2 = raw.btnStyle.runC2 ? cleanHex(raw.btnStyle.runC2, '') : '';
-      for (const grp of ['topbar', 'input', 'turn']) {
-        if (!isPlainObj(raw.btnStyle[grp])) continue;
-        const g0 = raw.btnStyle[grp];
-        bs[grp] = {
-          type: cleanEnum(g0.type, ['solid', 'gradient'], 'solid'),
-          c1: g0.c1 ? cleanHex(g0.c1, '') : '',
-          c2: g0.c2 ? cleanHex(g0.c2, '') : '',
-          deg: Math.round(cleanNum(g0.deg, 0, 360, 135)),
-          icon: g0.icon ? cleanHex(g0.icon, '') : ''
-        };
-      }
-      out.btnStyle = bs;
-    }
-    if (isPlainObj(raw.modeColors)) {
-      const mc = { light: null, dark: null };
-      for (const mk of ['light', 'dark']) {
-        if (!isPlainObj(raw.modeColors[mk])) continue;
-        const s0 = raw.modeColors[mk];
-        mc[mk] = {
-          theme: cleanEnum(s0.theme, validThemes, DEFAULT_CFG.theme),
-          custom: isPlainObj(s0.custom) ? {
-            p: cleanHex(s0.custom.p, DEFAULT_CFG.custom.p),
-            c: cleanHex(s0.custom.c, DEFAULT_CFG.custom.c),
-            s: cleanHex(s0.custom.s, DEFAULT_CFG.custom.s),
-            b: cleanHex(s0.custom.b, DEFAULT_CFG.custom.b),
-            a: cleanHex(s0.custom.a, DEFAULT_CFG.custom.a)
-          } : JSON.parse(JSON.stringify(DEFAULT_CFG.custom)),
-          customText: s0.customText ? cleanHex(s0.customText, '') : '',
-          customBold: s0.customBold ? cleanHex(s0.customBold, '') : '',
-          customCode: s0.customCode ? cleanHex(s0.customCode, '') : '',
-          customQuote: s0.customQuote ? cleanHex(s0.customQuote, '') : '',
-          customEm: s0.customEm ? cleanHex(s0.customEm, '') : '',
-          customMdBorder: s0.customMdBorder ? cleanHex(s0.customMdBorder, '') : ''
-        };
-      }
-      out.modeColors = mc;
-    }
-    return Object.keys(out).length ? out : null;
-  }
-
-  const BACKUP_SCHEMAS = {
-    theme_pack: 'grimoire_theme_pack_v1',
-    full_backup: 'grimoire_full_backup_v1',
-    custom_css: 'grimoire_custom_css_v1',
-    legacy: 'meoxu_theme_backup_v1'
-  };
-  const THEME_PACK_CFG_KEYS = [
-    'skin', 'theme', 'cat', 'y2k', 'dreamcore', 'mode', 'custom',
-    'customText', 'customBold', 'customCode', 'customQuote', 'customEm', 'customMdBorder',
-    'bodyFont', 'headFont', 'codeFont', 'fontSize', 'codeFontScale', 'lineHeight', 'letterSpacing', 'paraGap',
-    'bgPreset', 'bgPattern', 'useCustomBg', 'opacity', 'bgOpacity', 'bgDim', 'bgBlur',
-    'emphStyle', 'partStyle', 'fxEnabled', 'fxList', 'fxDensity', 'soundType', 'castPos',
-    'splitModeColors', 'modeColors', 'btnStyle', 'fabOpacity', 'customCss'
-  ];
-  const SCHEMA_LABELS = {
-    grimoire_theme_pack_v1: '🎨 Gói Giao diện (theme_pack_v1)',
-    grimoire_full_backup_v1: '📦 Sao lưu Đầy đủ (full_backup_v1)',
-    grimoire_custom_css_v1: '🧩 Gói Custom CSS (custom_css_v1)',
-    meoxu_theme_backup_v1: '📜 Bản sao lưu cũ (meoxu_theme_backup_v1)'
-  };
-
-  function validateAndSanitizeBackup(parsed) {
-    const allowedSchemas = Object.values(BACKUP_SCHEMAS);
-    if (!isPlainObj(parsed) || !allowedSchemas.includes(parsed.schema) || !isPlainObj(parsed.data)) {
-      return { ok: false, error: 'File JSON không đúng chuẩn Grimoire (hỗ trợ grimoire_theme_pack_v1, grimoire_full_backup_v1, grimoire_custom_css_v1 hoặc meoxu_theme_backup_v1)!' };
-    }
-    const schema = parsed.schema;
-    const d = parsed.data;
-    const clean = {};
-    const stats = {};
-    const emptiedByCorruption = [];
-    const intentionallyEmpty = [];
-    const fieldWarnings = [];
-    let validSections = 0, totalRaw = 0, totalKept = 0, totalDropped = 0;
-
-    const recordSec = (secKey, rawN, keptN) => {
-      const dropped = Math.max(0, rawN - keptN);
-      stats[secKey] = { raw: rawN, kept: keptN, dropped };
-      totalRaw += rawN;
-      totalKept += keptN;
-      totalDropped += dropped;
-      if (rawN > 0 && keptN === 0) {
-        emptiedByCorruption.push(secKey);
-        return false;
-      }
-      if (rawN === 0) intentionallyEmpty.push(secKey);
-      validSections++;
-      return true;
-    };
-
-    const validateNameField = (obj, k, ctxLbl) => {
-      if (!(k in obj)) return { state: 'missing' };
-      const v = obj[k];
-      if (typeof v !== 'string') {
-        fieldWarnings.push(`${ctxLbl}.${k}: sai kiểu dữ liệu (không phải chuỗi) — đã bỏ qua`);
-        return { state: 'bad_type' };
-      }
-      const trimmed = v.slice(0, 42);
-      if (!trimmed.trim()) return { state: 'empty', val: '' };
-      return { state: 'ok', val: trimmed };
-    };
-    const validateAvatarField = (obj, k, ctxLbl) => {
-      if (!(k in obj)) return { state: 'missing' };
-      const v = obj[k];
-      if (typeof v !== 'string') {
-        fieldWarnings.push(`${ctxLbl}.${k}: sai kiểu dữ liệu (không phải chuỗi) — đã bỏ qua`);
-        return { state: 'bad_type' };
-      }
-      if (!v.trim()) return { state: 'empty', val: '' };
-      if (v.length > 120000) {
-        fieldWarnings.push(`${ctxLbl}.${k}: vượt quá 120KB — đã bỏ qua`);
-        return { state: 'invalid_value' };
-      }
-      const u = normImgUrl(v);
-      if (!u) {
-        fieldWarnings.push(`${ctxLbl}.${k}: URL/ảnh không hợp lệ — đã bỏ qua`);
-        return { state: 'invalid_value' };
-      }
-      return { state: 'ok', val: u };
-    };
-
-    if (schema === BACKUP_SCHEMAS.custom_css) {
-      if (typeof d.customCss !== 'string') return { ok: false, error: 'Gói Custom CSS thiếu chuỗi customCss hợp lệ!' };
-      const cssCheck = sanitizeCustomCssPack(d.customCss);
-      if (!cssCheck.ok) return { ok: false, error: cssCheck.warnings[0] || 'Custom CSS không đạt bộ lọc an toàn!' };
-      clean.customCss = cssCheck.css;
-      clean.customCssTargetSkin = cleanStr(d.targetSkin, 24, '');
-      validSections++;
-      return {
-        ok: true,
-        data: clean,
-        stats: { totalRaw: 1, totalKept: 1, totalDropped: 0, bySection: { customCss: { raw: 1, kept: 1, dropped: 0 } }, emptiedByCorruption, intentionallyEmpty, fieldWarnings },
-        meta: {
-          schema,
-          schemaLabel: SCHEMA_LABELS[schema] || schema,
-          sourceTheme: cleanStr(parsed.sourceTheme, 40, 'grimoire'),
-          version: cleanStr(parsed.version, 24, '?'),
-          scope: 'custom_css'
-        }
-      };
-    }
-    if ('cfg' in d) {
-      if (!isPlainObj(d.cfg)) return { ok: false, error: 'Mục cấu hình (cfg) bị hỏng kiểu dữ liệu!' };
-      let rawCfgObj = d.cfg;
-      if (schema === BACKUP_SCHEMAS.theme_pack) {
-        const picked = {};
-        THEME_PACK_CFG_KEYS.forEach(k => { if (k in d.cfg) picked[k] = d.cfg[k]; });
-        rawCfgObj = picked;
-      }
-      const scfg = sanitizeImportedCfg(rawCfgObj);
-      if (!scfg) return { ok: false, error: 'Không có trường cấu hình hợp lệ trong mục cfg!' };
-      if ('customCss' in rawCfgObj && typeof rawCfgObj.customCss === 'string' && rawCfgObj.customCss.trim()) {
-        const cssChk = sanitizeCustomCssPack(rawCfgObj.customCss);
-        if (!cssChk.ok) {
-          fieldWarnings.push(cssChk.warnings[0] || 'Custom CSS trong gói bị bộ lọc an toàn chặn và đặt rỗng');
-          scfg.customCss = '';
-        }
-      }
-      clean.cfg = scfg;
-      validSections++;
-    }
-    const rawBgMode = (typeof d.bgMode === 'string') ? d.bgMode : '';
-    if (rawBgMode === 'omitted') {
-      clean.bgMode = 'omitted';
-      clean.bgOmittedReason = cleanStr(d.bgOmittedReason, 160, 'Ảnh nền tải từ máy không được đính kèm trong file sao lưu này');
-      clean.hasBgField = false;
-      validSections++;
-    } else if ('bgData' in d) {
-      if (typeof d.bgData !== 'string') {
-        fieldWarnings.push('bgData: sai kiểu dữ liệu — đã bỏ qua');
-        emptiedByCorruption.push('bgData');
-      } else {
-        const rawBg = d.bgData.trim();
-        if (!rawBg) {
-          clean.bgData = '';
-          clean.bgMode = (rawBgMode === 'clear' || parsed.forRollback) ? 'clear' : 'none';
-          clean.hasBgField = clean.bgMode === 'clear';
-          validSections++;
-        } else {
-          const u = normImgUrl(rawBg);
-          if (u && u.length <= 5500000) { clean.bgData = u; clean.bgMode = 'data'; clean.hasBgField = true; validSections++; }
-          else { fieldWarnings.push('bgData: dữ liệu ảnh nền không hợp lệ hoặc quá lớn (>5.5MB) — đã bỏ qua'); emptiedByCorruption.push('bgData'); }
-        }
-      }
-    } else if ('bgUrl' in d) {
-      if (typeof d.bgUrl !== 'string') {
-        fieldWarnings.push('bgUrl: sai kiểu dữ liệu — đã bỏ qua');
-        emptiedByCorruption.push('bgUrl');
-      } else {
-        const rawBg = d.bgUrl.trim();
-        if (!rawBg) {
-          // Không tự coi bgUrl rỗng là yêu cầu xóa ảnh nền hiện có (trừ khi file ghi rõ bgMode === 'clear')
-          clean.bgUrl = '';
-          clean.bgMode = rawBgMode === 'clear' ? 'clear' : 'none';
-          clean.hasBgField = clean.bgMode === 'clear';
-          validSections++;
-        } else {
-          const u = normImgUrl(rawBg);
-          if (u && u.length <= 250000) { clean.bgUrl = u; clean.bgMode = 'url'; clean.hasBgField = true; validSections++; }
-          else { fieldWarnings.push('bgUrl: link ảnh nền không hợp lệ — đã bỏ qua'); emptiedByCorruption.push('bgUrl'); }
-        }
-      }
-    }
-    if (Array.isArray(d.profiles)) {
-      const rawN = d.profiles.length;
-      const arr = d.profiles.slice(0, 24).filter(isPlainObj).map(p => ({
-        id: cleanStr(p.id || ('p' + Date.now()), 40, 'p' + Date.now()),
-        title: cleanStr(p.title, 48, '').trim(),
-        u: cleanStr(p.u, 42, ''),
-        a: cleanStr(p.a, 42, ''),
-        avU: p.avU && String(p.avU).length <= 120000 ? normImgUrl(p.avU) : '',
-        avA: p.avA && String(p.avA).length <= 120000 ? normImgUrl(p.avA) : ''
-      })).filter(p => p.title);
-      if (recordSec('profiles', rawN, arr.length)) clean.profiles = arr;
-    }
-    if (Array.isArray(d.oocCmds)) {
-      const rawN = d.oocCmds.length;
-      const arr = d.oocCmds.slice(0, 60).filter(isPlainObj).map((c, idx) => ({
-        id: cleanStr(c.id || ('c' + idx), 40, 'c' + idx),
-        label: cleanStr(c.label, 80, '').trim(),
-        text: cleanStr(c.text, 4000, '').trim()
-      })).filter(c => c.label && c.text);
-      if (recordSec('oocCmds', rawN, arr.length)) clean.oocCmds = arr;
-    }
-    if (Array.isArray(d.myKao)) {
-      const rawN = d.myKao.length;
-      const arr = d.myKao.slice(0, 200).map(m => {
-        if (typeof m === 'string') return { f: m.trim().slice(0, 120), cat: 'mine', kw: '', tone: '' };
-        if (isPlainObj(m) && typeof m.f === 'string') {
-          return { f: m.f.trim().slice(0, 120), cat: 'mine', kw: normViKey(m.kw || '').slice(0, 40), tone: cleanStr(m.tone, 120, '').trim() };
-        }
-        return null;
-      }).filter(x => x && x.f);
-      if (recordSec('myKao', rawN, arr.length)) clean.myKao = arr;
-    }
-    if (isPlainObj(d.kaoMeta)) {
-      const rawRec = Array.isArray(d.kaoMeta.rec) ? d.kaoMeta.rec.length : 0;
-      const rawTones = isPlainObj(d.kaoMeta.tones) ? Object.keys(d.kaoMeta.tones).length : 0;
-      const rec = Array.isArray(d.kaoMeta.rec) ? d.kaoMeta.rec.filter(x => typeof x === 'string' && x.length <= 120).slice(0, 24) : [];
-      const tones = {};
-      if (isPlainObj(d.kaoMeta.tones)) {
-        Object.entries(d.kaoMeta.tones).slice(0, 200).forEach(([k, v]) => {
-          if (isSafeKey(k) && typeof v === 'string' && v.trim()) tones[k.slice(0, 120)] = v.trim().slice(0, 120);
-        });
-      }
-      if (recordSec('kaoMeta', rawRec + rawTones, rec.length + Object.keys(tones).length)) clean.kaoMeta = { rec, tones };
-    }
-    if (isPlainObj(d.bookmarks)) {
-      const rawN = Object.keys(d.bookmarks).length;
-      const bms = {};
-      Object.entries(d.bookmarks).slice(0, 60).forEach(([cid, arr]) => {
-        if (!isSafeKey(cid) || !Array.isArray(arr)) return;
-        const rows = arr.slice(0, 30).filter(isPlainObj).map(b => ({
-          id: cleanStr(b.id || ('bm' + Date.now()), 40, 'bm' + Date.now()),
-          ref: cleanStr(b.ref, 120, ''),
-          idx: Math.round(cleanNum(b.idx, 0, 50000, 0)),
-          fp: cleanStr(b.fp, 64, ''),
-          note: cleanStr(b.note, 80, 'Bookmark'),
-          ts: cleanNum(b.ts, 0, 9e15, Date.now())
-        }));
-        if (rows.length) bms[cid] = rows;
-      });
-      if (recordSec('bookmarks', rawN, Object.keys(bms).length)) clean.bookmarks = bms;
-    }
-    if (isPlainObj(d.namesMap)) {
-      const rawN = Object.keys(d.namesMap).length;
-      const nm = {};
-      Object.entries(d.namesMap).slice(0, 100).forEach(([cid, obj]) => {
-        if (!isSafeKey(cid) || !isPlainObj(obj)) return;
-        const ru = validateNameField(obj, 'u', `namesMap[${cid}]`);
-        const ra = validateNameField(obj, 'a', `namesMap[${cid}]`);
-        if (ru.state === 'bad_type' || ra.state === 'bad_type') return;
-        if (ru.state === 'missing' && ra.state === 'missing') return;
-        nm[cid] = { u: ru.val || '', a: ra.val || '' };
-      });
-      if (recordSec('namesMap', rawN, Object.keys(nm).length)) clean.namesMap = nm;
-    }
-    if ('namesDef' in d) {
-      if (!isPlainObj(d.namesDef)) {
-        fieldWarnings.push('namesDef: sai kiểu object — đã bỏ qua');
-        emptiedByCorruption.push('namesDef');
-      } else {
-        const ru = validateNameField(d.namesDef, 'u', 'namesDef');
-        const ra = validateNameField(d.namesDef, 'a', 'namesDef');
-        const nd = {};
-        let rawF = 0, keptF = 0;
-        if (ru.state !== 'missing') { rawF++; if (ru.state === 'ok' || ru.state === 'empty') { nd.u = ru.val; keptF++; } }
-        if (ra.state !== 'missing') { rawF++; if (ra.state === 'ok' || ra.state === 'empty') { nd.a = ra.val; keptF++; } }
-        if (recordSec('namesDef', rawF, keptF) && Object.keys(nd).length) clean.namesDef = nd;
-      }
-    }
-    if (isPlainObj(d.avMap)) {
-      const rawN = Object.keys(d.avMap).length;
-      const am = {};
-      Object.entries(d.avMap).slice(0, 60).forEach(([cid, obj]) => {
-        if (!isSafeKey(cid) || !isPlainObj(obj)) return;
-        const ru = validateAvatarField(obj, 'u', `avMap[${cid}]`);
-        const ra = validateAvatarField(obj, 'a', `avMap[${cid}]`);
-        if (ru.state === 'bad_type' || ru.state === 'invalid_value' || ra.state === 'bad_type' || ra.state === 'invalid_value') return;
-        if (ru.state === 'missing' && ra.state === 'missing') return;
-        am[cid] = { u: ru.val || '', a: ra.val || '' };
-      });
-      if (recordSec('avMap', rawN, Object.keys(am).length)) clean.avMap = am;
-    }
-    if ('avDef' in d) {
-      if (!isPlainObj(d.avDef)) {
-        fieldWarnings.push('avDef: sai kiểu object — đã bỏ qua');
-        emptiedByCorruption.push('avDef');
-      } else {
-        const ru = validateAvatarField(d.avDef, 'u', 'avDef');
-        const ra = validateAvatarField(d.avDef, 'a', 'avDef');
-        const ad = {};
-        let rawF = 0, keptF = 0;
-        if (ru.state !== 'missing') { rawF++; if (ru.state === 'ok' || ru.state === 'empty') { ad.u = ru.val; keptF++; } }
-        if (ra.state !== 'missing') { rawF++; if (ra.state === 'ok' || ra.state === 'empty') { ad.a = ra.val; keptF++; } }
-        if (recordSec('avDef', rawF, keptF) && Object.keys(ad).length) clean.avDef = ad;
-      }
-    }
-    if (isPlainObj(d.readPos)) {
-      const rawN = Object.keys(d.readPos).length;
-      const rp = {};
-      Object.entries(d.readPos).slice(0, 60).forEach(([cid, obj]) => {
-        if (!isSafeKey(cid) || !isPlainObj(obj)) return;
-        rp[cid] = {
-          idx: Math.round(cleanNum(obj.idx, 0, 50000, 0)),
-          ref: cleanStr(obj.ref, 120, ''),
-          fp: cleanStr(obj.fp, 64, ''),
-          pct: Math.round(cleanNum(obj.pct, 0, 100, 0)),
-          ts: cleanNum(obj.ts, 0, 9e15, Date.now())
-        };
-      });
-      if (recordSec('readPos', rawN, Object.keys(rp).length)) clean.readPos = rp;
-    }
-    if (isPlainObj(d.sysCmds)) {
-      const rawN = Object.keys(d.sysCmds).length;
-      const scMap = {};
-      Object.entries(d.sysCmds).slice(0, 60).forEach(([cid, arr]) => {
-        if (!isSafeKey(cid) || !Array.isArray(arr)) return;
-        const rows = arr.slice(0, 80).filter(isPlainObj).map(x => ({
-          cmd: cleanStr(x.cmd, 48, '').trim(),
-          label: cleanStr(x.label, 32, '').trim(),
-          desc: cleanStr(x.desc, 90, '').trim(),
-          src: cleanEnum(x.src, ['sys', 'ai', 'user'], 'sys')
-        })).filter(x => x.cmd);
-        if (rows.length) scMap[cid] = rows;
-      });
-      if (recordSec('sysCmds', rawN, Object.keys(scMap).length)) clean.sysCmds = scMap;
-    }
-    if (isPlainObj(d.drafts)) {
-      const rawN = Object.keys(d.drafts).length;
-      const dr = {};
-      Object.entries(d.drafts).slice(0, 40).forEach(([cid, arr]) => {
-        if (!isSafeKey(cid) || !Array.isArray(arr)) return;
-        const rows = arr.slice(0, 8).filter(isPlainObj).map(x => ({
-          id: cleanStr(x.id || makeDraftId(), 40, makeDraftId()),
-          ts: cleanNum(x.ts, 0, 9e15, Date.now()),
-          title: cleanStr(x.title, 80, ''),
-          text: cleanStr(x.text, 16000, '')
-        })).filter(x => x.text.trim().length >= 2);
-        if (rows.length) dr[cid] = rows;
-      });
-      if (recordSec('drafts', rawN, Object.keys(dr).length)) clean.drafts = dr;
-    }
-    if (isPlainObj(d.charLinks) && Array.isArray(d.charLinks.items)) {
-      const rawN = d.charLinks.items.length;
-      const items = d.charLinks.items.slice(0, 200).filter(x => isPlainObj(x) && typeof x.id === 'string' && typeof x.url === 'string' && /^https:\/\/aistudio\.google\.com\//.test(x.url)).map(x => ({
-        id: cleanStr(x.id, 120, ''), url: cleanStr(x.url, 400, ''), n: cleanStr(x.n, 80, ''),
-        s: cleanStr(x.s, 40, 'Link'), at: cleanNum(x.at, 0, 9e15, Date.now()), k: x.k === 'app' ? 'app' : '', r: x.r ? 1 : 0
-      }));
-      if (recordSec('charLinks', rawN, items.length)) clean.charLinks = { on: d.charLinks.on !== false, items };
-    }
-    if (isPlainObj(d.gmailChats) && Array.isArray(d.gmailChats.items)) {
-      const rawN = d.gmailChats.items.length;
-      const acc = {};
-      if (isPlainObj(d.gmailChats.acc)) {
-        Object.entries(d.gmailChats.acc).slice(0, 40).forEach(([k, v]) => { if (isSafeKey(k)) acc[k] = cleanStr(v, 40, ''); });
-      }
-      const items = d.gmailChats.items.slice(0, 300).filter(x => isPlainObj(x) && typeof x.id === 'string' && typeof x.p === 'string' && /^\/[\w\/-]*prompts\/[\w-]+$/.test(x.p)).map(x => ({
-        id: cleanStr(x.id, 120, ''), n: cleanStr(x.n, 80, ''), u: cleanStr(x.u, 6, '0'), e: cleanStr(x.e, 90, ''),
-        p: cleanStr(x.p, 240, ''), at: cleanNum(x.at, 0, 9e15, 0), seen: cleanNum(x.seen, 0, 9e15, Date.now()),
-        t: Math.round(cleanNum(x.t, 0, 99999, 0)), l: cleanStr(x.l, 100, ''), h: cleanStr(x.h, 32, ''), r: x.r ? 1 : 0
-      }));
-      if (recordSec('gmailChats', rawN, items.length)) clean.gmailChats = { on: d.gmailChats.on !== false, acc, items };
-    }
-
-    if (!validSections) return { ok: false, error: 'File sao lưu không có mục dữ liệu hợp lệ nào!' };
-    if (totalRaw >= 4 && (totalDropped / totalRaw) > 0.6) {
-      return { ok: false, error: `Tỷ lệ bản ghi lỗi quá cao (${totalDropped}/${totalRaw} bản ghi bị loại bỏ) — đã từ chối nhập để bảo vệ dữ liệu!` };
-    }
-    return {
-      ok: true,
-      data: clean,
-      stats: { totalRaw, totalKept, totalDropped, bySection: stats, emptiedByCorruption, intentionallyEmpty, fieldWarnings },
-      meta: {
-        schema,
-        schemaLabel: SCHEMA_LABELS[schema] || schema,
-        sourceTheme: cleanStr(parsed.sourceTheme, 40, 'theme'),
-        version: cleanStr(parsed.version, 24, '?'),
-        scope: cleanStr(parsed.scope, 24, schema === BACKUP_SCHEMAS.theme_pack ? 'theme_pack' : (schema === BACKUP_SCHEMAS.full_backup ? 'full' : 'theme'))
-      }
-    };
-  }
-
-  function getLocalBgInfo() {
-    const raw = CUSTOM_BG || '';
-    const isData = /^data:image\//i.test(raw);
-    const isUrl = /^https?:\/\//i.test(raw);
-    const bytes = raw ? new Blob([raw]).size : 0;
-    return { raw, isData, isUrl, bytes };
-  }
-
-  function buildUniversalBackupObj(scope = 'full', includeDrafts = false, opts = {}) {
-    const forRollback = !!(opts && opts.forRollback);
-    if (scope === 'custom_css') {
-      const cssCheck = sanitizeCustomCssPack(CFG.customCss || '');
-      const cleanCss = cssCheck.ok ? cssCheck.css : '';
-      return {
-        schema: BACKUP_SCHEMAS.custom_css,
-        scope: 'custom_css',
-        forRollback: false,
-        version: APP_VER,
-        sourceTheme: THEME_ID,
-        exportedAt: new Date().toISOString(),
-        checksum: fnv1aHex(cleanCss),
-        data: {
-          customCss: cleanCss,
-          targetSkin: CFG.skin
-        }
-      };
-    }
-
-    const isThemePack = (scope === 'theme' || scope === 'theme_pack') && !forRollback;
-    const safeCfg = isThemePack
-      ? THEME_PACK_CFG_KEYS.reduce((acc, k) => { if (k in CFG) acc[k] = JSON.parse(JSON.stringify(CFG[k])); return acc; }, {})
-      : JSON.parse(JSON.stringify(CFG));
-    const bgInfo = getLocalBgInfo();
-    const includeLocalBg = forRollback
-      ? true
-      : (typeof opts.includeLocalBg === 'boolean' ? opts.includeLocalBg : (bgInfo.isData && bgInfo.bytes <= BACKUP_BG_AUTO_MAX_BYTES));
-
-    const data = { cfg: safeCfg };
-    if (!isThemePack) {
-      data.profiles = JSON.parse(JSON.stringify(PROFILES.slice(0, 24)));
-      data.oocCmds = JSON.parse(JSON.stringify(OOC_CMDS.slice(0, 60)));
-      data.myKao = JSON.parse(JSON.stringify(MY_KAO.slice(0, 200)));
-      data.kaoMeta = JSON.parse(JSON.stringify(KAO_META));
-    }
-
-    if (forRollback) {
-      data.bgData = bgInfo.raw;
-      data.bgMode = bgInfo.raw ? (bgInfo.isData ? 'data' : 'url') : 'clear';
-      data.hasBgField = true;
-    } else if (bgInfo.isUrl) {
-      data.bgUrl = bgInfo.raw;
-      data.bgMode = 'url';
-      data.hasBgField = true;
-    } else if (bgInfo.isData) {
-      if (includeLocalBg) {
-        data.bgData = bgInfo.raw;
-        data.bgMode = 'data';
-        data.hasBgField = true;
-      } else {
-        data.bgMode = 'omitted';
-        data.bgOmittedBytes = bgInfo.bytes;
-        data.bgOmittedReason = `Ảnh nền tải từ máy (${fmtByteSize(bgInfo.bytes)}) không đính kèm trong file này`;
-        data.hasBgField = false;
-      }
-    } else {
-      data.bgMode = 'none';
-      data.hasBgField = false;
-    }
-
-    if (scope === 'full' || forRollback) {
-      data.bookmarks = JSON.parse(JSON.stringify(BOOKMARKS_MAP));
-      data.namesMap = JSON.parse(JSON.stringify(NAMES_MAP));
-      data.namesDef = JSON.parse(JSON.stringify(NAMES_DEF));
-      data.avMap = JSON.parse(JSON.stringify(AV_MAP));
-      data.avDef = JSON.parse(JSON.stringify(AV_DEF));
-      data.readPos = JSON.parse(JSON.stringify(READPOS_MAP));
-      data.sysCmds = JSON.parse(JSON.stringify(SYS_CMDS_MAP));
-      data.charLinks = JSON.parse(JSON.stringify(getCharLinksStore()));
-      data.gmailChats = JSON.parse(JSON.stringify(getGmailChatsStore()));
-      if (includeDrafts || forRollback) data.drafts = JSON.parse(JSON.stringify(DRAFTS_MAP));
-    }
-    const schema = isThemePack ? BACKUP_SCHEMAS.theme_pack : BACKUP_SCHEMAS.full_backup;
-    return {
-      schema,
-      scope: isThemePack ? 'theme_pack' : 'full',
-      forRollback,
-      includesDrafts: !!((scope === 'full' || forRollback) && (includeDrafts || forRollback)),
-      includesLocalBg: data.bgMode === 'data',
-      version: APP_VER,
-      sourceTheme: THEME_ID,
-      exportedAt: new Date().toISOString(),
-      data
-    };
-  }
-
-  function downloadJsonFile(obj, filename) {
-    const jsonStr = JSON.stringify(obj, null, 2);
-    const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = filename;
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 3500);
-    return blob.size;
-  }
-
-  function exportUniversalBackup(scope = 'theme_pack', includeDrafts = false, includeLocalBg = null) {
-    try {
-      if (scope === 'custom_css') {
-        const rawCss = (CFG.customCss || '').trim();
-        if (!rawCss) { showToast('Hiện chưa có Custom CSS nào để xuất.'); return; }
-        const chk = sanitizeCustomCssPack(rawCss);
-        if (!chk.ok) { showToast('⚠️ ' + (chk.warnings[0] || 'Custom CSS không hợp lệ'), 4200); return; }
-        const cssObj = buildUniversalBackupObj('custom_css', false);
-        const fn = `grimoire-custom-css-${new Date().toISOString().slice(0, 10)}.json`;
-        downloadJsonFile(cssObj, fn);
-        showToast(`✓ Đã xuất Gói Custom CSS (${rawCss.length} ký tự · ${cssObj.schema})!`, 3600);
-        return;
-      }
-      const bgInfo = getLocalBgInfo();
-      const wantLocalBg = (typeof includeLocalBg === 'boolean')
-        ? includeLocalBg
-        : (bgInfo.isData && bgInfo.bytes <= BACKUP_BG_AUTO_MAX_BYTES);
-
-      let obj = buildUniversalBackupObj(scope, includeDrafts, { includeLocalBg: wantLocalBg });
-      let jsonStr = JSON.stringify(obj, null, 2);
-      let byteSize = new Blob([jsonStr], { type: 'application/json;charset=utf-8' }).size;
-      const limitMb = (BACKUP_MAX_BYTES / (1024 * 1024)).toFixed(0);
-
-      if (bgInfo.isData && !wantLocalBg) {
-        if (!confirm(`ℹ️ LƯU Ý ẢNH NỀN:\nẢnh nền tải từ máy hiện tại (${fmtByteSize(bgInfo.bytes)}) KHÔNG được đưa vào file sao lưu này.\nKhi nhập lại bằng Replace, ảnh nền hiện có trên máy sẽ được giữ nguyên (không bị xóa).\n\nTiếp tục xuất file không kèm ảnh nền?`)) return;
-      }
-
-      if (byteSize > BACKUP_MAX_BYTES) {
-        const mbStr = (byteSize / (1024 * 1024)).toFixed(2) + ' MB';
-        const canStrip = (wantLocalBg && bgInfo.isData) || includeDrafts;
-        if (canStrip) {
-          const stripOk = confirm(
-            `⚠️ DUNG LƯỢNG VƯỢT GIỚI HẠN NHẬP LẠI (${mbStr} > ${limitMb} MB)!\n` +
-            `• File vượt ${limitMb} MB sẽ BỊ CHẶN khi nhập lại vào Grimoire (chỉ dùng để lưu trữ ngoài).\n` +
-            `• Bấm [OK] để xuất bản gọn hơn (tự bỏ ảnh nền tải từ máy${includeDrafts ? ' & bản nháp' : ''}) để có thể nhập lại bình thường.\n` +
-            `• Bấm [Hủy] nếu bạn vẫn muốn tải bản đầy đủ ${mbStr} chỉ để lưu trữ ngoài.`
-          );
-          if (stripOk) {
-            obj = buildUniversalBackupObj(scope, false, { includeLocalBg: false });
-            jsonStr = JSON.stringify(obj, null, 2);
-            byteSize = new Blob([jsonStr], { type: 'application/json;charset=utf-8' }).size;
-          } else {
-            if (!confirm(`⚠️ Xác nhận tải file lưu trữ ngoài (${mbStr})?\nLưu ý: File này KHÔNG thể nhập trực tiếp lại do vượt trần ${limitMb} MB (hãy chia nhỏ hoặc tách ảnh nền nếu cần nhập lại).`)) return;
-          }
-        } else {
-          if (!confirm(
-            `⚠️ FILE VƯỢT GIỚI HẠN NHẬP LẠI (${mbStr} > ${limitMb} MB)!\n` +
-            `• File này CHỈ DÙNG ĐỂ LƯU TRỮ NGOÀI — hệ thống sẽ chặn khi nhập lại.\n` +
-            `• Gợi ý: Xuất gói "Sao lưu giao diện" riêng hoặc dọn bớt avatar/ảnh cũ trong phiên.\n\nBạn vẫn muốn tải bản lưu trữ ngoài này?`
-          )) return;
-        }
-      }
-
-      const finalMb = (byteSize / (1024 * 1024)).toFixed(2) + ' MB';
-      const suffix = byteSize > BACKUP_MAX_BYTES ? '-archive-only' : '';
-      downloadJsonFile(obj, `meoxu-${scope}-${THEME_ID}-${new Date().toISOString().slice(0, 10)}${suffix}.json`);
-      const bgNote = obj.includesLocalBg ? ' (có ảnh nền)' : (obj.data.bgMode === 'omitted' ? ' (không kèm ảnh nền)' : '');
-      const overNote = byteSize > BACKUP_MAX_BYTES ? ` · ⚠️ >${limitMb}MB chỉ lưu ngoài` : '';
-      showToast(scope === 'full'
-        ? `✓ Đã xuất sao lưu đầy đủ${bgNote}${includeDrafts && obj.includesDrafts ? ' + nháp' : ''} (${finalMb}${overNote})!`
-        : `✓ Đã xuất sao lưu giao diện${bgNote} (${finalMb}${overNote})!`, 4200);
-    } catch (e) {
-      showToast('⚠️ Lỗi khi xuất file sao lưu: ' + (e.message || e));
-    }
-  }
-
-  function writeAndVerifyGroup(label, storeKey, expectedVal, writeFn) {
-    try {
-      const res = writeFn({ verify: true, noMerge: true });
-      if (!res || !res.ok || res.verifyStatus !== 'verified') {
-        const reason = (res && res.error) || (res && res.verifyStatus === 'failed' ? 'Xác minh sau khi ghi thất bại' : 'Không thể ghi hoặc xác minh bộ nhớ');
-        return { ok: false, degraded: false, lsFallback: false, reason };
-      }
-      const readBack = Store.get(storeKey, undefined);
-      const expCs = fnv1aHex(JSON.stringify(expectedVal));
-      const gotCs = fnv1aHex(JSON.stringify(readBack));
-      if (expCs !== gotCs) {
-        return { ok: false, degraded: !!res.degraded, lsFallback: !!res.lsFallback, reason: `Đọc lại "${label}" không khớp checksum (${gotCs} ≠ ${expCs})` };
-      }
-      return { ok: true, degraded: !!res.degraded, lsFallback: !!res.lsFallback, reason: '', cs: expCs };
-    } catch (err) {
-      return { ok: false, degraded: false, lsFallback: false, reason: err && err.message ? String(err.message) : String(err) };
-    }
-  }
-
-  function applyResolvedValueToMemory(key, val) {
-    if (key === LS_CFG && val && typeof val === 'object') {
-      Object.keys(CFG).forEach(k => delete CFG[k]);
-      Object.assign(CFG, JSON.parse(JSON.stringify(DEFAULT_CFG)), JSON.parse(JSON.stringify(val)));
-    } else if (key === LS_BG && typeof val === 'string') CUSTOM_BG = val;
-    else if (key === 'grim_profiles_v1' && Array.isArray(val)) PROFILES = JSON.parse(JSON.stringify(val));
-    else if (key === LS_CMDS && Array.isArray(val)) OOC_CMDS = JSON.parse(JSON.stringify(val));
-    else if (key === 'grim_myKao_v1' && Array.isArray(val)) { MY_KAO = JSON.parse(JSON.stringify(val)); rebuildKaoIndex(); }
-    else if (key === 'grim_kaoMeta_v1' && val && typeof val === 'object') KAO_META = JSON.parse(JSON.stringify(val));
-    else if (key === 'grim_bookmarks_v1' && val && typeof val === 'object') BOOKMARKS_MAP = JSON.parse(JSON.stringify(val));
-    else if (key === 'grim_readpos_v1' && val && typeof val === 'object') READPOS_MAP = JSON.parse(JSON.stringify(val));
-    else if (key === 'grim_drafts_v1' && val && typeof val === 'object') DRAFTS_MAP = JSON.parse(JSON.stringify(val));
-    else if (key === 'grim_sysCmds_v1' && val && typeof val === 'object') SYS_CMDS_MAP = JSON.parse(JSON.stringify(val));
-    else if (key === 'picoY2K_names_map' && val && typeof val === 'object') NAMES_MAP = JSON.parse(JSON.stringify(val));
-    else if (key === 'picoY2K_names_def' && val && typeof val === 'object') NAMES_DEF = JSON.parse(JSON.stringify(val));
-    else if (key === 'picoY2K_av_map' && val && typeof val === 'object') AV_MAP = JSON.parse(JSON.stringify(val));
-    else if (key === 'picoY2K_av_def' && val && typeof val === 'object') AV_DEF = JSON.parse(JSON.stringify(val));
-    else if (key === 'grim_char_links_v1' && val && typeof val === 'object') _charLinksCache = JSON.parse(JSON.stringify(val));
-    else if (key === 'grim_gmail_chats_v1' && val && typeof val === 'object') _gmailChatsCache = JSON.parse(JSON.stringify(val));
-  }
-
-  function openConflictResolverModal(onDone) {
-    const old = document.getElementById('grim-conflict-resolver-modal');
-    if (old) old.remove();
-    const bodyEl = h('div', { className: 'grim-page-body', style: 'font-size:10.5px;line-height:1.45;' });
-    const statusLabel = st => st === 'detected' ? '🔴 Phát hiện (chờ chọn)' : (st === 'merged' ? '🟢 Đã tự gộp' : '🟠 Đã ghi đè (còn bản cũ)');
-    const summarizeVal = v => {
-      if (v == null) return '(không có bản sao trong hàng đợi)';
-      if (Array.isArray(v)) return `Mảng ${v.length} mục`;
-      if (typeof v === 'object') return `Đối tượng ${Object.keys(v).length} khóa (${Object.keys(v).slice(0, 4).join(', ')}${Object.keys(v).length > 4 ? '…' : ''})`;
-      if (typeof v === 'string') return `Chuỗi ${v.length} ký tự`;
-      return String(v);
-    };
-
-    const render = () => {
-      const pending = Store.getPendingConflicts();
-      const st = Store.conflictStats || { detected: 0, merged: 0, overwritten: 0 };
-      bodyEl.replaceChildren(
-        h('div', { className: 'grim-card', style: 'display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--font-code);font-size:10px;' },
-          h('span', {}, `🔴 Phát hiện: ${st.detected}`),
-          h('span', {}, `🟢 Đã gộp: ${st.merged}`),
-          h('span', {}, `🟠 Ghi đè: ${st.overwritten}`),
-          h('span', {}, `📋 Chờ xử lý: ${pending.length}`)
-        )
-      );
-      if (!pending.length) {
-        bodyEl.append(h('div', { style: 'text-align:center;padding:16px 8px;opacity:0.8;' }, '✅ Không có xung đột đa tab nào đang chờ xử lý!'));
-      } else {
-        pending.forEach(cf => {
-          const dt = new Date(cf.ts || Date.now()).toLocaleString('vi-VN');
-          const applySide = (sideName, chosenVal) => {
-            if (chosenVal == null) { showToast('Bản này vượt quá giới hạn xem trước (65KB) — hãy tải JSON hoặc kiểm tra backup.'); return; }
-            if (!confirm(`Áp dụng ${sideName} cho khóa "${cf.key}" và xác minh checksum sau khi ghi?`)) return;
-            const vr = writeAndVerifyGroup(cf.key, cf.key, chosenVal, o => Store.set(cf.key, chosenVal, o));
-            if (!vr.ok) {
-              showToast('⚠️ Khôi phục bản đã chọn thất bại: ' + vr.reason, 4500);
-              return;
-            }
-            applyResolvedValueToMemory(cf.key, chosenVal);
-            Store.dismissPendingConflict(cf.id);
-            cleanupSkinArtifacts(); refreshAll(); scanPage(true);
-            render();
-            if (typeof onDone === 'function') onDone();
-            showToast(`✓ Đã khôi phục ${sideName} & xác minh checksum cho "${cf.key}"!`);
-          };
-          bodyEl.append(h('div', { className: 'grim-card', style: 'display:flex;flex-direction:column;gap:5px;border-color:#F59E0B;' },
-            h('div', { style: 'display:flex;justify-content:space-between;gap:6px;font-weight:800;' },
-              h('span', {}, `🔑 ${cf.key}`),
-              h('span', {}, statusLabel(cf.status))
-            ),
-            h('div', { style: 'font-size:9.5px;opacity:0.78;font-family:var(--font-code);' }, `${dt} · rev=${cf.rev || 0} · ${cf.type}${cf.lockContested ? ' · tranh chấp khóa' : ''}`),
-            h('div', { style: 'padding:5px 7px;border-radius:6px;background:rgba(59,130,246,0.12);' },
-              h('div', { style: 'font-weight:700;' }, `Bản A (Tab này / GM · cs=${cf.localCs || '?'})`),
-              h('div', {}, cf.localTruncated ? '(Dữ liệu >65KB — không lưu bản sao đầy đủ)' : summarizeVal(cf.savedLocal))
-            ),
-            h('div', { style: 'padding:5px 7px;border-radius:6px;background:rgba(245,158,11,0.14);' },
-              h('div', { style: 'font-weight:700;' }, `Bản B (${cf.remoteWid || 'Tab khác'} · cs=${cf.remoteCs || '?'})`),
-              h('div', {}, cf.prevTruncated ? '(Dữ liệu >65KB — không lưu bản sao đầy đủ)' : summarizeVal(cf.savedPrev))
-            ),
-            h('div', { style: 'display:flex;gap:5px;flex-wrap:wrap;' },
-              cf.savedLocal != null ? h('button', { className: 'grim-btn on', type: 'button', style: 'padding:3px 7px;font-size:10px;', textContent: '✅ Giữ Bản A', on: { click: () => applySide('Bản A', cf.savedLocal) } }) : null,
-              cf.savedPrev != null ? h('button', { className: 'grim-btn on', type: 'button', style: 'padding:3px 7px;font-size:10px;', textContent: '↩️ Khôi phục Bản B', on: { click: () => applySide('Bản B', cf.savedPrev) } }) : null,
-              h('button', {
-                className: 'grim-btn', type: 'button', style: 'padding:3px 7px;font-size:10px;', textContent: '💾 Tải JSON 2 bản',
-                on: { click: () => { downloadJsonFile(cf, `grimoire-conflict-${cf.key}-${Date.now()}.json`); showToast('✓ Đã tải cả 2 bản xung đột!'); } }
-              }),
-              h('button', {
-                className: 'grim-btn', type: 'button', style: 'padding:3px 7px;font-size:10px;', textContent: '✓ Đã xử lý',
-                on: { click: () => { Store.dismissPendingConflict(cf.id); render(); if (typeof onDone === 'function') onDone(); } }
-              })
-            )
-          ));
-        });
-      }
-      if (Store.conflictLog.length) {
-        bodyEl.append(h('button', {
-          className: 'grim-btn', type: 'button', style: 'width:100%;font-size:10.5px;',
-          textContent: `📥 Tải toàn bộ nhật ký xung đột phiên này (${Store.conflictLog.length} mục)`,
-          on: { click: () => { downloadJsonFile({ exportedAt: new Date().toISOString(), writerId: Store.writerId, stats: Store.conflictStats, conflicts: Store.conflictLog }, `grimoire-conflicts-${Date.now()}.json`); showToast('✓ Đã tải nhật ký xung đột!'); } }
-        }));
-      }
-    };
-    render();
-    const box = h('div', { id: 'grim-conflict-resolver-modal', className: 'grim-submodal-backdrop open', 'data-pico': '1' },
-      h('div', { className: 'grim-book-shell', style: 'width:min(520px,96vw);' },
-        h('div', { className: 'grim-book-cover' },
-          h('div', { className: 'grim-book-page' },
-            h('div', { className: 'grim-page-head' },
-              h('span', {}, '⚖️ Giải Quyết Xung Đột Nhiều Tab'),
-              h('button', { className: 'grim-close-x', type: 'button', textContent: '×', on: { click: () => box.remove() } })
-            ),
-            bodyEl,
-            h('div', { className: 'grim-page-foot' },
-              h('button', { className: 'grim-save-btn', type: 'button', textContent: 'Đóng', on: { click: () => box.remove() } })
-            )
-          )
-        )
-      )
-    );
-    box.addEventListener('pointerdown', e => { if (e.target === box) box.remove(); });
-    document.body.append(box);
-  }
-
-  function applyRollbackBackup(rb) {
-    if (!rb || !rb.data) {
-      return { ok: false, restored: [], failed: [{ label: 'Bản Rollback', reason: 'Dữ liệu trống hoặc hỏng' }], degraded: false, lsFallback: false };
-    }
-    const d = rb.data;
-    const restored = [], failed = [];
-    let degraded = false, lsFallback = false;
-
-    const writeAndVerify = (label, storeKey, expectedVal, writeFn) => {
-      const vr = writeAndVerifyGroup(label, storeKey, expectedVal, writeFn);
-      if (!vr.ok) { failed.push({ label, reason: vr.reason }); return; }
-      restored.push(label);
-      if (vr.degraded) degraded = true;
-      if (vr.lsFallback) lsFallback = true;
-    };
-
-    try {
-      if ('bgData' in d && typeof d.bgData === 'string') {
-        writeAndVerify('Ảnh nền', LS_BG, d.bgData, o => saveBg(d.bgData, o));
-      } else if ('bgUrl' in d && typeof d.bgUrl === 'string' && d.bgMode !== 'omitted') {
-        writeAndVerify('Ảnh nền', LS_BG, d.bgUrl, o => saveBg(d.bgUrl, o));
-      }
-      if (d.cfg) {
-        Object.keys(CFG).forEach(k => delete CFG[k]);
-        Object.assign(CFG, JSON.parse(JSON.stringify(DEFAULT_CFG)), JSON.parse(JSON.stringify(d.cfg)));
-        writeAndVerify('Cấu hình', LS_CFG, CFG, o => saveCfg(o));
-      }
-      if (Array.isArray(d.profiles)) { PROFILES = JSON.parse(JSON.stringify(d.profiles)); writeAndVerify('Hồ sơ', 'grim_profiles_v1', PROFILES, o => saveProfiles(o)); }
-      if (Array.isArray(d.oocCmds)) { OOC_CMDS = JSON.parse(JSON.stringify(d.oocCmds)); writeAndVerify('Lệnh OOC', LS_CMDS, OOC_CMDS, o => saveCmds(o)); }
-      if (Array.isArray(d.myKao)) { MY_KAO = JSON.parse(JSON.stringify(d.myKao)); writeAndVerify('Kaomoji', 'grim_myKao_v1', MY_KAO, o => saveMyKao(o)); rebuildKaoIndex(); }
-      if (isPlainObj(d.kaoMeta)) { KAO_META = JSON.parse(JSON.stringify(d.kaoMeta)); writeAndVerify('Thái độ Kaomoji', 'grim_kaoMeta_v1', KAO_META, o => saveKaoMeta(o)); }
-      if (isPlainObj(d.bookmarks)) { BOOKMARKS_MAP = JSON.parse(JSON.stringify(d.bookmarks)); writeAndVerify('Bookmark', 'grim_bookmarks_v1', BOOKMARKS_MAP, o => saveBookmarks(o)); }
-      if (isPlainObj(d.namesMap)) { NAMES_MAP = JSON.parse(JSON.stringify(d.namesMap)); writeAndVerify('Tên phiên', 'picoY2K_names_map', NAMES_MAP, o => Store.set('picoY2K_names_map', NAMES_MAP, o)); }
-      if (isPlainObj(d.namesDef)) { NAMES_DEF = JSON.parse(JSON.stringify(d.namesDef)); writeAndVerify('Tên mặc định', 'picoY2K_names_def', NAMES_DEF, o => Store.set('picoY2K_names_def', NAMES_DEF, o)); }
-      if (isPlainObj(d.avMap)) { AV_MAP = JSON.parse(JSON.stringify(d.avMap)); writeAndVerify('Avatar phiên', 'picoY2K_av_map', AV_MAP, o => Store.set('picoY2K_av_map', AV_MAP, o)); }
-      if (isPlainObj(d.avDef)) { AV_DEF = JSON.parse(JSON.stringify(d.avDef)); writeAndVerify('Avatar mặc định', 'picoY2K_av_def', AV_DEF, o => Store.set('picoY2K_av_def', AV_DEF, o)); }
-      if (isPlainObj(d.readPos)) { READPOS_MAP = JSON.parse(JSON.stringify(d.readPos)); writeAndVerify('Vị trí đọc', 'grim_readpos_v1', READPOS_MAP, o => saveReadPos(o)); }
-      if (isPlainObj(d.sysCmds)) { SYS_CMDS_MAP = JSON.parse(JSON.stringify(d.sysCmds)); writeAndVerify('Lệnh System', 'grim_sysCmds_v1', SYS_CMDS_MAP, o => saveSysCmds(o)); }
-      if (isPlainObj(d.charLinks)) { _charLinksCache = JSON.parse(JSON.stringify(d.charLinks)); writeAndVerify('Link Char', 'grim_char_links_v1', _charLinksCache, o => saveCharLinksStore(o)); }
-      if (isPlainObj(d.gmailChats)) { _gmailChatsCache = JSON.parse(JSON.stringify(d.gmailChats)); writeAndVerify('Sổ Gmail', 'grim_gmail_chats_v1', _gmailChatsCache, o => saveGmailChatsStore(o)); }
-      if (isPlainObj(d.drafts)) { DRAFTS_MAP = JSON.parse(JSON.stringify(d.drafts)); writeAndVerify('Bản nháp', 'grim_drafts_v1', DRAFTS_MAP, o => saveDrafts(o)); }
-    } catch (e) {
-      failed.push({ label: 'Ngoại lệ hệ thống', reason: e && e.message ? String(e.message) : String(e) });
-    }
-    cleanupSkinArtifacts(); refreshAll(); ensureOocDock(); syncKaoQuickBtn(); scanPage(true);
-    return { ok: failed.length === 0, restored, failed, degraded, lsFallback };
-  }
-
-  function openRollbackReportModal(res, rbObj, triggerErr = '') {
-    const old = document.getElementById('grim-rb-report-modal');
-    if (old) old.remove();
-    const box = h('div', { id: 'grim-rb-report-modal', className: 'grim-submodal-backdrop open', 'data-pico': '1' },
-      h('div', { className: 'grim-book-shell', style: 'width:min(480px,95vw);' },
-        h('div', { className: 'grim-book-cover' },
-          h('div', { className: 'grim-book-page' },
-            h('div', { className: 'grim-page-head' },
-              h('span', {}, res.ok ? '↩️ Báo Cáo Hoàn Tác (Đã Xác Minh 100%)' : '🚨 Báo Cáo Rollback (Chưa Đầy Đủ)'),
-              h('button', { className: 'grim-close-x', type: 'button', textContent: '×', on: { click: () => box.remove() } })
-            ),
-            h('div', { className: 'grim-page-body', style: 'font-size:11px;line-height:1.48;' },
-              triggerErr ? h('div', { style: 'padding:6px 8px;border-radius:7px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.5);' }, `Nguyên nhân kích hoạt Rollback: ${triggerErr}`) : null,
-              h('div', { className: 'grim-card' },
-                h('div', { className: 'grim-card-title' }, `✅ ĐÃ KHÔI PHỤC & XÁC MINH CHECKSUM (${res.restored.length} nhóm)`),
-                h('div', {}, res.restored.length ? res.restored.join(' · ') : '(Không có nhóm nào được xác minh)')
-              ),
-              res.failed.length ? h('div', { className: 'grim-card', style: 'border-color:#EF4444;' },
-                h('div', { className: 'grim-card-title', style: 'color:#FCA5A5;' }, `❌ CHƯA KHÔI PHỤC ĐƯỢC (${res.failed.length} nhóm)`),
-                ...res.failed.map(f => h('div', { style: 'margin-bottom:3px;' }, `• ${f.label}: ${f.reason}`))
-              ) : null,
-              h('div', { className: 'grim-card' },
-                h('div', { className: 'grim-card-title' }, '📋 HƯỚNG DẪN KHÔI PHỤC THỦ CÔNG'),
-                h('div', {}, '1. Bấm “💾 Tải file Rollback JSON” bên dưới để lưu bản dự phòng đầy đủ về máy.'),
-                h('div', {}, '2. Kiểm tra Tab 7 → Chẩn đoán xem GM Storage / trình duyệt có bị đầy dung lượng không.'),
-                h('div', {}, '3. Sau khi dọn trống, dùng nút “🧨 Đặt lại & Khôi phục hết” và chọn lại file Rollback vừa tải.')
-              ),
-              h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:6px;' },
-                h('button', {
-                  className: 'grim-btn on', type: 'button', textContent: '💾 Tải file Rollback JSON',
-                  on: { click: () => { if (rbObj) downloadJsonFile(rbObj, `grimoire-emergency-rollback-${Date.now()}.json`); showToast('✓ Đã tải file Rollback JSON!'); } }
-                }),
-                h('button', {
-                  className: 'grim-btn', type: 'button', textContent: '🔄 Thử Rollback lại',
-                  on: {
-                    click: () => {
-                      Store.withDataLock('rollback_tx', async () => {
-                        const retry = applyRollbackBackup(rbObj);
-                        box.remove();
-                        if (retry.ok) showToast('✓ Thử Rollback lại thành công & đã xác minh checksum 100%!');
-                        else openRollbackReportModal(retry, rbObj, triggerErr);
-                      });
-                    }
-                  }
-                })
-              )
-            ),
-            h('div', { className: 'grim-page-foot' },
-              h('button', { className: 'grim-save-btn', type: 'button', textContent: 'Đóng', on: { click: () => box.remove() } })
-            )
-          )
-        )
-      )
-    );
-    document.body.append(box);
-  }
-
-  function buildImportDiffRows(d, mode, meta = {}) {
-    const isReplace = (mode === 'replace' || mode === 'full_reset');
-    const isFullReset = (mode === 'full_reset');
-    const isCssPack = (meta && meta.schema === BACKUP_SCHEMAS.custom_css) || ('customCss' in d && !d.cfg);
-    const curLinks = getCharLinksStore().items.length;
-    const curGmail = getGmailChatsStore().items.length;
-    const curDrafts = countAllDrafts();
-    const curNamesDefStr = `${NAMES_DEF.u || '(trống)'} / ${NAMES_DEF.a || '(trống)'}`;
-    const curAvDefCnt = (AV_DEF.u ? 1 : 0) + (AV_DEF.a ? 1 : 0);
-    const curKaoMetaCnt = Object.keys(KAO_META.tones || {}).length + (KAO_META.rec || []).length;
-    const bgInfo = getLocalBgInfo();
-
-    const rows = [];
-    const addRow = (label, curTxt, nextTxt, action, risk = false, changed = null, kind = '') => {
-      const isChg = typeof changed === 'boolean' ? changed : (curTxt !== nextTxt || risk);
-      const effKind = kind || (risk ? 'delete' : (!isChg ? 'keep' : (isReplace ? 'replace' : 'update')));
-      const effAction = action || (effKind === 'keep' ? 'Giữ nguyên' : (effKind === 'delete' ? 'Xóa' : (effKind === 'replace' ? 'Thay thế' : 'Cập nhật')));
-      rows.push({ label, curTxt, nextTxt, action: effAction, risk, changed: isChg, kind: effKind });
-    };
-
-    if (isCssPack) {
-      const curCss = (CFG.customCss || '').trim();
-      const impCss = String(d.customCss || '').trim();
-      const nextCss = (mode === 'merge' && curCss && impCss) ? `${curCss}\n/* --- Imported --- */\n${impCss}` : impCss;
-      const curDesc = curCss ? `${curCss.length} kt (#${fnv1aHex(curCss).slice(0, 6)})` : 'Trống';
-      const nextDesc = nextCss ? `${nextCss.length} kt (#${fnv1aHex(nextCss).slice(0, 6)})` : 'Trống';
-      const willWipe = curCss.length > 0 && nextCss.length === 0;
-      const same = curCss === nextCss;
-      addRow('Custom CSS (đã qua bộ lọc an toàn)', curDesc, nextDesc, same ? 'Giữ nguyên' : (willWipe ? '⚠️ Xóa' : (mode === 'merge' ? 'Cập nhật (nối thêm)' : 'Thay thế')), willWipe, !same, same ? 'keep' : (willWipe ? 'delete' : (mode === 'merge' ? 'update' : 'replace')));
-      return rows;
-    }
-
-    if (d.cfg) {
-      const nc = d.cfg;
-      const pick = k => (k in nc ? nc[k] : (isFullReset ? DEFAULT_CFG[k] : CFG[k]));
-
-      const curSkin = `${CFG.skin}/${CFG.theme} (${CFG.mode})`;
-      const nxtSkin = `${pick('skin')}/${pick('theme')} (${pick('mode')})`;
-      const chgSkin = curSkin !== nxtSkin;
-      addRow('Giao diện (Skin·Theme·Chế độ)', curSkin, nxtSkin, chgSkin ? (isReplace ? 'Thay thế' : 'Cập nhật') : 'Giữ nguyên', false, chgSkin);
-
-      const curLay = `${CFG.uiMode}/${CFG.density}/${CFG.ctrlSize} · dòng ${CFG.lineHeight} · đoạn ${CFG.paraGap}em · giãn ${CFG.letterSpacing}px`;
-      const nxtLay = `${pick('uiMode')}/${pick('density')}/${pick('ctrlSize')} · dòng ${pick('lineHeight')} · đoạn ${pick('paraGap')}em · giãn ${pick('letterSpacing')}px`;
-      const chgLay = curLay !== nxtLay;
-      addRow('Bố cục & Khoảng cách', curLay, nxtLay, chgLay ? (isReplace ? 'Thay thế' : 'Cập nhật') : 'Giữ nguyên', false, chgLay);
-
-      const curFont = `${CFG.bodyFont}/${CFG.headFont}/${CFG.codeFont} · ${CFG.fontSize}px (code ${Math.round((CFG.codeFontScale || 0.8) * 100)}%)`;
-      const nxtFont = `${pick('bodyFont')}/${pick('headFont')}/${pick('codeFont')} · ${pick('fontSize')}px (code ${Math.round((pick('codeFontScale') || 0.8) * 100)}%)`;
-      const chgFont = curFont !== nxtFont;
-      addRow('Font & Cỡ chữ', curFont, nxtFont, chgFont ? (isReplace ? 'Thay thế' : 'Cập nhật') : 'Giữ nguyên', false, chgFont);
-
-      const curFxStr = CFG.fxEnabled ? (Array.isArray(CFG.fxList) && CFG.fxList.length ? CFG.fxList.join(',') : 'bật') : 'tắt';
-      const nxtFxOn = pick('fxEnabled');
-      const nxtFxList = pick('fxList');
-      const nxtFxStr = nxtFxOn ? (Array.isArray(nxtFxList) && nxtFxList.length ? nxtFxList.join(',') : 'bật') : 'tắt';
-      const curColSig = fnv1aHex(JSON.stringify([CFG.custom, CFG.customText, CFG.customBold, CFG.customCode, CFG.customQuote, CFG.customEm, CFG.customMdBorder, CFG.partStyle, CFG.btnStyle, CFG.cat, CFG.y2k, CFG.dreamcore])).slice(0, 6);
-      const nxtColSig = fnv1aHex(JSON.stringify([pick('custom'), pick('customText'), pick('customBold'), pick('customCode'), pick('customQuote'), pick('customEm'), pick('customMdBorder'), pick('partStyle'), pick('btnStyle'), pick('cat'), pick('y2k'), pick('dreamcore')])).slice(0, 6);
-      const curVis = `khung ${Math.round((CFG.opacity || 0) * 100)}% · blur ${CFG.bgBlur || 0}px · ${CFG.bgPreset}/${CFG.bgPattern} · nhấn ${CFG.emphStyle} · FX:${curFxStr} · màu #${curColSig}`;
-      const nxtVis = `khung ${Math.round((pick('opacity') || 0) * 100)}% · blur ${pick('bgBlur') || 0}px · ${pick('bgPreset')}/${pick('bgPattern')} · nhấn ${pick('emphStyle')} · FX:${nxtFxStr} · màu #${nxtColSig}`;
-      const chgVis = curVis !== nxtVis;
-      addRow('Độ trong suốt · Màu · Hiệu ứng', curVis, nxtVis, chgVis ? (isReplace ? 'Thay thế' : 'Cập nhật') : 'Giữ nguyên', false, chgVis);
-
-      const curUiPos = `FAB(${CFG.fabSide},${CFG.fabX},${CFG.fabY}) · Cast:${CFG.castPos} · Act:${CFG.turnActPos} · OOC:${CFG.showOocBar ? 'bật' : 'tắt'}(${CFG.oocPos}) · Scrub:${CFG.scrubberMode}`;
-      const nxtUiPos = `FAB(${pick('fabSide')},${pick('fabX')},${pick('fabY')}) · Cast:${pick('castPos')} · Act:${pick('turnActPos')} · OOC:${pick('showOocBar') ? 'bật' : 'tắt'}(${pick('oocPos')}) · Scrub:${pick('scrubberMode')}`;
-      const chgUiPos = curUiPos !== nxtUiPos;
-      addRow('Vị trí UI & Thao tác', curUiPos, nxtUiPos, chgUiPos ? (isReplace ? 'Thay thế' : 'Cập nhật') : 'Giữ nguyên', false, chgUiPos);
-
-      const curCss = (CFG.customCss || '').trim();
-      const nxtCss = String(pick('customCss') || '').trim();
-      const chgCss = curCss !== nxtCss;
-      const willWipeCss = isReplace && curCss.length > 0 && nxtCss.length === 0;
-      addRow(
-        'Custom CSS',
-        curCss ? `${curCss.length} kt (#${fnv1aHex(curCss).slice(0, 6)})` : 'Trống',
-        nxtCss ? `${nxtCss.length} kt (#${fnv1aHex(nxtCss).slice(0, 6)})` : 'Trống',
-        !chgCss ? 'Giữ nguyên' : (willWipeCss ? '⚠️ Xóa' : (isReplace ? 'Thay thế' : 'Cập nhật')),
-        willWipeCss, chgCss, !chgCss ? 'keep' : (willWipeCss ? 'delete' : (isReplace ? 'replace' : 'update'))
-      );
-
-      const curUtil = `AntiLag:${CFG.antiLag ? 'bật/' + CFG.antiLagKeep : 'tắt'} · Turbo:${CFG.turboRender ? 'bật' : 'tắt'} · FreezeSys:${CFG.freezeSys ? 'bật' : 'tắt'} · Draft:${CFG.draftRecovery ? 'bật' : 'tắt'} · KaoTone:${CFG.kaoTone ? 'bật' : 'tắt'} · Swipe:${CFG.swipeEnabled ? 'bật' : 'tắt'}`;
-      const nxtUtil = `AntiLag:${pick('antiLag') ? 'bật/' + pick('antiLagKeep') : 'tắt'} · Turbo:${pick('turboRender') ? 'bật' : 'tắt'} · FreezeSys:${pick('freezeSys') ? 'bật' : 'tắt'} · Draft:${pick('draftRecovery') ? 'bật' : 'tắt'} · KaoTone:${pick('kaoTone') ? 'bật' : 'tắt'} · Swipe:${pick('swipeEnabled') ? 'bật' : 'tắt'}`;
-      const chgUtil = curUtil !== nxtUtil;
-      addRow('Tiện ích & Hiệu năng', curUtil, nxtUtil, chgUtil ? (isReplace ? 'Thay thế' : 'Cập nhật') : 'Giữ nguyên', false, chgUtil);
-    }
-
-    const curBgLbl = bgInfo.isData ? `Ảnh máy (${fmtByteSize(bgInfo.bytes)})` : (bgInfo.isUrl ? 'Link ảnh' : 'Trống');
-    if (d.bgMode === 'omitted') {
-      const wipe = !!(isFullReset && bgInfo.raw);
-      addRow('Ảnh nền tùy chỉnh', curBgLbl, wipe ? 'Trống' : curBgLbl, wipe ? '🚨 Xóa' : 'Giữ nguyên', wipe, wipe, wipe ? 'delete' : 'keep');
-    } else if (d.bgMode === 'data' || d.bgMode === 'url') {
-      const nextLbl = d.bgMode === 'data' ? `Ảnh máy (${fmtByteSize(new Blob([d.bgData || '']).size)})` : 'Link ảnh mới';
-      const sameBg = (d.bgMode === 'data' && d.bgData === bgInfo.raw) || (d.bgMode === 'url' && d.bgUrl === bgInfo.raw);
-      addRow('Ảnh nền tùy chỉnh', curBgLbl, sameBg ? curBgLbl : nextLbl, sameBg ? 'Giữ nguyên' : (isReplace ? 'Thay thế' : 'Cập nhật'), false, !sameBg, sameBg ? 'keep' : (isReplace ? 'replace' : 'update'));
-    } else if (d.bgMode === 'clear') {
-      const wipe = !!(isReplace && bgInfo.raw);
-      addRow('Ảnh nền tùy chỉnh', curBgLbl, wipe ? 'Trống (xóa có chủ ý)' : curBgLbl, wipe ? '🚨 Xóa' : 'Giữ nguyên', wipe, wipe, wipe ? 'delete' : 'keep');
-    } else if (isFullReset && bgInfo.raw) {
-      addRow('Ảnh nền tùy chỉnh', curBgLbl, 'Trống', '🚨 Xóa', true, true, 'delete');
-    } else {
-      addRow('Ảnh nền tùy chỉnh', curBgLbl, curBgLbl, 'Giữ nguyên', false, false, 'keep');
-    }
-
-    const addCountRow = (label, present, curN, impN, unit = '') => {
-      const u = unit ? ' ' + unit : '';
-      if (present) {
-        const willWipe = isReplace && curN > 0 && impN === 0;
-        const same = (isReplace && curN === impN && curN === 0) || (!isReplace && impN === 0);
-        const nextTxt = same ? `${curN}${u}` : (isReplace ? `${impN}${u}` : `${curN} + gộp (${impN})${u}`);
-        const act = same ? 'Giữ nguyên' : (willWipe ? '🚨 Xóa' : (isReplace ? 'Thay thế' : 'Cập nhật'));
-        const knd = same ? 'keep' : (willWipe ? 'delete' : (isReplace ? 'replace' : 'update'));
-        addRow(label, `${curN}${u}`, nextTxt, act, willWipe, !same, knd);
-      } else if (isFullReset && curN > 0) {
-        addRow(label, `${curN}${u}`, `0${u}`, '🚨 Xóa', true, true, 'delete');
-      } else if (meta && meta.schema === BACKUP_SCHEMAS.theme_pack) {
-        // Gói giao diện không chạm kho dữ liệu cá nhân
-      } else {
-        addRow(label, `${curN}${u}`, `${curN}${u}`, 'Giữ nguyên', false, false, 'keep');
-      }
-    };
-
-    addCountRow('Hồ sơ nhân vật', Array.isArray(d.profiles), PROFILES.length, Array.isArray(d.profiles) ? d.profiles.length : 0);
-    addCountRow('Lệnh Quick OOC', Array.isArray(d.oocCmds), OOC_CMDS.length, Array.isArray(d.oocCmds) ? d.oocCmds.length : 0);
-    addCountRow('Kaomoji riêng', Array.isArray(d.myKao), MY_KAO.length, Array.isArray(d.myKao) ? d.myKao.length : 0);
-    const impKaoMetaCnt = d.kaoMeta ? (Object.keys(d.kaoMeta.tones || {}).length + (d.kaoMeta.rec || []).length) : 0;
-    addCountRow('Thái độ & gần đây Kaomoji', !!d.kaoMeta, curKaoMetaCnt, impKaoMetaCnt, 'mục');
-    addCountRow('Bookmark', !!d.bookmarks, Object.keys(BOOKMARKS_MAP).length, d.bookmarks ? Object.keys(d.bookmarks).length : 0, 'phiên');
-    addCountRow('Tên theo phiên', !!d.namesMap, Object.keys(NAMES_MAP).length, d.namesMap ? Object.keys(d.namesMap).length : 0, 'phiên');
-    if (d.namesDef) {
-      const nu = ('u' in d.namesDef) ? d.namesDef.u : NAMES_DEF.u;
-      const na = ('a' in d.namesDef) ? d.namesDef.a : NAMES_DEF.a;
-      const nextStr = isReplace ? `${nu || '(trống)'} / ${na || '(trống)'}` : `${(NAMES_DEF.u && NAMES_DEF.u.trim()) ? NAMES_DEF.u : (nu || '(trống)')} / ${(NAMES_DEF.a && NAMES_DEF.a.trim()) ? NAMES_DEF.a : (na || '(trống)')}`;
-      const same = curNamesDefStr === nextStr;
-      const willWipe = isReplace && ((NAMES_DEF.u && !nu) || (NAMES_DEF.a && !na));
-      addRow('Tên mặc định', curNamesDefStr, nextStr, same ? 'Giữ nguyên' : (willWipe ? '🚨 Xóa' : (isReplace ? 'Thay thế' : 'Cập nhật')), willWipe, !same, same ? 'keep' : (willWipe ? 'delete' : (isReplace ? 'replace' : 'update')));
-    } else if (isFullReset && (NAMES_DEF.u || NAMES_DEF.a)) {
-      addRow('Tên mặc định', curNamesDefStr, 'Mặc định gốc', '🚨 Xóa', true, true, 'delete');
-    }
-    addCountRow('Avatar theo phiên', !!d.avMap, Object.keys(AV_MAP).length, d.avMap ? Object.keys(d.avMap).length : 0, 'phiên');
-    if (d.avDef) {
-      const nu = ('u' in d.avDef) ? d.avDef.u : AV_DEF.u;
-      const na = ('a' in d.avDef) ? d.avDef.a : AV_DEF.a;
-      const nextCnt = isReplace ? ((nu ? 1 : 0) + (na ? 1 : 0)) : (((AV_DEF.u || nu) ? 1 : 0) + ((AV_DEF.a || na) ? 1 : 0));
-      const same = curAvDefCnt === nextCnt && (!isReplace || (nu === AV_DEF.u && na === AV_DEF.a));
-      const willWipe = isReplace && curAvDefCnt > 0 && nextCnt < curAvDefCnt;
-      addRow('Avatar mặc định', `${curAvDefCnt}/2 ảnh`, `${nextCnt}/2 ảnh`, same ? 'Giữ nguyên' : (willWipe ? '🚨 Xóa' : (isReplace ? 'Thay thế' : 'Cập nhật')), willWipe, !same, same ? 'keep' : (willWipe ? 'delete' : (isReplace ? 'replace' : 'update')));
-    } else if (isFullReset && curAvDefCnt > 0) {
-      addRow('Avatar mặc định', `${curAvDefCnt}/2 ảnh`, '0/2 ảnh', '🚨 Xóa', true, true, 'delete');
-    }
-    addCountRow('Vị trí đọc', !!d.readPos, Object.keys(READPOS_MAP).length, d.readPos ? Object.keys(d.readPos).length : 0, 'phiên');
-    addCountRow('Lệnh System', !!d.sysCmds, Object.keys(SYS_CMDS_MAP).length, d.sysCmds ? Object.keys(d.sysCmds).length : 0, 'phiên');
-    addCountRow('Kho Link Char', !!d.charLinks, curLinks, d.charLinks ? d.charLinks.items.length : 0, 'link');
-    addCountRow('Sổ Chat Gmail', !!d.gmailChats, curGmail, d.gmailChats ? d.gmailChats.items.length : 0, 'phiên');
-    addCountRow('Bản nháp (Drafts)', !!d.drafts, curDrafts, d.drafts ? Object.values(d.drafts).reduce((s, a) => s + (Array.isArray(a) ? a.length : 0), 0) : 0, 'bản');
-    return rows;
-  }
-
-  function openImportDiffConfirmModal(checked, mode, onConfirm) {
-    const old = document.getElementById('grim-imp-diff-modal');
-    if (old) old.remove();
-    const d = checked.data, st = checked.stats;
-    const rows = buildImportDiffRows(d, mode, checked.meta);
-    const riskCount = rows.filter(r => r.risk).length;
-    const changedCount = rows.filter(r => r.changed).length;
-    const modeDesc = mode === 'merge'
-      ? 'GỘP (giữ dữ liệu hiện có, kể cả tên & avatar mặc định)'
-      : (mode === 'full_reset' ? 'ĐẶT LẠI & KHÔI PHỤC TOÀN BỘ (xóa sạch mục vắng mặt)' : 'THAY THẾ CÁC MỤC CÓ TRONG FILE');
-
-    let confirmedAck = riskCount === 0;
-    let onlyChanged = false;
-    const goBtn = h('button', {
-      className: 'grim-btn on', type: 'button', disabled: !confirmedAck, style: 'flex:1;',
-      textContent: riskCount ? '✓ Tôi đã kiểm bảng & Xác nhận nhập' : '✓ Xác nhận nhập sao lưu',
-      on: { click: () => { box.remove(); onConfirm(); } }
-    });
-    const ackChk = h('input', { type: 'checkbox', checked: false, on: { change: e => { confirmedAck = !!e.target.checked; goBtn.disabled = !confirmedAck; } } });
-    const tbodyEl = h('tbody', {});
-
-    const badgeStyleFor = kind => {
-      if (kind === 'delete') return 'background:rgba(239,68,68,0.22);color:#FCA5A5;border:1px solid rgba(239,68,68,0.6);';
-      if (kind === 'replace') return 'background:rgba(245,158,11,0.2);color:#FCD34D;border:1px solid rgba(245,158,11,0.55);';
-      if (kind === 'update') return 'background:rgba(59,130,246,0.2);color:#93C5FD;border:1px solid rgba(59,130,246,0.55);';
-      return 'background:rgba(148,163,184,0.16);opacity:0.75;border:1px solid rgba(148,163,184,0.35);';
-    };
-
-    const renderRows = () => {
-      const list = onlyChanged ? rows.filter(r => r.changed || r.risk) : rows;
-      if (!list.length) {
-        tbodyEl.replaceChildren(h('tr', {}, h('td', { colSpan: 4, style: 'padding:10px;text-align:center;opacity:0.75;' }, 'Không có mục nào thay đổi so với cấu hình hiện tại.')));
-        return;
-      }
-      tbodyEl.replaceChildren(...list.map(r => h('tr', { style: r.risk ? 'background:rgba(239,68,68,0.14);font-weight:700;' : (r.changed ? '' : 'opacity:0.65;') },
-        h('td', { style: 'padding:4px 5px;border-bottom:1px solid rgba(128,128,128,0.22);font-weight:700;' }, r.label),
-        h('td', { style: 'padding:4px 5px;border-bottom:1px solid rgba(128,128,128,0.22);word-break:break-word;' }, r.curTxt),
-        h('td', { style: 'padding:4px 5px;border-bottom:1px solid rgba(128,128,128,0.22);word-break:break-word;' }, r.nextTxt),
-        h('td', { style: 'padding:4px 5px;border-bottom:1px solid rgba(128,128,128,0.22);white-space:nowrap;' },
-          h('span', { style: `display:inline-block;padding:1px 6px;border-radius:999px;font-size:9.2px;font-weight:800;${badgeStyleFor(r.kind)}` }, r.action)
-        )
-      )));
-    };
-    renderRows();
-
-    const filterBtn = h('button', {
-      className: 'grim-btn', type: 'button', style: 'padding:2px 8px;font-size:9.5px;',
-      textContent: `🔍 Chỉ hiện mục thay đổi (${changedCount}/${rows.length})`,
-      on: {
-        click: () => {
-          onlyChanged = !onlyChanged;
-          filterBtn.classList.toggle('on', onlyChanged);
-          filterBtn.textContent = onlyChanged
-            ? `✓ Đang lọc mục thay đổi (${changedCount}/${rows.length})`
-            : `🔍 Chỉ hiện mục thay đổi (${changedCount}/${rows.length})`;
-          renderRows();
-        }
-      }
-    });
-
-    const box = h('div', { id: 'grim-imp-diff-modal', className: 'grim-submodal-backdrop open', 'data-pico': '1' },
-      h('div', { className: 'grim-book-shell', style: 'width:min(620px,96vw);' },
-        h('div', { className: 'grim-book-cover' },
-          h('div', { className: 'grim-book-page' },
-            h('div', { className: 'grim-page-head' },
-              h('span', {}, `📥 Đối Chiếu Trước Khi Nhập (${checked.meta.sourceTheme} v${checked.meta.version})`),
-              h('button', { className: 'grim-close-x', type: 'button', textContent: '×', on: { click: () => box.remove() } })
-            ),
-            h('div', { className: 'grim-page-body', style: 'font-size:10.5px;line-height:1.42;' },
-              h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;' },
-                h('div', {},
-                  h('div', { style: 'font-weight:800;' }, `Gói: ${checked.meta.schemaLabel || checked.meta.schema || 'Sao lưu'}`),
-                  h('div', { style: 'font-size:10px;opacity:0.85;' }, `Chế độ: ${modeDesc}`)
-                ),
-                filterBtn
-              ),
-              h('div', { style: 'max-height:38vh;overflow:auto;border:1px solid rgba(128,128,128,0.35);border-radius:7px;' },
-                h('table', { style: 'width:100%;border-collapse:collapse;font-size:9.8px;text-align:left;' },
-                  h('thead', {}, h('tr', { style: 'background:rgba(128,128,128,0.16);' },
-                    h('th', { style: 'padding:5px;' }, 'Hạng mục'),
-                    h('th', { style: 'padding:5px;' }, 'Hiện tại'),
-                    h('th', { style: 'padding:5px;' }, 'Sau khi nhập'),
-                    h('th', { style: 'padding:5px;' }, 'Trạng thái')
-                  )),
-                  tbodyEl
-                )
-              ),
-              (st.totalDropped > 0 || st.emptiedByCorruption.length || st.fieldWarnings.length || d.bgMode === 'omitted') ? h('div', { style: 'padding:6px 8px;border-radius:7px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.5);' },
-                d.bgMode === 'omitted' ? h('div', {}, `ℹ️ Ảnh nền: ${d.bgOmittedReason} — ảnh nền hiện tại sẽ được giữ nguyên nếu không Đặt lại toàn bộ.`) : null,
-                st.totalDropped > 0 ? h('div', {}, `⚠️ Không hợp lệ: Đã lọc bỏ ${st.totalDropped} bản ghi lỗi (giữ ${st.totalKept} bản ghi hợp lệ).`) : null,
-                st.emptiedByCorruption.length ? h('div', {}, `⚠️ Dữ liệu hỏng hoàn toàn (đã bỏ qua để không ghi đè rỗng): ${st.emptiedByCorruption.join(', ')}`) : null,
-                st.fieldWarnings.length ? h('div', {}, '⚠️ Cảnh báo trường con: ' + st.fieldWarnings.slice(0, 5).join(' | ')) : null
-              ) : null,
-              riskCount > 0 ? h('label', { style: 'display:flex;align-items:flex-start;gap:6px;padding:6px 8px;border-radius:7px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.5);cursor:pointer;font-weight:700;' },
-                ackChk, h('span', {}, `Có ${riskCount} mục sẽ bị làm rỗng hoặc xóa dữ liệu hiện tại. Tôi đã kiểm tra bảng đối chiếu và đồng ý tiếp tục (hệ thống sẽ tạo & xác minh bản Rollback trước khi ghi).`)
-              ) : h('div', { style: 'opacity:0.8;' }, 'Hệ thống sẽ tự tạo & xác minh bản Rollback (kèm ảnh nền hiện tại) trước khi ghi.'),
-              h('div', { style: 'display:flex;gap:6px;margin-top:4px;' },
-                h('button', { className: 'grim-btn', type: 'button', textContent: 'Hủy', on: { click: () => box.remove() } }),
-                goBtn
-              )
-            )
-          )
-        )
-      )
-    );
-    document.body.append(box);
-  }
-
-  function importUniversalBackupFile(file, mode) {
-    if (!file) return;
-    if (file.size > BACKUP_MAX_BYTES) {
-      showToast(`⚠️ File sao lưu (${(file.size / (1024 * 1024)).toFixed(2)} MB) vượt giới hạn nhập lại ${(BACKUP_MAX_BYTES / (1024 * 1024)).toFixed(0)} MB (chỉ dùng để lưu trữ ngoài)!`, 5200);
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const rawText = String(reader.result || '');
-        const isRawCssFile = /\.css$/i.test(file.name || '') || (!rawText.trim().startsWith('{') && /\{[\s\S]*\}/.test(rawText));
-        let parsed = null;
-        if (isRawCssFile) {
-          parsed = {
-            schema: BACKUP_SCHEMAS.custom_css,
-            scope: 'custom_css',
-            version: APP_VER,
-            sourceTheme: 'raw_css',
-            data: { customCss: rawText }
-          };
-        } else {
-          parsed = JSON.parse(rawText);
-        }
-        const checked = validateAndSanitizeBackup(parsed);
-        if (!checked.ok) {
-          showToast('⚠️ Từ chối nhập: ' + checked.error, 4200);
-          return;
-        }
-        openImportDiffConfirmModal(checked, mode, () => executeVerifiedImport(checked, mode));
-      } catch (err) {
-        showToast('⚠️ File JSON/CSS lỗi — chưa thay đổi dữ liệu: ' + (err && err.message ? err.message : err), 4200);
-      }
-    };
-    reader.readAsText(file);
-  }
-
-  async function executeVerifiedImport(checked, mode) {
-    return Store.withDataLock('import_tx', async () => {
-      let memRollback = null;
-      let startedWriting = false;
-      let verifiedGroups = 0;
-      try {
-        const d = checked.data;
-        const isReplace = (mode === 'replace' || mode === 'full_reset');
-        const isFullReset = (mode === 'full_reset');
-
-        // BƯỚC 1: Tạo & XÁC MINH bản Rollback đầy đủ (có cả bgData gốc & checksum) trước khi chạm vào dữ liệu
-        memRollback = buildUniversalBackupObj('full', true, { forRollback: true });
-        const rbVer = writeAndVerifyGroup('Bản dự phòng Rollback', 'grim_preImportRollback_v1', memRollback, o => Store.set('grim_preImportRollback_v1', memRollback, o));
-        if (!rbVer.ok) {
-          showToast('🚫 Dừng nhập: Không thể tạo/xác minh bản dự phòng Rollback (' + rbVer.reason + '). Dữ liệu cũ giữ nguyên 100%!', 5200);
-          return;
-        }
-        saveLookSnapshot('Trước khi nhập sao lưu');
-
-        // BƯỚC 2: Giao dịch ghi & XÁC MINH CHECKSUM sau khi ghi cho từng nhóm — bất kỳ nhóm nào lỗi lập tức tự Rollback
-        startedWriting = true;
-        const mustVerify = (label, storeKey, expectedVal, writeFn) => {
-          const vr = writeAndVerifyGroup(label, storeKey, expectedVal, writeFn);
-          if (!vr.ok) throw new Error(vr.reason || `Xác minh "${label}" thất bại`);
-          verifiedGroups++;
-        };
-
-        if (checked.meta && checked.meta.schema === BACKUP_SCHEMAS.custom_css) {
-          const curCss = (CFG.customCss || '').trim();
-          const impCss = String(d.customCss || '').trim();
-          const nextCss = (mode === 'merge' && curCss && impCss)
-            ? `${curCss}\n/* --- Imported Custom CSS --- */\n${impCss}`.slice(0, 60000)
-            : impCss;
-          const cssFinalCheck = sanitizeCustomCssPack(nextCss);
-          if (!cssFinalCheck.ok) throw new Error(cssFinalCheck.warnings[0] || 'Custom CSS không đạt bộ lọc an toàn');
-          CFG.customCss = cssFinalCheck.css;
-          mustVerify('Custom CSS', LS_CFG, CFG, o => saveCfg(o));
-          cleanupSkinArtifacts(); refreshAll(); scanPage(true);
-          showToast('✓ Đã nhập & xác minh checksum Gói Custom CSS an toàn!', 3600);
-          return;
-        }
-
-        if (isFullReset) {
-          Object.keys(CFG).forEach(k => delete CFG[k]);
-          Object.assign(CFG, JSON.parse(JSON.stringify(DEFAULT_CFG)));
-          mustVerify('Đặt lại ảnh nền', LS_BG, '', o => saveBg('', o));
-          PROFILES = []; mustVerify('Đặt lại Hồ sơ', 'grim_profiles_v1', PROFILES, o => saveProfiles(o));
-          OOC_CMDS = DEFAULT_CMDS.slice(); mustVerify('Đặt lại OOC', LS_CMDS, OOC_CMDS, o => saveCmds(o));
-          MY_KAO = []; mustVerify('Đặt lại Kaomoji', 'grim_myKao_v1', MY_KAO, o => saveMyKao(o)); rebuildKaoIndex();
-          KAO_META = { rec: [], tones: {} }; mustVerify('Đặt lại KaoMeta', 'grim_kaoMeta_v1', KAO_META, o => saveKaoMeta(o));
-          BOOKMARKS_MAP = {}; mustVerify('Đặt lại Bookmark', 'grim_bookmarks_v1', BOOKMARKS_MAP, o => saveBookmarks(o));
-          NAMES_MAP = {}; mustVerify('Đặt lại Tên phiên', 'picoY2K_names_map', NAMES_MAP, o => Store.set('picoY2K_names_map', NAMES_MAP, o));
-          NAMES_DEF = { u: DEFAULT_CFG.nameUser, a: DEFAULT_CFG.nameAI }; mustVerify('Đặt lại Tên mặc định', 'picoY2K_names_def', NAMES_DEF, o => Store.set('picoY2K_names_def', NAMES_DEF, o));
-          AV_MAP = {}; mustVerify('Đặt lại Avatar phiên', 'picoY2K_av_map', AV_MAP, o => Store.set('picoY2K_av_map', AV_MAP, o));
-          AV_DEF = { u: '', a: '' }; mustVerify('Đặt lại Avatar mặc định', 'picoY2K_av_def', AV_DEF, o => Store.set('picoY2K_av_def', AV_DEF, o));
-          READPOS_MAP = {}; mustVerify('Đặt lại Vị trí đọc', 'grim_readpos_v1', READPOS_MAP, o => saveReadPos(o));
-          SYS_CMDS_MAP = {}; mustVerify('Đặt lại Lệnh System', 'grim_sysCmds_v1', SYS_CMDS_MAP, o => saveSysCmds(o));
-          _charLinksCache = { on: true, items: [] }; mustVerify('Đặt lại Link Char', 'grim_char_links_v1', _charLinksCache, o => saveCharLinksStore(o));
-          _gmailChatsCache = { on: true, acc: {}, items: [] }; mustVerify('Đặt lại Sổ Gmail', 'grim_gmail_chats_v1', _gmailChatsCache, o => saveGmailChatsStore(o));
-          DRAFTS_MAP = {}; mustVerify('Đặt lại Bản nháp', 'grim_drafts_v1', DRAFTS_MAP, o => saveDrafts(o));
-        }
-
-        if (d.cfg) {
-          Object.assign(CFG, d.cfg);
-          mustVerify('Cấu hình', LS_CFG, CFG, o => saveCfg(o));
-        }
-        if (d.bgMode === 'data' && d.bgData) {
-          mustVerify('Ảnh nền', LS_BG, d.bgData, o => saveBg(d.bgData, o));
-          CFG.useCustomBg = true;
-          mustVerify('Cấu hình ảnh nền', LS_CFG, CFG, o => saveCfg(o));
-        } else if (d.bgMode === 'url' && d.bgUrl) {
-          mustVerify('Ảnh nền', LS_BG, d.bgUrl, o => saveBg(d.bgUrl, o));
-          CFG.useCustomBg = true;
-          mustVerify('Cấu hình ảnh nền', LS_CFG, CFG, o => saveCfg(o));
-        } else if (d.bgMode === 'clear' && isReplace) {
-          mustVerify('Xóa ảnh nền', LS_BG, '', o => saveBg('', o));
-          CFG.useCustomBg = false;
-          mustVerify('Cấu hình ảnh nền', LS_CFG, CFG, o => saveCfg(o));
-        }
-        if (Array.isArray(d.profiles)) {
-          if (isReplace) PROFILES = d.profiles;
-          else {
-            const seen = new Set(PROFILES.map(p => p.title));
-            d.profiles.forEach(p => { if (!seen.has(p.title)) { PROFILES.push(p); seen.add(p.title); } });
-            if (PROFILES.length > 24) PROFILES.length = 24;
-          }
-          mustVerify('Hồ sơ', 'grim_profiles_v1', PROFILES, o => saveProfiles(o));
-        }
-        if (Array.isArray(d.oocCmds)) {
-          if (isReplace) OOC_CMDS = d.oocCmds;
-          else {
-            const seen = new Set(OOC_CMDS.map(c => c.text));
-            d.oocCmds.forEach(c => { if (!seen.has(c.text)) { OOC_CMDS.push(c); seen.add(c.text); } });
-            if (OOC_CMDS.length > 60) OOC_CMDS.length = 60;
-          }
-          mustVerify('Lệnh OOC', LS_CMDS, OOC_CMDS, o => saveCmds(o));
-        }
-        if (Array.isArray(d.myKao)) {
-          if (isReplace) MY_KAO = d.myKao;
-          else {
-            const seen = new Set(MY_KAO.map(m => m.f));
-            d.myKao.forEach(m => { if (!seen.has(m.f)) { MY_KAO.push(m); seen.add(m.f); } });
-            if (MY_KAO.length > 200) MY_KAO.length = 200;
-          }
-          mustVerify('Kaomoji', 'grim_myKao_v1', MY_KAO, o => saveMyKao(o)); rebuildKaoIndex();
-        }
-        if (d.kaoMeta) {
-          if (isReplace) KAO_META = d.kaoMeta;
-          else {
-            KAO_META.tones = Object.assign({}, d.kaoMeta.tones || {}, KAO_META.tones || {});
-            KAO_META.rec = [...new Set([...(KAO_META.rec || []), ...(d.kaoMeta.rec || [])])].slice(0, 24);
-          }
-          mustVerify('Thái độ Kaomoji', 'grim_kaoMeta_v1', KAO_META, o => saveKaoMeta(o));
-        }
-        if (d.bookmarks) {
-          BOOKMARKS_MAP = isReplace ? d.bookmarks : Object.assign({}, d.bookmarks, BOOKMARKS_MAP);
-          mustVerify('Bookmark', 'grim_bookmarks_v1', BOOKMARKS_MAP, o => saveBookmarks(o));
-        }
-        if (d.namesMap) {
-          NAMES_MAP = isReplace ? d.namesMap : Object.assign({}, d.namesMap, NAMES_MAP);
-          mustVerify('Tên theo phiên', 'picoY2K_names_map', NAMES_MAP, o => Store.set('picoY2K_names_map', NAMES_MAP, o));
-        }
-        if (d.namesDef) {
-          const nextU = ('u' in d.namesDef) ? d.namesDef.u : NAMES_DEF.u;
-          const nextA = ('a' in d.namesDef) ? d.namesDef.a : NAMES_DEF.a;
-          if (isReplace) {
-            NAMES_DEF = { u: nextU, a: nextA };
-          } else {
-            NAMES_DEF = {
-              u: (NAMES_DEF.u && NAMES_DEF.u.trim()) ? NAMES_DEF.u : nextU,
-              a: (NAMES_DEF.a && NAMES_DEF.a.trim()) ? NAMES_DEF.a : nextA
-            };
-          }
-          mustVerify('Tên mặc định', 'picoY2K_names_def', NAMES_DEF, o => Store.set('picoY2K_names_def', NAMES_DEF, o));
-        }
-        if (d.avMap) {
-          AV_MAP = isReplace ? d.avMap : Object.assign({}, d.avMap, AV_MAP);
-          mustVerify('Avatar theo phiên', 'picoY2K_av_map', AV_MAP, o => Store.set('picoY2K_av_map', AV_MAP, o));
-        }
-        if (d.avDef) {
-          const nextU = ('u' in d.avDef) ? d.avDef.u : AV_DEF.u;
-          const nextA = ('a' in d.avDef) ? d.avDef.a : AV_DEF.a;
-          if (isReplace) {
-            AV_DEF = { u: nextU, a: nextA };
-          } else {
-            AV_DEF = { u: AV_DEF.u || nextU || '', a: AV_DEF.a || nextA || '' };
-          }
-          mustVerify('Avatar mặc định', 'picoY2K_av_def', AV_DEF, o => Store.set('picoY2K_av_def', AV_DEF, o));
-        }
-        if (d.readPos) {
-          READPOS_MAP = isReplace ? d.readPos : Object.assign({}, d.readPos, READPOS_MAP);
-          mustVerify('Vị trí đọc', 'grim_readpos_v1', READPOS_MAP, o => saveReadPos(o));
-        }
-        if (d.sysCmds) {
-          SYS_CMDS_MAP = isReplace ? d.sysCmds : Object.assign({}, d.sysCmds, SYS_CMDS_MAP);
-          mustVerify('Lệnh System', 'grim_sysCmds_v1', SYS_CMDS_MAP, o => saveSysCmds(o));
-        }
-        if (d.charLinks) {
-          const cur = getCharLinksStore();
-          if (isReplace) _charLinksCache = d.charLinks;
-          else {
-            const seen = new Set(cur.items.map(x => x.id));
-            d.charLinks.items.forEach(x => { if (!seen.has(x.id)) { cur.items.push(x); seen.add(x.id); } });
-            if (cur.items.length > 200) cur.items.length = 200;
-          }
-          mustVerify('Link Char', 'grim_char_links_v1', _charLinksCache, o => saveCharLinksStore(o));
-        }
-        if (d.gmailChats) {
-          const cur = getGmailChatsStore();
-          if (isReplace) _gmailChatsCache = d.gmailChats;
-          else {
-            cur.acc = Object.assign({}, d.gmailChats.acc || {}, cur.acc || {});
-            const seen = new Set(cur.items.map(x => x.id + '|' + (x.e || x.u)));
-            d.gmailChats.items.forEach(x => { const k = x.id + '|' + (x.e || x.u); if (!seen.has(k)) { cur.items.push(x); seen.add(k); } });
-            if (cur.items.length > 300) cur.items.length = 300;
-          }
-          mustVerify('Sổ Gmail', 'grim_gmail_chats_v1', _gmailChatsCache, o => saveGmailChatsStore(o));
-        }
-        if (d.drafts) {
-          DRAFTS_MAP = isReplace ? d.drafts : mergeDraftsMaps(d.drafts, DRAFTS_MAP);
-          mustVerify('Bản nháp', 'grim_drafts_v1', DRAFTS_MAP, o => saveDrafts(o));
-        }
-
-        cleanupSkinArtifacts();
-        refreshAll();
-        ensureOocDock();
-        syncKaoQuickBtn();
-        scanPage(true);
-        const degNote = Store.runtimeStatus === 'ls_fallback' ? ' (⚠️ đang chạy dự phòng localStorage)' : '';
-        showToast(`✓ Đã khôi phục & xác minh checksum ${verifiedGroups} nhóm dữ liệu thành công!${degNote}`, 3800);
-      } catch (err) {
-        const errMsg = err && err.message ? err.message : String(err);
-        if (startedWriting && memRollback) {
-          const rbRes = applyRollbackBackup(memRollback);
-          if (rbRes.ok) {
-            showToast(`⚠️ Nhập thất bại (${errMsg}) — đã TỰ ĐỘNG hoàn tác & xác minh checksum nguyên trạng dữ liệu cũ!`, 5800);
-          } else {
-            openRollbackReportModal(rbRes, memRollback, errMsg);
-          }
-        } else {
-          showToast('⚠️ Lỗi khi nhập — chưa thay đổi dữ liệu: ' + errMsg, 4200);
-        }
-      }
-    });
-  }
-
-  // --- 16B.7. Dọn mẫu System Instructions (localStorage), Safe Mode & Chẩn đoán (v3.3.3) ---
-  const AISTUDIO_SYS_INSTR_LS_KEY = 'aistudio_all_system_instructions';
-
-  function fmtByteSize(b) {
-    const n = Number(b) || 0;
-    return n >= 1024 * 1024 ? (n / (1024 * 1024)).toFixed(2) + ' MB' : Math.round(n / 1024) + ' KB';
-  }
-
-  function getAiStudioSysInstrStats() {
-    let raw = null;
-    try { raw = localStorage.getItem(AISTUDIO_SYS_INSTR_LS_KEY); } catch (e) {}
-    if (raw == null) {
-      return { exists: false, raw: '', bytes: 0, count: 0, untitledCount: 0, dupCount: 0, parseErr: '', items: [] };
-    }
-    const bytes = (AISTUDIO_SYS_INSTR_LS_KEY.length + raw.length) * 2;
-    try {
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) {
-        return { exists: true, raw, bytes, count: 0, untitledCount: 0, dupCount: 0, parseErr: 'Dữ liệu không phải dạng danh sách mảng.', items: [] };
-      }
-      const seen = new Set();
-      let untitledCount = 0, dupCount = 0;
-      const items = parsed.map((x, idx) => {
-        const title = (x && typeof x.title === 'string') ? x.title.trim() : '';
-        const text = (x && typeof x.text === 'string') ? x.text : '';
-        if (!title) untitledCount++;
-        const isDup = !!(text && seen.has(text));
-        if (text) seen.add(text);
-        if (isDup) dupCount++;
-        return {
-          idx,
-          rawItem: x,
-          title,
-          text,
-          bytes: text.length * 2,
-          isUntitled: !title,
-          isDup
-        };
-      });
-      return { exists: true, raw, bytes, count: items.length, untitledCount, dupCount, parseErr: '', items };
-    } catch (e) {
-      return { exists: true, raw, bytes, count: 0, untitledCount: 0, dupCount: 0, parseErr: e && e.message ? String(e.message) : 'Lỗi đọc JSON', items: [] };
-    }
-  }
-
-  function openSysInstrCleanerModal(onDone) {
-    const old = document.getElementById('grim-sys-ls-cleaner-modal');
-    if (old) old.remove();
-
-    const selectedSet = new Set();
-    const expandedSet = new Set();
-
-    const box = h('div', { id: 'grim-sys-ls-cleaner-modal', className: 'grim-submodal-backdrop open', 'data-pico': '1' });
-    const headTitle = h('span', {}, '🧹 Dọn Mẫu System Instructions (localStorage)');
-    const bodyEl = h('div', { className: 'grim-page-body', style: 'font-size:11px;line-height:1.45;' });
-
-    const commitList = (nextRawItems, actionMsg) => {
-      const beforeBytes = getAiStudioSysInstrStats().bytes;
-      let oldRaw = null;
-      try { oldRaw = localStorage.getItem(AISTUDIO_SYS_INSTR_LS_KEY); } catch (e) {}
-      try {
-        if (!nextRawItems.length) {
-          localStorage.removeItem(AISTUDIO_SYS_INSTR_LS_KEY);
-        } else {
-          const s = JSON.stringify(nextRawItems);
-          // Gỡ khóa cũ trước để tránh QuotaExceededError tạm thời khi localStorage đang đầy 100%
-          localStorage.removeItem(AISTUDIO_SYS_INSTR_LS_KEY);
-          try {
-            localStorage.setItem(AISTUDIO_SYS_INSTR_LS_KEY, s);
-          } catch (setErr) {
-            if (oldRaw != null) { try { localStorage.setItem(AISTUDIO_SYS_INSTR_LS_KEY, oldRaw); } catch (rbE) {} }
-            throw setErr;
-          }
-        }
-        const afterBytes = getAiStudioSysInstrStats().bytes;
-        const freed = Math.max(0, beforeBytes - afterBytes);
-        selectedSet.clear();
-        expandedSet.clear();
-        renderCleaner();
-        if (typeof onDone === 'function') onDone();
-        showToast(`✓ ${actionMsg} (giải phóng ${fmtByteSize(freed)}). Tải lại trang để AI Studio cập nhật danh sách!`, 4500);
-      } catch (err) {
-        showToast('⚠️ Không thể ghi lại localStorage: ' + (err && err.message ? err.message : err), 4200);
-      }
-    };
-
-    const renderCleaner = () => {
-      const st = getAiStudioSysInstrStats();
-      bodyEl.replaceChildren();
-
-      bodyEl.append(
-        h('div', { style: 'padding:7px 9px;border-radius:7px;background:rgba(59,130,246,0.14);border:1px solid rgba(96,165,250,0.45);font-size:10.5px;' },
-          'ℹ️ Xóa mẫu ở đây CHỈ dọn danh sách lưu cục bộ trên trình duyệt (khóa ',
-          h('b', {}, AISTUDIO_SYS_INSTR_LS_KEY),
-          ') — KHÔNG làm mất System Instructions đã lưu trong các phiên chat trên Google Drive.'
-        )
-      );
-
-      if (!st.exists || (!st.count && !st.parseErr)) {
-        bodyEl.append(
-          h('div', { className: 'grim-card', style: 'text-align:center;padding:18px 10px;' },
-            h('div', { style: 'font-size:13px;font-weight:800;margin-bottom:4px;' }, '✅ Kho mẫu System Instructions cục bộ đang trống!'),
-            h('div', { style: 'font-size:10.5px;opacity:0.8;' }, 'Không còn bản Untitled nào chiếm dung lượng localStorage.')
-          )
-        );
-        return;
-      }
-
-      if (st.parseErr) {
-        bodyEl.append(
-          h('div', { className: 'grim-card', style: 'border-color:#EF4444;' },
-            h('div', { className: 'grim-card-title', style: 'color:#FCA5A5;' }, `⚠️ DỮ LIỆU KHÓA BỊ LỖI (${fmtByteSize(st.bytes)})`),
-            h('div', { style: 'margin-bottom:8px;' }, `Không phân tích được JSON: ${st.parseErr}`),
-            h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:6px;' },
-              h('button', {
-                className: 'grim-btn on', type: 'button', textContent: '💾 Tải dữ liệu thô (.txt)',
-                on: {
-                  click: () => {
-                    const u = URL.createObjectURL(new Blob([st.raw], { type: 'text/plain;charset=utf-8' }));
-                    const a = document.createElement('a');
-                    a.href = u;
-                    a.download = `aistudio-sysinstr-raw-${new Date().toISOString().slice(0, 10)}.txt`;
-                    document.body.append(a); a.click(); a.remove();
-                    setTimeout(() => URL.revokeObjectURL(u), 4000);
-                    showToast('✓ Đã tải bản thô dự phòng!');
-                  }
-                }
-              }),
-              h('button', {
-                className: 'grim-btn', type: 'button', textContent: '🗑️ Xóa khóa lỗi này',
-                on: { click: () => { if (confirm(`Xóa khóa ${AISTUDIO_SYS_INSTR_LS_KEY} (${fmtByteSize(st.bytes)}) để giải phóng localStorage?`)) commitList([], 'Đã xóa khóa lỗi'); } }
-              })
-            )
-          )
-        );
-        return;
-      }
-
-      // Lọc bỏ các index đã không còn hợp lệ
-      for (const idx of Array.from(selectedSet)) {
-        if (idx < 0 || idx >= st.count) selectedSet.delete(idx);
-      }
-
-      const selCount = selectedSet.size;
-      const summaryCard = h('div', { className: 'grim-card' },
-        h('div', { className: 'grim-card-title' },
-          h('span', {}, `📦 TỔNG QUAN (${st.count} mẫu · ${fmtByteSize(st.bytes)})`),
-          h('span', { style: 'font-size:10px;opacity:0.85;' }, `${st.untitledCount} Untitled · ${st.dupCount} trùng`)
-        ),
-        h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px;' },
-          h('button', {
-            className: 'grim-btn on', type: 'button', style: 'font-size:10.5px;', textContent: '💾 Tải dự phòng .json',
-            on: {
-              click: () => {
-                const u = URL.createObjectURL(new Blob([st.raw], { type: 'application/json;charset=utf-8' }));
-                const a = document.createElement('a');
-                a.href = u;
-                a.download = `aistudio-system-instructions-${new Date().toISOString().slice(0, 10)}.json`;
-                document.body.append(a); a.click(); a.remove();
-                setTimeout(() => URL.revokeObjectURL(u), 4000);
-                showToast(`✓ Đã tải sao lưu ${st.count} mẫu (${fmtByteSize(st.bytes)})!`);
-              }
-            }
-          }),
-          h('button', {
-            className: 'grim-btn', type: 'button', style: 'font-size:10.5px;', disabled: st.dupCount === 0,
-            textContent: `✨ Lọc bản trùng (${st.dupCount})`,
-            on: {
-              click: () => {
-                if (!st.dupCount) return;
-                if (!confirm(`Lọc bỏ ${st.dupCount} mẫu có nội dung trùng lặp y hệt (ưu tiên giữ bản có đặt tên)?`)) return;
-                const byText = new Map();
-                for (const it of st.items) {
-                  const k = it.text || ('__empty_' + it.idx);
-                  const prev = byText.get(k);
-                  if (!prev || (!prev.title && it.title)) byText.set(k, it);
-                }
-                const kept = Array.from(byText.values()).sort((a, b) => a.idx - b.idx).map(x => x.rawItem);
-                commitList(kept, `Đã lọc trùng, còn ${kept.length}/${st.count} mẫu`);
-              }
-            }
-          }),
-          h('button', {
-            className: 'grim-btn', type: 'button', style: 'font-size:10.5px;', disabled: st.untitledCount === 0,
-            textContent: `🧹 Xóa hết Untitled (${st.untitledCount})`,
-            on: {
-              click: () => {
-                if (!st.untitledCount) return;
-                const namedCnt = st.count - st.untitledCount;
-                if (!confirm(`Xóa toàn bộ ${st.untitledCount} mẫu Untitled không tên và giữ lại ${namedCnt} mẫu có tên?\n(Nên bấm "Tải dự phòng .json" trước nếu cần giữ lại nháp cũ)`)) return;
-                const kept = st.items.filter(x => !x.isUntitled).map(x => x.rawItem);
-                commitList(kept, `Đã xóa ${st.untitledCount} mẫu Untitled`);
-              }
-            }
-          }),
-          h('button', {
-            className: 'grim-btn' + (selCount > 0 ? ' on' : ''), type: 'button', style: 'font-size:10.5px;', disabled: selCount === 0,
-            textContent: `🗑️ Xóa đã chọn (${selCount})`,
-            on: {
-              click: () => {
-                if (!selectedSet.size) return;
-                if (!confirm(`Xóa ${selectedSet.size} mẫu System Instructions đang tích chọn khỏi localStorage?`)) return;
-                const kept = st.items.filter(x => !selectedSet.has(x.idx)).map(x => x.rawItem);
-                commitList(kept, `Đã xóa ${selectedSet.size} mẫu đã chọn`);
-              }
-            }
-          })
-        ),
-        h('div', { style: 'display:flex;gap:5px;flex-wrap:wrap;' },
-          h('button', {
-            className: 'grim-btn', type: 'button', style: 'font-size:9.5px;padding:3px 7px;', textContent: '☑ Chọn hết',
-            on: { click: () => { st.items.forEach(x => selectedSet.add(x.idx)); renderCleaner(); } }
-          }),
-          h('button', {
-            className: 'grim-btn', type: 'button', style: 'font-size:9.5px;padding:3px 7px;', textContent: '☑ Chọn Untitled',
-            on: { click: () => { selectedSet.clear(); st.items.forEach(x => { if (x.isUntitled) selectedSet.add(x.idx); }); renderCleaner(); } }
-          }),
-          h('button', {
-            className: 'grim-btn', type: 'button', style: 'font-size:9.5px;padding:3px 7px;', textContent: '☑ Chọn bản trùng',
-            on: { click: () => { selectedSet.clear(); st.items.forEach(x => { if (x.isDup) selectedSet.add(x.idx); }); renderCleaner(); } }
-          }),
-          h('button', {
-            className: 'grim-btn', type: 'button', style: 'font-size:9.5px;padding:3px 7px;', textContent: '☐ Bỏ chọn',
-            on: { click: () => { selectedSet.clear(); renderCleaner(); } }
-          })
-        )
-      );
-
-      const listWrap = h('div', { style: 'display:flex;flex-direction:column;gap:5px;max-height:42vh;overflow-y:auto;padding-right:2px;' });
-      st.items.forEach(it => {
-        const isChk = selectedSet.has(it.idx);
-        const isExp = expandedSet.has(it.idx);
-        const chk = h('input', {
-          type: 'checkbox', checked: isChk, style: 'margin-top:2px;flex:none;cursor:pointer;',
-          on: { change: e => { if (e.target.checked) selectedSet.add(it.idx); else selectedSet.delete(it.idx); renderCleaner(); } }
-        });
-        const previewOne = (it.text || '(Trống)').replace(/\s+/g, ' ').slice(0, 92);
-        const previewFull = (it.text || '(Trống)').slice(0, 700) + (it.text.length > 700 ? '…' : '');
-        const row = h('div', {
-          style: `padding:6px 8px;border-radius:7px;border:1px solid ${isChk ? 'rgba(239,68,68,0.65)' : 'rgba(128,128,128,0.35)'};background:${isChk ? 'rgba(239,68,68,0.10)' : 'rgba(128,128,128,0.08)'};`
-        },
-          h('div', { style: 'display:flex;align-items:flex-start;gap:6px;' },
-            chk,
-            h('div', { style: 'flex:1;min-width:0;' },
-              h('div', { style: 'display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:10.5px;font-weight:800;' },
-                h('span', {}, `#${it.idx + 1} · ${it.title || '(Untitled)'}`),
-                h('span', { style: 'font-family:var(--font-code);font-size:9.5px;opacity:0.8;' }, fmtByteSize(it.bytes)),
-                it.isDup ? h('span', { style: 'padding:0 5px;border-radius:4px;background:rgba(245,158,11,0.22);border:1px solid rgba(245,158,11,0.55);font-size:9px;' }, 'Trùng') : null
-              ),
-              h('div', {
-                style: isExp
-                  ? 'margin-top:4px;font-size:10px;opacity:0.9;white-space:pre-wrap;word-break:break-word;max-height:140px;overflow-y:auto;padding:5px;border-radius:5px;background:rgba(0,0,0,0.16);'
-                  : 'margin-top:2px;font-size:10px;opacity:0.78;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'
-              }, isExp ? previewFull : previewOne)
-            ),
-            h('div', { style: 'display:flex;flex-direction:column;gap:3px;flex:none;' },
-              h('button', {
-                className: 'grim-btn', type: 'button', style: 'padding:2px 6px;font-size:9.5px;', textContent: isExp ? '▲' : '👁️', title: 'Xem nội dung',
-                on: { click: () => { if (isExp) expandedSet.delete(it.idx); else expandedSet.add(it.idx); renderCleaner(); } }
-              }),
-              h('button', {
-                className: 'grim-btn', type: 'button', style: 'padding:2px 6px;font-size:9.5px;', textContent: '✕', title: 'Xóa mẫu này',
-                on: {
-                  click: () => {
-                    if (!confirm(`Xóa mẫu #${it.idx + 1} "${it.title || 'Untitled'}" (${fmtByteSize(it.bytes)})?`)) return;
-                    const kept = st.items.filter(x => x.idx !== it.idx).map(x => x.rawItem);
-                    commitList(kept, `Đã xóa mẫu #${it.idx + 1}`);
-                  }
-                }
-              })
-            )
-          )
-        );
-        listWrap.append(row);
-      });
-
-      bodyEl.append(summaryCard, listWrap);
-    };
-
-    renderCleaner();
-    box.append(
-      h('div', { className: 'grim-book-shell', style: 'width:min(540px,96vw);' },
-        h('div', { className: 'grim-book-cover' },
-          h('div', { className: 'grim-book-page' },
-            h('div', { className: 'grim-page-head' },
-              headTitle,
-              h('button', { className: 'grim-close-x', type: 'button', textContent: '×', on: { click: () => box.remove() } })
-            ),
-            bodyEl,
-            h('div', { className: 'grim-page-foot' },
-              h('button', { className: 'grim-save-btn', type: 'button', textContent: 'Đóng', on: { click: () => box.remove() } })
-            )
-          )
-        )
-      )
-    );
-    document.body.append(box);
-  }
-
-  function runDiagnostics() {
-    const hasScroll = !!document.querySelector(AISTUDIO_SEL.scroller);
-    const hasTurns = document.querySelectorAll(AISTUDIO_SEL.turn).length > 0;
-    const hasInput = !!findActiveInput();
-    const hasRun = !!document.querySelector(AISTUDIO_SEL.runBtn);
-    const health = Store.testHealth();
-    const sysInstr = getAiStudioSysInstrStats();
-    const updOk = !!(updState.lastCheck && (Date.now() - updState.lastCheck < 7 * 24 * 60 * 60 * 1000));
-    const modOk = GRIM_DIAG_ERRS.length === 0;
-    const rbExist = !!Store.get('grim_preImportRollback_v1', null);
-    const delBaks = getDeletedBackupList();
-    const checks = [
-      ['Khung cuộn chat', hasScroll],
-      ['Lượt hội thoại', hasTurns],
-      ['Ô nhập prompt', hasInput],
-      ['Nút Run / Stop', hasRun],
-      ['GM Storage', health.hasGM ? health.gmOk : false],
-      ['localStorage', health.lsOk],
-      ['Kết nối cập nhật', updOk],
-      ['Module hoạt động', modOk]
-    ];
-    const okCnt = checks.filter(c => c[1]).length;
-    const isLibPage = /\/library(\/|$)/.test(location.pathname);
-    const domWarning = (!isLibPage && (!hasScroll || !hasInput))
-      ? 'Google AI Studio có thể vừa đổi cấu trúc giao diện hoặc trang chưa tải xong (thiếu khung cuộn/ô nhập).'
-      : '';
-    const lsUsageStr = `${fmtByteSize(health.usage.totalBytes)} (Grimoire: ${fmtByteSize(health.usage.grimBytes)} · AI Studio/khác: ${fmtByteSize(health.usage.otherBytes)})`;
-    const topOtherStr = (health.usage.topOtherKeys || []).length
-      ? health.usage.topOtherKeys.map(x => `${x.key} (${fmtByteSize(x.bytes)})`).join(', ')
-      : 'không có';
-    let storeWarning = '';
-    let storeWarnSeverity = 'warn';
-    if (!health.ok) {
-      storeWarnSeverity = 'err';
-      storeWarning = 'Cả GM Storage và localStorage đều không ghi được! Dữ liệu sẽ không được lưu khi tải lại trang.';
-    } else if (health.lsFallback) {
-      storeWarnSeverity = 'err';
-      storeWarning = `GM Storage đang lỗi (${health.gmErr || 'err'}) — đang chạy dự phòng trên localStorage.`;
-    } else if (health.gmOnly) {
-      storeWarnSeverity = 'warn';
-      const isQuota = /quota/i.test(health.lsErr || '');
-      if (isQuota) {
-        if (health.usage.grimHeavyBytes > 0) {
-          storeWarning = `Dữ liệu chính trên GM Storage vẫn AN TOÀN 100%. Riêng localStorage dự phòng bị chạm trần (${lsUsageStr}) — bấm "🧹 Giải phóng bản sao nặng trên localStorage" bên dưới.`;
-        } else if (sysInstr.exists && sysInstr.bytes > 200 * 1024) {
-          storeWarning = `Dữ liệu chính trên GM Storage vẫn AN TOÀN 100% (Grimoire chỉ chiếm ${fmtByteSize(health.usage.grimBytes)}). Phần đầy localStorage đang do kho mẫu System Instructions của AI Studio (${sysInstr.count} mẫu · ${fmtByteSize(sysInstr.bytes)}) chiếm — bấm nút "🧹 Dọn mẫu System Instructions" bên dưới để xử lý nhanh!`;
-        } else {
-          storeWarning = `Dữ liệu chính trên GM Storage vẫn AN TOÀN 100% (Grimoire chỉ chiếm ${fmtByteSize(health.usage.grimBytes)}). Phần đầy localStorage đang do khóa ngoài chiếm: ${topOtherStr}.`;
-        }
-      } else {
-        storeWarning = `Dữ liệu chính trên GM Storage vẫn an toàn. Kho dự phòng localStorage đang lỗi: ${health.lsErr}.`;
-      }
-    } else if (Store.syncWarning) {
-      storeWarnSeverity = 'warn';
-      storeWarning = Store.syncWarning;
-    }
-    const rbObj = Store.get('grim_preImportRollback_v1', null);
-    const rbTime = rbObj && rbObj.exportedAt ? new Date(rbObj.exportedAt).toLocaleString('vi-VN') : '';
-    const draftFc = getDraftBudgetForecast();
-    const turnsCount = document.querySelectorAll(AISTUDIO_SEL.turn).length;
-    const sysPanelOpen = !!(findSysPromptTextarea() || document.querySelector('ms-system-instructions-panel, .cdk-overlay-pane ms-system-instructions'));
-    const psActive = isPromptStudioActive();
-    const avgSchedMs = GrimPerf.sched.runs ? (GrimPerf.sched.totalRunMs / GrimPerf.sched.runs) : 0;
-    const perfBlock = {
-      ltSupported: GrimPerf.lt.supported,
-      ltCount: GrimPerf.lt.count,
-      ltMaxMs: Math.round(GrimPerf.lt.maxMs),
-      ltTotalMs: Math.round(GrimPerf.lt.totalMs),
-      loafSupported: GrimPerf.loaf.supported,
-      loafCount: GrimPerf.loaf.count,
-      loafMaxMs: Math.round(GrimPerf.loaf.maxMs),
-      loafBlockingMs: Math.round(GrimPerf.loaf.blockingMs),
-      loafStyleMs: Math.round(GrimPerf.loaf.styleLayoutMs),
-      schedRuns: GrimPerf.sched.runs,
-      schedCoalesced: GrimPerf.sched.coalesced,
-      schedDeferred: GrimPerf.sched.deferredBusy,
-      schedAvgMs: Number(avgSchedMs.toFixed(1)),
-      schedMaxMs: Number(GrimPerf.sched.maxRunMs.toFixed(1)),
-      schedThrottleMs: GrimPerf.sched.lastThrottleMs
-    };
-    const moBlock = {
-      scopeMode: GrimPerf.mo.scopeMode,
-      totalEvents: GrimPerf.mo.totalEvents,
-      ignoredOwn: GrimPerf.mo.ignoredOwn,
-      regions: Object.assign({}, GrimPerf.mo.regions),
-      lastRegion: GrimPerf.mo.lastRegion || 'chưa có'
-    };
-    const domBlock = {
-      hasScroll, turnsCount, hasInput, hasRun, sysPanelOpen, promptStudioActive: psActive, isLibPage
-    };
-    const backupBlock = {
-      rbExist, rbTime, rbSchema: (rbObj && rbObj.schema) || '', delBakCount: delBaks.length, lookUndoCount: LOOK_UNDO_STACK.length
-    };
-    const draftBlock = {
-      sessionCount: draftFc.sessionCount, maxSessions: draftFc.maxSessions,
-      totalBytes: draftFc.totalBytes, maxBytes: draftFc.maxBytes, pct: draftFc.pct,
-      totalDrafts: draftFc.totalDrafts, pinnedCount: draftFc.pinnedCount, unsentCount: draftFc.unsentCount,
-      trashCount: _lastEvictedDrafts.length, nearLimit: draftFc.nearLimit
-    };
-    return {
-      checks,
-      okCnt,
-      total: checks.length,
-      layout: getEffectiveLayout(),
-      viewport: `${window.innerWidth}x${window.innerHeight}`,
-      fxMode: getEffectiveFxMode(),
-      health,
-      sysInstr,
-      storage: `${health.statusLabel}`,
-      lsUsageStr,
-      topOtherStr,
-      storeWarning,
-      storeWarnSeverity,
-      multiTabConflicts: Store.multiTabConflicts || 0,
-      conflictStats: Object.assign({ detected: 0, merged: 0, overwritten: 0 }, Store.conflictStats || {}),
-      pendingConflicts: Store.getPendingConflicts().length,
-      rollbackStatus: rbExist ? `Có (${rbTime || 'OK'})` : 'Chưa có',
-      delBakCount: delBaks.length,
-      updInfo: updState.lastCheck ? new Date(updState.lastCheck).toLocaleDateString('vi-VN') : 'Chưa kiểm tra',
-      domWarning,
-      errors: GRIM_DIAG_ERRS.slice(-6),
-      blocks: {
-        backup: backupBlock,
-        draft: draftBlock,
-        mo: moBlock,
-        dom: domBlock,
-        perf: perfBlock
-      }
-    };
-  }
-  function setGrimoirePaused(paused) {
-    GRIM_PAUSED = !!paused;
-    document.documentElement.setAttribute('data-grim-paused', GRIM_PAUSED ? '1' : '0');
-    if (typeof window.__grimSyncFxLoop === 'function') window.__grimSyncFxLoop();
-    if (styleNode) {
-      syncDreamcoreOverlays();
-      if (GRIM_PAUSED) styleNode.textContent = `
-        #grim-restore-pill { position:fixed!important;right:12px!important;bottom:calc(14px + env(safe-area-inset-bottom,0px))!important;z-index:2147483645!important;padding:7px 13px!important;border-radius:999px!important;background:#1B172A!important;color:#F4E9C9!important;border:1.5px solid #D9A74A!important;font:700 12px/1.2 system-ui,sans-serif!important;cursor:pointer!important;box-shadow:0 8px 22px rgba(0,0,0,0.45)!important;display:inline-flex!important;align-items:center!important;gap:6px!important; }
-        #grim-bg-layer,#grim-fx-canvas,#grim-read-prog,#grim-fab,#grim-hub-menu,.pico-qa-fab,.pico-qa-panel,#grim-scrubber,#grim-scrub-tip,.grim-turn-head,.grim-turn-foot,#grim-draft-bar,#grim-search-bar,#grim-kao-quick-btn,#grim-resume-pill{display:none!important;}
-      `;
-      else refreshAll();
-    }
-    let pill = document.getElementById('grim-restore-pill');
-    if (GRIM_PAUSED && !pill && document.body) {
-      pill = h('button', {
-        id: 'grim-restore-pill', type: 'button', 'data-pico': '1',
-        textContent: '📖 Bật lại Grimoire',
-        on: { click: () => { setGrimoirePaused(false); showToast('✓ Đã bật lại Grimoire Classic VN!'); } }
-      });
-      document.body.append(pill);
-    }
-  }
-
-
-  // ==================== 16C. ĐỔI SKIN TỨC THÌ & MÃ CHIA SẺ THEME (GRIM1:...) ====================
-  registerSkin({
-    id: 'grimoire',
-    label: '📖 Grimoire',
-    brand: '📖 Grimoire Hub',
-    title: 'Grimoire (Sổ Tay Đọc Truyện)',
-    hasFramedTurns: false,
-    hasVnCastPrompt: true,
-    runText: () => '✦ Gửi',
-    getPromptPlaceholder: P => (P.th && P.th.ph) || 'Viết tiếp trang truyện của bạn tại đây... ✦',
-    onSwitchIn: () => {
-      const th = THEMES.find(t => t.id === CFG.theme) || THEMES[0];
-      if (th.defFont) CFG.bodyFont = th.defFont;
-      if (th.defHead) CFG.headFont = th.defHead;
-      if (th.defCode) CFG.codeFont = th.defCode;
-      if (CFG.soundType === 'dreamcore') CFG.soundType = 'chime';
-    },
-    getActiveThemeName: () => CFG.theme,
-    getBookVars: P => ({
-      bookPage: P.dark ? '#171526' : '#FCF7EC',
-      bookLine: P.dark ? rgba(P.pri, 0.38) : rgba('#8C6A4A', 0.35)
-    }),
-    computePalette: computeGrimPalette,
-    getSVGs: getPixelSVGs,
-    buildCSS: buildGrimMasterCSS,
-    styleCodeBlock: blk => {
-      blk.style.setProperty('border', '1.5px solid var(--grim-md-bd)', 'important');
-      blk.style.setProperty('border-radius', '12px', 'important');
-      blk.style.setProperty('box-shadow', '0 4px 18px rgba(0, 0, 0, 0.28)', 'important');
-    },
-    stylePromptBox: (box, P, vnBoxBg, blurVal) => {
-      box.querySelectorAll(':scope > .cat-prompt-ear').forEach(el => el.remove());
-      box.style.setProperty('background', vnBoxBg, 'important');
-      box.style.setProperty('background-color', vnBoxBg, 'important');
-      box.style.setProperty('backdrop-filter', blurVal, 'important');
-      box.style.setProperty('-webkit-backdrop-filter', blurVal, 'important');
-    }
-  });
-
-  registerSkin({
-    id: 'cat',
-    label: '🐱 Cat Studio',
-    brand: '🐱 CAT THEME STUDIO',
-    title: 'Cat Theme Studio (9 Khung Cute/3D)',
-    hasFramedTurns: true,
-    hasVnCastPrompt: false,
-    runText: P => (P.th && P.th.runText) || '★ Gửi',
-    getPromptPlaceholder: P => (P.th && P.th.ph) || 'Viết tin nhắn dễ thương của bạn... ✦',
-    onSwitchIn: () => {
-      const th = CAT_THEMES[CFG.cat.theme] || CAT_THEMES.y2k;
-      if (th.defFont) CFG.bodyFont = th.defFont;
-      if (th.defHead) CFG.headFont = th.defHead;
-      if (th.defCodeFont) CFG.codeFont = th.defCodeFont;
-      if (CFG.soundType === 'dreamcore') CFG.soundType = 'chime';
-    },
-    getActiveThemeName: () => CFG.cat.theme,
-    getBookVars: P => ({
-      bookPage: P.dark ? 'rgba(15,23,42,0.82)' : '#FFFFFF',
-      bookLine: rgba(P.dark ? '#A5B4FC' : '#818CF8', 0.55)
-    }),
-    computePalette: computeCatPalette,
-    getSVGs: getCatPixelSVGs,
-    buildCSS: buildCatMasterCSS,
-    showIntro: showCatLoadingIntro,
-    drawPiP: drawCatPiPFrame,
-    syncTurnNoBadge: (t, badge, num) => {
-      const label = '#' + (num < 10 ? '0' + num : num);
-      if (!badge) {
-        badge = h('div', { className: 'grim-turn-no', 'data-pico': '1', 'data-skin': 'cat', 'aria-hidden': 'true' },
-          h('div', { className: 'grim-turn-no-in' },
-            h('span', { className: 'grim-turn-no-ic' }, makeCatTurnNoSvg()),
-            h('span', { className: 'grim-turn-no-txt' }, label)
-          )
-        );
-        t.append(badge);
-      } else {
-        const sp = badge.querySelector('.grim-turn-no-txt');
-        if (sp && sp.textContent !== label) sp.textContent = label;
-      }
-    },
-    styleCodeBlock: blk => {
-      blk.style.setProperty('border', CFG.cat.bordered ? '1.6px solid var(--grim-md-bd)' : 'none', 'important');
-      blk.style.setProperty('border-radius', CFG.cat.artStyle === 'pixel' ? '4px' : '14px', 'important');
-      blk.style.setProperty('box-shadow', CFG.cat.shadowed ? '0 4px 16px rgba(0, 0, 0, 0.28)' : 'none', 'important');
-    },
-    stylePromptBox: box => {
-      box.style.removeProperty('background');
-      box.style.removeProperty('background-color');
-      box.style.removeProperty('background-image');
-      box.style.removeProperty('backdrop-filter');
-      box.style.removeProperty('-webkit-backdrop-filter');
-      if (!box.querySelector(':scope > .cat-prompt-ear-l')) {
-        box.append(h('span', { className: 'cat-prompt-ear cat-prompt-ear-l', 'data-pico': '1', 'aria-hidden': 'true' }));
-      }
-      if (!box.querySelector(':scope > .cat-prompt-ear-r')) {
-        box.append(h('span', { className: 'cat-prompt-ear cat-prompt-ear-r', 'data-pico': '1', 'aria-hidden': 'true' }));
-      }
-    },
-    getTurnAvatarOn: () => !!CFG.cat.showTurnAvatar,
-    toggleTurnAvatar: () => { CFG.cat.showTurnAvatar = !CFG.cat.showTurnAvatar; }
-  });
-
-  registerSkin({
-    id: 'y2k',
-    label: '🖥️ Y2K Old Tech',
-    brand: '🖥️ Y2K_OLD_TECH.EXE',
-    title: 'Y2K Old Tech (OS/Winamp/CRT)',
-    hasFramedTurns: true,
-    hasVnCastPrompt: false,
-    runText: () => '▸ Gửi',
-    getPromptPlaceholder: () => Y2K_FRAME_PLACEHOLDERS[CFG.y2k.frameMode] || 'Nhập lệnh vào cửa sổ CHAT.EXE... 🖥️',
-    onSwitchIn: () => {
-      const th = Y2K_THEMES.find(t => t.id === CFG.y2k.theme) || Y2K_THEMES[0];
-      if (th.defFont) CFG.bodyFont = th.defFont;
-      if (th.defHead) CFG.headFont = th.defHead;
-      if (th.defCode) CFG.codeFont = th.defCode;
-      if (CFG.soundType === 'dreamcore') CFG.soundType = 'pixel';
-    },
-    getActiveThemeName: () => CFG.y2k.theme,
-    getBookVars: P => ({
-      bookPage: P.bgCard,
-      bookLine: rgba(P.border, 0.55)
-    }),
-    computePalette: computeY2kPalette,
-    getSVGs: getY2kPixelSVGs,
-    buildCSS: buildY2kMasterCSS,
-    showIntro: showY2kLoadingIntro,
-    drawPiP: drawY2kPiPFrame,
-    syncTurnNoBadge: (t, badge, num) => {
-      const label = 'No.' + (num < 10 ? '0' + num : num);
-      if (!badge) {
-        badge = h('div', { className: 'grim-turn-no', 'data-pico': '1', 'data-skin': 'y2k', 'aria-hidden': 'true' },
-          h('span', { className: 'grim-turn-no-ic' }, makeY2kTurnNoSvg(), h('span', {}, 'MSG')),
-          h('span', { className: 'grim-turn-no-box grim-turn-no-txt' }, label)
-        );
-        t.append(badge);
-      } else {
-        const sp = badge.querySelector('.grim-turn-no-txt');
-        if (sp && sp.textContent !== label) sp.textContent = label;
-      }
-    },
-    styleCodeBlock: blk => {
-      blk.style.setProperty('border', CFG.y2k.bordered ? '2px solid var(--grim-md-bd)' : 'none', 'important');
-      blk.style.setProperty('border-radius', CFG.y2k.rounded ? '10px' : '2px', 'important');
-      blk.style.setProperty('box-shadow', CFG.y2k.shadowed ? '3px 3px 0px rgba(0, 0, 0, 0.35)' : 'none', 'important');
-    },
-    stylePromptBox: box => {
-      box.querySelectorAll(':scope > .cat-prompt-ear').forEach(el => el.remove());
-      box.style.removeProperty('background');
-      box.style.removeProperty('background-color');
-      box.style.removeProperty('background-image');
-      box.style.removeProperty('backdrop-filter');
-      box.style.removeProperty('-webkit-backdrop-filter');
-    },
-    getTurnAvatarOn: () => !!CFG.y2k.showTurnAvatar,
-    toggleTurnAvatar: () => { CFG.y2k.showTurnAvatar = !CFG.y2k.showTurnAvatar; }
-  });
-
-
-  registerSkin({
-    id: 'dreamcore',
-    label: '👁️ Dreamcore',
-    brand: '👁️ DREAMCORE // 333',
-    title: 'Dreamcore (Tận Thế · Thí Nghiệm · Thiên Thần)',
-    hasFramedTurns: true,
-    hasVnCastPrompt: false,
-    runText: P => (P.br && P.br.runText) || '☢️ SOS',
-    getPromptPlaceholder: P => (P.br && P.br.ph) || '🆘 Phát tín hiệu kêu cứu... Có ai nghe thấy không?',
-    getActiveThemeName: () => CFG.dreamcore.branch,
-    getBookVars: P => ({ bookPage: P.bgCard, bookLine: rgba(P.border, 0.58) }),
-    computePalette: computeDreamcorePalette,
-    getSVGs: getDreamcoreSVGs,
-    buildCSS: buildDreamcoreMasterCSS,
-    showIntro: showDreamcoreLoadingIntro,
-    drawPiP: drawDreamcorePiPFrame,
-    onSwitchIn: () => { applyDreamcoreBranchFonts(CFG.dreamcore.branch); CFG.soundType = 'dreamcore'; },
-    onTurnBadgePass: (t, st) => {
-      const br = DREAMCORE_BRANCHES[CFG.dreamcore.branch] || DREAMCORE_BRANCHES.lab;
-      if (st.isTh) {
-        t.removeAttribute('data-anom-head');
-        t.removeAttribute('data-anom-tag');
-        return;
-      }
-      const vList = st.isUser ? br.userVariants : br.aiVariants;
-      const idx = st.isUser ? st.uNum : st.aiNum;
-      const v = vList[idx % vList.length];
-      if (t.getAttribute('data-anom-head') !== v.head) t.setAttribute('data-anom-head', v.head);
-      if (t.getAttribute('data-anom-tag') !== v.tag) t.setAttribute('data-anom-tag', v.tag);
-      const footHost = t.querySelector('.chat-turn-container') || t.querySelector('.turn-container');
-      if (footHost) {
-        footHost.classList.add('anom-foot-host');
-        if (footHost.getAttribute('data-anom-foot') !== v.foot) footHost.setAttribute('data-anom-foot', v.foot);
-      }
-    },
-    syncTurnNoBadge: (t, badge, num) => {
-      const numStr = num < 10 ? '0' + num : String(num);
-      if (!badge || !badge.querySelector(':scope > .anom-log-box')) {
-        if (badge) badge.remove();
-        badge = h('div', { className: 'grim-turn-no', 'data-pico': '1', 'data-skin': 'dreamcore', 'aria-hidden': 'true' },
-          h('span', { className: 'anom-log-lbl' }, 'log?'),
-          h('span', { className: 'anom-log-box' }, numStr)
-        );
-        t.append(badge);
-      } else {
-        const sp = badge.querySelector('.anom-log-box');
-        if (sp && sp.textContent !== numStr) sp.textContent = numStr;
-      }
-    },
-    styleCodeBlock: blk => {
-      const brId = CFG.dreamcore.branch;
-      blk.style.setProperty('border', brId === 'lab' ? '2px solid var(--grim-md-bd)' : '1.5px solid var(--grim-md-bd)', 'important');
-      blk.style.setProperty('border-radius', brId === 'angel' ? '6px' : (brId === 'lab' ? '0px' : '2px'), 'important');
-      blk.style.setProperty('box-shadow', '3px 3px 0px rgba(0, 0, 0, 0.35)', 'important');
-    },
-    stylePromptBox: box => {
-      box.querySelectorAll(':scope > .cat-prompt-ear').forEach(el => el.remove());
-      box.style.removeProperty('background');
-      box.style.removeProperty('background-color');
-      box.style.removeProperty('background-image');
-      box.style.removeProperty('backdrop-filter');
-      box.style.removeProperty('-webkit-backdrop-filter');
-    },
-    getTurnAvatarOn: () => !!CFG.dreamcore.showTurnAvatar,
-    toggleTurnAvatar: () => { CFG.dreamcore.showTurnAvatar = !CFG.dreamcore.showTurnAvatar; },
-    renderTab1: ({ P, bookPage, bookLine, makeStepperRow, renderPage }) => {
-      const B = P.br || DREAMCORE_BRANCHES.lab;
-      bookPage = bookPage || P.bgCard;
-      bookLine = bookLine || rgba(P.border, 0.58);
-      const bookPageCard = P.bgPanel || bookPage;
-      const demoOuter = h('div', { className: 'grim-live-demo' });
-      const demoBubble = h('div', { className: 'y2k-demo-bubble', style: 'margin-top:16px;' },
-        h('div', { className: 'y2k-demo-bar' }, h('span', {}, B.short), h('span', {}, B.aiVariants[0].tag)),
-        h('div', { style: 'font-size:11px;line-height:1.5;' },
-          h('strong', {}, 'Chữ đậm'), ' · ',
-          h('span', { className: 'pico-quote' }, '“Lời thoại”'), ' · ',
-          h('em', {}, 'Nghiêng'), ' · ',
-          h('code', { className: 'pico-inline-code' }, 'log? 01')
-        )
-      );
-      demoOuter.append(
-        h('div', { style: `font-family:var(--font-code);font-size:9px;font-weight:900;color:${P.muted};` }, `👁️ ${B.name}`),
-        demoBubble
-      );
-
-      const branchCard = h('div', { className: 'grim-card', id: 'grim-sec-theme' },
-        h('div', { className: 'grim-card-title' },
-          h('span', {}, '👁️ 3 PHÂN NHÁNH DREAMCORE & SÁNG/TỐI'),
-          h('button', {
-            className: 'grim-btn', style: 'padding:2px 7px;font-size:10px;', type: 'button',
-            title: 'Khôi phục bộ font chuẩn của phân nhánh hiện tại', textContent: '↺ Font chuẩn',
-            on: { click: () => { applyDreamcoreBranchFonts(CFG.dreamcore.branch); saveCfg(); refreshAll(); renderPage(); showToast('✓ Đã đặt lại font chuẩn cho nhánh ' + B.short); } }
-          })
-        ),
-        h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px;' },
-          Object.values(DREAMCORE_BRANCHES).map(br => h('button', {
-            className: 'grim-btn' + (CFG.dreamcore.branch === br.id ? ' on' : ''), type: 'button', style: 'font-size:10.5px;padding:6px 4px;',
-            textContent: br.short,
-            on: {
-              click: () => {
-                saveLookSnapshot('Đổi nhánh Dreamcore');
-                CFG.dreamcore.branch = br.id;
-                CFG.dreamcore.customBg = '';
-                CFG.dreamcore.customPri = '';
-                CFG.dreamcore.customAlert = '';
-                applyDreamcoreBranchFonts(br.id);
-                if (CFG.fxEnabled && br.defFx) CFG.fxList = [br.defFx];
-                saveCurrentModeColorOverride();
-                saveCfg(); _lastBadgeSig = ''; refreshAll(); scanPage(true); renderPage();
-                showToast('✓ Đã chuyển sang nhánh ' + br.short);
-              }
-            }
-          }))
-        ),
-        h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px;' },
-          [['auto', '🌗 Tự động'], ['light', CFG.dreamcore.branch === 'lab' ? '📜 Sáng (Kem)' : '☀️ Sáng'], ['dark', '🌙 Tối']].map(([m, lbl]) =>
-            h('button', { className: 'grim-btn' + (CFG.mode === m ? ' on' : ''), type: 'button', textContent: lbl, on: { click: () => { switchColorMode(m); renderPage(); } } })
-          )
-        ),
-        h('div', { style: 'font-size:10.5px;opacity:0.84;margin-bottom:6px;line-height:1.4;' }, B.sub),
-        h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px;' },
-          [['off', 'Glitch: Tắt'], ['soft', 'Glitch: Nhẹ'], ['mid', 'Glitch: Mạnh']].map(([g, lbl]) => h('button', {
-            className: 'grim-btn' + (CFG.dreamcore.glitchLvl === g ? ' on' : ''), type: 'button', style: 'font-size:10px;', textContent: lbl,
-            on: { click: () => { CFG.dreamcore.glitchLvl = g; saveCfg(); refreshAll(); renderPage(); } }
-          }))
-        ),
-        h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:6px;' },
-          h('button', { className: 'grim-btn' + (CFG.dreamcore.asymmetric ? ' on' : ''), type: 'button', style: 'font-size:10px;', textContent: CFG.dreamcore.asymmetric ? '⚡ Bất quy tắc: BẬT' : '⬜ Bất quy tắc: TẮT', on: { click: () => { CFG.dreamcore.asymmetric = !CFG.dreamcore.asymmetric; saveCfg(); refreshAll(); renderPage(); } } }),
-          h('button', { className: 'grim-btn' + (CFG.dreamcore.scanlines ? ' on' : ''), type: 'button', style: 'font-size:10px;', textContent: CFG.dreamcore.scanlines ? '📺 Scanlines: BẬT' : '📺 Scanlines: TẮT', on: { click: () => { CFG.dreamcore.scanlines = !CFG.dreamcore.scanlines; saveCfg(); refreshAll(); renderPage(); } } }),
-          h('button', { className: 'grim-btn' + (CFG.dreamcore.tickerBar ? ' on' : ''), type: 'button', style: 'font-size:10px;', textContent: CFG.dreamcore.tickerBar ? '📻 Sóng đỉnh: BẬT' : '📻 Sóng đỉnh: TẮT', on: { click: () => { CFG.dreamcore.tickerBar = !CFG.dreamcore.tickerBar; saveCfg(); refreshAll(); renderPage(); } } }),
-          h('button', { className: 'grim-btn' + (CFG.dreamcore.turnFooter ? ' on' : ''), type: 'button', style: 'font-size:10px;', textContent: CFG.dreamcore.turnFooter ? '📋 Chân khung: BẬT' : '📋 Chân khung: TẮT', on: { click: () => { CFG.dreamcore.turnFooter = !CFG.dreamcore.turnFooter; saveCfg(); refreshAll(); renderPage(); } } })
-        ),
-        demoOuter
-      );
-
-      const bgFileInp = h('input', {
-        type: 'file', accept: 'image/*', style: 'display:none;',
-        on: {
-          change: async e => {
-            if (e.target.files?.[0]) {
-              try {
-                saveLookSnapshot('Đổi ảnh nền');
-                saveBg(await compressBgFile(e.target.files[0]));
-                CFG.useCustomBg = true;
-                if (CFG.dreamcore.opacity > 0.85) CFG.dreamcore.opacity = 0.74;
-                saveCfg(); refreshAll(); renderPage();
-              } catch (err) { showToast('Không đọc được tệp ảnh này.'); }
-            }
-          }
-        }
-      });
-      const usingCustomBg = !!(CUSTOM_BG && CFG.useCustomBg !== false);
-      const customBgKind = CUSTOM_BG ? (/^https?:\/\//i.test(CUSTOM_BG) ? 'ảnh từ link' : 'ảnh đã tải') : '';
-      const randDreamcoreColors = () => {
-        saveLookSnapshot('Random màu Dreamcore');
-        const dark = isDarkActive();
-        const baseH = Math.floor(Math.random() * 360);
-        const priH = (baseH + 15 + Math.floor(Math.random() * 70)) % 360;
-        const alertH = (priH + 125 + Math.floor(Math.random() * 95)) % 360;
-        CFG.dreamcore.customBg = dark
-          ? hslToHex(baseH, 22 + Math.floor(Math.random() * 26), 6 + Math.floor(Math.random() * 9))
-          : hslToHex(baseH, 24 + Math.floor(Math.random() * 34), 84 + Math.floor(Math.random() * 11));
-        CFG.dreamcore.customPri = dark
-          ? hslToHex(priH, 68 + Math.floor(Math.random() * 24), 54 + Math.floor(Math.random() * 18))
-          : hslToHex(priH, 62 + Math.floor(Math.random() * 24), 34 + Math.floor(Math.random() * 16));
-        CFG.dreamcore.customAlert = dark
-          ? hslToHex(alertH, 76 + Math.floor(Math.random() * 20), 56 + Math.floor(Math.random() * 14))
-          : hslToHex(alertH, 72 + Math.floor(Math.random() * 20), 42 + Math.floor(Math.random() * 12));
-        saveCurrentModeColorOverride();
-        saveCfg(); refreshAll(); renderPage();
-        showToast('🎲 Đã phối ngẫu nhiên 3 màu Dreamcore!');
-      };
-      const mkDcColBox = (lbl, curHex, onPick) => {
-        const hexLbl = h('small', { style: 'font-family:var(--font-code);font-size:8.8px;opacity:0.8;' }, curHex);
-        const inp = h('input', {
-          type: 'color', value: curHex,
-          style: 'width:26px;height:24px;border:1.5px solid #090D16;border-radius:4px;cursor:pointer;padding:0;flex:none;'
-        });
-        inp.addEventListener('input', e => {
-          const v = e.target.value.toUpperCase();
-          hexLbl.textContent = v;
-          onPick(v);
-          saveCurrentModeColorOverride(); saveCfg(); refreshAll();
-        });
-        return h('label', { style: `display:flex;align-items:center;gap:5px;padding:4px 6px;background:${bookPage};border:1.5px solid ${bookLine};border-radius:6px;cursor:pointer;min-width:0;` },
-          inp,
-          h('div', { style: 'display:flex;flex-direction:column;min-width:0;line-height:1.2;' },
-            h('span', { style: 'font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' }, lbl),
-            hexLbl
-          )
-        );
-      };
-      const dcColSection = h('div', { style: `padding:7px;margin-bottom:7px;border:1.5px dashed ${bookLine};border-radius:7px;background:${bookPageCard};` },
-        h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:6px;' },
-          h('span', { style: 'font-size:10px;font-weight:900;font-family:var(--font-code);opacity:0.9;' }, '🎨 MÀU NỀN · CHÍNH · CẢNH BÁO'),
-          h('div', { style: 'display:flex;gap:4px;' },
-            h('button', { className: 'grim-btn on', type: 'button', style: 'padding:2px 8px;font-size:10px;', textContent: '🎲 Random', on: { click: randDreamcoreColors } }),
-            h('button', { className: 'grim-btn', type: 'button', style: 'padding:2px 7px;font-size:10px;', textContent: '↺ Reset', on: { click: () => { saveLookSnapshot('Reset màu Dreamcore'); CFG.dreamcore.customBg = ''; CFG.dreamcore.customPri = ''; CFG.dreamcore.customAlert = ''; saveCurrentModeColorOverride(); saveCfg(); refreshAll(); renderPage(); } } })
-          )
-        ),
-        h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;' },
-          mkDcColBox('Màu nền', CFG.dreamcore.customBg || P.bgMain, v => { CFG.dreamcore.customBg = v; }),
-          mkDcColBox('Màu chính', CFG.dreamcore.customPri || P.pri, v => { CFG.dreamcore.customPri = v; }),
-          mkDcColBox('Cảnh báo', CFG.dreamcore.customAlert || P.alert, v => { CFG.dreamcore.customAlert = v; })
-        )
-      );
-
-      const bgCard = h('div', { className: 'grim-card', id: 'grim-sec-bg' },
-        h('div', { className: 'grim-card-title' },
-          h('span', {}, '🖼️ ẢNH NỀN · MÀU NHẤN · ĐỘ ĐỤC'),
-          h('span', { className: 'grim-badge', style: 'font-size:9px;padding:2px 6px;' }, usingCustomBg ? `✓ ${customBgKind}` : `✓ Nền ${B.short}`)
-        ),
-        CUSTOM_BG ? h('div', { style: 'margin-bottom:6px;' },
-          h('button', {
-            className: 'grim-btn' + (usingCustomBg ? ' on' : ''), type: 'button', style: 'width:100%;font-size:10.5px;',
-            textContent: usingCustomBg ? `✓ Đang bật ${customBgKind} (bấm để dùng nền SVG nhánh)` : `↺ Bật lại ${customBgKind} đã lưu`,
-            on: { click: () => { CFG.useCustomBg = !usingCustomBg; saveCfg(); refreshAll(); renderPage(); } }
-          })
-        ) : null,
-        h('div', { style: 'display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:6px;' },
-          h('button', { className: 'grim-btn on', type: 'button', textContent: '📁 Tải ảnh nền từ máy...', on: { click: () => bgFileInp.click() } }),
-          h('button', { className: 'grim-btn', type: 'button', textContent: '🗑️ Xóa ảnh', on: { click: () => { saveBg(''); CFG.useCustomBg = false; saveCfg(); refreshAll(); renderPage(); showToast('Đã xóa ảnh nền đã lưu.'); } } })
-        ),
-        (() => {
-          const bgUrlInp = h('input', {
-            className: 'grim-input', placeholder: '🔗 Hoặc dán link ảnh nền (URL)...',
-            value: /^https?:\/\//i.test(CUSTOM_BG) ? CUSTOM_BG : '',
-            on: { keydown: e => { if (e.key === 'Enter') applyBgUrl(); } }
-          });
-          const applyBgUrl = () => {
-            const u = normImgUrl(bgUrlInp.value);
-            if (!u) { showToast('⚠️ Link ảnh không hợp lệ (cần https://...)'); return; }
-            saveLookSnapshot('Đổi link nền'); saveBg(u); CFG.useCustomBg = true;
-            if (CFG.dreamcore.opacity > 0.85) CFG.dreamcore.opacity = 0.74;
-            saveCfg(); refreshAll(); renderPage(); showToast('✓ Đã đặt ảnh nền bằng link!');
-          };
-          return h('div', { style: 'display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:7px;' },
-            bgUrlInp, h('button', { className: 'grim-btn on', type: 'button', textContent: '🔗 Áp dụng', on: { click: applyBgUrl } })
-          );
-        })(),
-        dcColSection,
-        makeStepperRow('💧 Độ đục khung chat:', () => Math.round(CFG.dreamcore.opacity * 100), v => { CFG.dreamcore.opacity = v / 100; saveCfg(); refreshAll(); }, 20, 100, 5, v => v + '%'),
-        makeStepperRow('🌒 Làm tối nền:', () => Math.round((typeof CFG.dreamcore.bgDim === 'number' ? CFG.dreamcore.bgDim : 0.12) * 100), v => { CFG.dreamcore.bgDim = v / 100; saveCfg(); refreshAll(); }, 0, 80, 5, v => v + '%'),
-        bgFileInp
-      );
-
-      return [h('div', { className: 'grim-pc-2col' }, branchCard, bgCard)];
-    }
-  });
-
-  const SKIN_META = SKIN_REGISTRY;
-
-  function cleanupSkinArtifacts() {
-    _lastBadgeSig = '';
-    lastChromeTs = 0;
-    document.querySelectorAll('.cat-prompt-ear, .grim-turn-no, .y2k-th-del-top').forEach(el => el.remove());
-    if (CFG.skin !== 'dreamcore') {
-      const s = document.getElementById('anom-scanlines'); if (s) s.remove();
-      const tk = document.getElementById('anom-ticker'); if (tk) tk.remove();
-      document.querySelectorAll('ms-chat-turn[data-anom-head]').forEach(el => { el.removeAttribute('data-anom-head'); el.removeAttribute('data-anom-tag'); });
-      document.querySelectorAll('.anom-foot-host').forEach(el => { el.classList.remove('anom-foot-host'); el.removeAttribute('data-anom-foot'); });
-    }
-    if (!getSkin().hasFramedTurns) {
-      document.querySelectorAll('.pico-turn-av').forEach(el => el.remove());
-    } else {
-      document.querySelectorAll('.grim-turn-speaker, .grim-vn-cast').forEach(el => el.remove());
-    }
-    const brandEl = document.querySelector('#grim-hub-menu .grim-hub-brand');
-    if (brandEl) brandEl.textContent = (SKIN_META[CFG.skin] || SKIN_META.grimoire).brand;
-  }
-
-  function switchSkin(nextSkin, skipSnapshot = false) {
-    if (!SKIN_META[nextSkin]) return;
-    if (!skipSnapshot && CFG.skin !== nextSkin) saveLookSnapshot('Đổi Skin ' + nextSkin);
-    CFG.skin = nextSkin;
-    const nextSk = getSkin(nextSkin);
-    if (nextSk && typeof nextSk.onSwitchIn === 'function') nextSk.onSwitchIn();
-    saveCfg();
-    cleanupSkinArtifacts();
-    refreshAll();
-    const P = getPalette();
-    applyGlassToChrome(P);
-    updateVNPromptCast();
-    scanPage(true);
-    if (isPiPActive()) drawPiPFrame();
-    updateHubTileStates();
-  }
-
-  function encodeThemeCode() {
-    const payload = {
-      v: 1,
-      skin: CFG.skin,
-      mode: CFG.mode,
-      theme: CFG.theme,
-      bgPreset: CFG.bgPreset,
-      bgPattern: CFG.bgPattern,
-      useCustomBg: CFG.useCustomBg,
-      opacity: CFG.opacity,
-      bgOpacity: CFG.bgOpacity,
-      bgDim: CFG.bgDim,
-      bgBlur: CFG.bgBlur,
-      custom: CFG.custom,
-      customText: CFG.customText,
-      customBold: CFG.customBold,
-      customCode: CFG.customCode,
-      customQuote: CFG.customQuote,
-      customEm: CFG.customEm,
-      customMdBorder: CFG.customMdBorder,
-      cat: CFG.cat,
-      y2k: CFG.y2k,
-      dreamcore: CFG.dreamcore,
-      bodyFont: CFG.bodyFont,
-      headFont: CFG.headFont,
-      codeFont: CFG.codeFont,
-      fontSize: CFG.fontSize,
-      codeFontScale: CFG.codeFontScale,
-      lineHeight: CFG.lineHeight,
-      letterSpacing: CFG.letterSpacing,
-      paraGap: CFG.paraGap,
-      emphStyle: CFG.emphStyle,
-      partStyle: CFG.partStyle,
-      btnStyle: CFG.btnStyle,
-      fxEnabled: CFG.fxEnabled,
-      fxList: CFG.fxList,
-      fxDensity: CFG.fxDensity,
-      customCss: CFG.customCss || ''
-    };
-    if (CUSTOM_BG && /^https?:\/\//i.test(CUSTOM_BG)) payload.bgUrl = CUSTOM_BG;
-    const jsonStr = JSON.stringify(payload);
-    const bytes = new TextEncoder().encode(jsonStr);
-    let bin = '';
-    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    return 'GRIM1:' + btoa(bin);
-  }
-
-  function parseThemeCode(rawInput) {
-    const s = String(rawInput || '').trim();
-    if (!s) throw new Error('Mã giao diện đang trống.');
-    let rawObj = null;
-    if (s.startsWith('GRIM1:')) {
-      const b64 = s.slice(6).replace(/\s+/g, '');
-      const bin = atob(b64);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      rawObj = JSON.parse(new TextDecoder().decode(bytes));
-    } else if (s.startsWith('{')) {
-      rawObj = JSON.parse(s);
-    } else {
-      throw new Error('Mã phải bắt đầu bằng GRIM1: (hoặc JSON hợp lệ).');
-    }
-    if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) {
-      throw new Error('Dữ liệu mã không hợp lệ.');
-    }
-    return rawObj;
-  }
-
-  function applyThemeCodeObj(rawObj) {
-    const clean = sanitizeImportedCfg(rawObj);
-    saveLookSnapshot('Nhập mã Theme');
-    Object.assign(CFG, clean);
-    if (rawObj.bgUrl) {
-      const u = normImgUrl(rawObj.bgUrl);
-      if (u) { saveBg(u); CFG.useCustomBg = true; }
-    }
-    saveCfg();
-    switchSkin(CFG.skin, true);
-  }
-
-  let themeCodeModal = null;
-  function openThemeCodeModal(onApplied) {
-    if (themeCodeModal) themeCodeModal.remove();
-    const curCode = encodeThemeCode();
-    const outBox = h('textarea', {
-      className: 'grim-input', readOnly: true, rows: 3,
-      style: 'font-family:var(--font-code);font-size:10px;word-break:break-all;resize:none;'
-    });
-    outBox.value = curCode;
-    const inBox = h('textarea', {
-      className: 'grim-input', rows: 4,
-      placeholder: 'Dán mã giao diện (GRIM1:...) của bạn hoặc người khác chia sẻ vào đây...',
-      style: 'font-family:var(--font-code);font-size:10.5px;word-break:break-all;resize:vertical;'
-    });
-    const infoLine = h('div', { style: 'font-size:10.5px;opacity:0.84;min-height:16px;' },
-      CUSTOM_BG && !/^https?:\/\//i.test(CUSTOM_BG)
-        ? 'Lưu ý: Ảnh nền tải từ máy không nằm trong mã ngắn (chỉ kèm link ảnh nền https://).'
-        : 'Mã giao diện chứa Skin, bảng màu, font chữ, nhấn mạnh, khung & hiệu ứng — an toàn 100%.'
-    );
-    inBox.addEventListener('input', () => {
-      const v = inBox.value.trim();
-      if (!v) { infoLine.textContent = 'Dán mã GRIM1:... để xem trước thông tin.'; return; }
-      try {
-        const obj = parseThemeCode(v);
-        const sk = SKIN_META[obj.skin] ? SKIN_META[obj.skin].label : '📖 Grimoire';
-        const subTh = obj.skin === 'cat' ? (obj.cat?.theme || 'y2k') : (obj.skin === 'y2k' ? (obj.y2k?.theme || 'y2k-xp-blue') : (obj.skin === 'dreamcore' ? (obj.dreamcore?.branch || 'lab') : (obj.theme || 'monotone-bw')));
-        infoLine.textContent = `✓ Mã hợp lệ: Skin ${sk} · Chủ đề: ${subTh} · Font: ${obj.bodyFont || CFG.bodyFont}`;
-      } catch (err) {
-        infoLine.textContent = '⚠️ ' + (err.message || 'Mã chưa đúng định dạng.');
-      }
-    });
-
-    themeCodeModal = h('div', { className: 'grim-submodal-backdrop open', 'data-pico': '1' },
-      h('div', { className: 'grim-book-shell', style: 'width:min(450px,95vw);' },
-        h('div', { className: 'grim-book-cover' },
-          h('div', { className: 'grim-book-page' },
-            h('div', { className: 'grim-page-head' },
-              h('span', {}, '🎟️ Chia Sẻ & Nhập Mã Giao Diện (GRIM1)'),
-              h('button', { className: 'grim-close-x', type: 'button', textContent: '✕', on: { click: () => themeCodeModal.remove() } })
-            ),
-            h('div', { className: 'grim-page-body' },
-              h('div', { className: 'grim-card', style: 'display:flex;flex-direction:column;gap:6px;' },
-                h('div', { className: 'grim-card-title' },
-                  h('span', {}, '📤 MÃ GIAO DIỆN HIỆN TẠI CỦA BẠN'),
-                  h('button', {
-                    className: 'grim-btn on', style: 'padding:2px 9px;font-size:10px;', type: 'button', textContent: '📋 Copy mã',
-                    on: { click: () => copyTextSafe(outBox.value, '✓ Đã copy mã giao diện GRIM1 — dán gửi cho bạn bè nhé!') }
-                  })
-                ),
-                outBox
-              ),
-              h('div', { className: 'grim-card', style: 'display:flex;flex-direction:column;gap:6px;' },
-                h('div', { className: 'grim-card-title' }, '📥 NHẬP MÃ GIAO DIỆN TỪ NGƯỜI KHÁC'),
-                inBox,
-                infoLine
-              )
-            ),
-            h('div', { className: 'grim-page-foot' },
-              h('button', { className: 'grim-btn', type: 'button', textContent: 'Đóng', on: { click: () => themeCodeModal.remove() } }),
-              h('button', {
-                className: 'grim-save-btn', style: 'flex:1;', type: 'button', textContent: '✨ Áp dụng mã giao diện',
-                on: {
-                  click: () => {
-                    try {
-                      const obj = parseThemeCode(inBox.value);
-                      applyThemeCodeObj(obj);
-                      themeCodeModal.remove();
-                      if (typeof onApplied === 'function') onApplied();
-                      showToast(`✨ Đã áp dụng giao diện ${(SKIN_META[CFG.skin] || SKIN_META.grimoire).label}!`);
-                    } catch (err) {
-                      showToast('⚠️ ' + (err.message || 'Không áp dụng được mã này.'));
-                    }
-                  }
-                }
-              })
-            )
-          )
-        )
-      )
-    );
-    themeCodeModal.addEventListener('pointerdown', e => { if (e.target === themeCodeModal) themeCodeModal.remove(); });
-    document.body.append(themeCodeModal);
-  }
-
-  // ==================== 17. BẢNG ĐIỀU KHIỂN DẠNG CUỐN SỔ TAY PIXEL ====================
-  let styleNode = null;
-  const loadedFonts = new Set();
-
-  function loadGoogleFont(q) {
-    if (!q || loadedFonts.has(q)) return;
-    loadedFonts.add(q);
-    const link = h('link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=' + q + '&display=swap' });
-    (document.head || document.documentElement).append(link);
-  }
-
-  const loadedFontGroups = new Set();
-  function loadFontGroup(group) {
-    if (loadedFontGroups.has(group) || !FONTS[group]) return;
-    loadedFontGroups.add(group);
-    const qs = FONTS[group].map(f => f.q).filter(q => q && !loadedFonts.has(q));
-    if (!qs.length) return;
-    qs.forEach(q => loadedFonts.add(q));
-    // Chia lô tối đa 10 font mỗi link để URL Google Fonts luôn ngắn gọn & tải nhanh
-    for (let i = 0; i < qs.length; i += 10) {
-      const batch = qs.slice(i, i + 10);
-      const link = h('link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=' + batch.join('&family=') + '&display=swap' });
-      (document.head || document.documentElement).append(link);
-    }
-  }
-  function loadAllPreviewFonts() {
-    loadFontGroup('body');
-  }
-
-  function refreshAll() {
-    _cachedPal = computePalette();
-    if (!document.getElementById('grim-bg-layer')) {
-      document.documentElement.prepend(h('div', { id: 'grim-bg-layer', 'data-pico': '1', 'aria-hidden': 'true' }));
-    }
-    loadGoogleFont(getFontObj('body', CFG.bodyFont).q);
-    loadGoogleFont(getFontObj('head', CFG.headFont).q);
-    loadGoogleFont(getFontObj('code', CFG.codeFont).q);
-    if (!styleNode) {
-      styleNode = h('style', { id: 'grim-classic-vn-css' });
-      (document.head || document.documentElement).append(styleNode);
-    }
-    applyPerfAttrs();
-    syncResponsiveState();
-    syncDreamcoreOverlays();
-    if (!GRIM_PAUSED) styleNode.textContent = buildMasterCSS();
-    safeRun('lightGuard', syncMobileLightGuard);
-    if (typeof window.__grimSyncFxLoop === 'function') window.__grimSyncFxLoop();
-  }
-
-  function buildGrimoireModal() {
-    let activeTab = 'tab1';
-    const backdrop = h('div', { id: 'grim-modal-backdrop', 'data-pico': '1' });
-    const pageTitle = h('span', {}, '📖 Trang 1 · Ảnh Nền & Bộ Màu');
-    const bodyBox = h('div', { className: 'grim-page-body' });
-
-    const tabMeta = [
-      ['tabTheme', '', 'Theme', '1 · Chọn Skin, Mã Theme & Bố Cục'],
-      ['tab1', '', 'Giao diện', '2 · Bảng Màu, Khung & Ảnh Nền'],
-      ['tab3', '', 'Chữ & Màu', '3 · Font, Cỡ Chữ & Màu Nhấn'],
-      ['tab2', '', 'Hồ sơ', '4 · Tên, Avatar & Thư Viện Hồ Sơ'],
-      ['tabAudio', '', 'Âm thanh', '5 · Âm Báo & Giọng Đọc (TTS)'],
-      ['tab4', '', 'Tiện ích', '6 · Tiện Ích, Bản Nháp & Mục Lục'],
-      ['tabSys', '', 'Hệ thống', '7 · Sao Lưu JSON, Safe Mode & Chẩn Đoán']
-    ];
-    const sideBtns = {};
-    const topTabsBar = h('div', { className: 'grim-top-tabs', role: 'tablist' });
-    tabMeta.forEach(([key, , lbl], idx) => {
-      const b = h('button', {
-        className: 'grim-top-tab' + (key === activeTab ? ' active' : ''),
-        'data-idx': String(idx), type: 'button', role: 'tab', title: lbl,
-        on: { click: () => switchTab(key) }
-      }, lbl);
-      sideBtns[key] = b;
-      topTabsBar.append(b);
-    });
-    topTabsBar.addEventListener('wheel', e => {
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && topTabsBar.scrollWidth > topTabsBar.clientWidth) {
-        e.preventDefault();
-        topTabsBar.scrollLeft += e.deltaY;
-      }
-    }, { passive: false });
-    const topTabsWrap = h('div', { className: 'grim-top-tabs-wrap' },
-      h('button', { className: 'grim-tabs-nav', type: 'button', title: 'Cuộn trái', textContent: '‹', on: { click: () => topTabsBar.scrollBy({ left: -140, behavior: 'smooth' }) } }),
-      topTabsBar,
-      h('button', { className: 'grim-tabs-nav', type: 'button', title: 'Cuộn phải', textContent: '›', on: { click: () => topTabsBar.scrollBy({ left: 140, behavior: 'smooth' }) } })
-    );
-
-    function switchTab(k) {
-      activeTab = k;
-      if (k === 'tab3') loadAllPreviewFonts();
-      const found = tabMeta.find(x => x[0] === k);
-      if (found) pageTitle.textContent = found[3];
-      Object.entries(sideBtns).forEach(([key, b]) => b.classList.toggle('active', key === k));
-      renderPage();
-    }
-
-    function makeStepperRow(label, getVal, setVal, min, max, step, fmt) {
-      const badge = h('span', { className: 'grim-badge' }, fmt(getVal()));
-      const slider = h('input', {
-        type: 'range', min, max, step, value: getVal(),
-        style: 'flex:1;min-width:0;width:100%;margin:0;accent-color:#8B7EC8;',
-        on: { input: e => { setVal(parseFloat(e.target.value)); badge.textContent = fmt(getVal()); } }
-      });
-      const nudge = delta => {
-        const next = clamp(Math.round((getVal() + delta) * 100) / 100, min, max);
-        setVal(next); slider.value = next; badge.textContent = fmt(next);
-      };
-      return h('div', { style: 'display:flex;flex-direction:column;gap:4px;margin-bottom:8px;width:100%;box-sizing:border-box;' },
-        h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;font-weight:700;' },
-          h('span', { style: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' }, label),
-          badge
-        ),
-        h('div', { style: 'display:flex;align-items:center;gap:6px;width:100%;min-width:0;' },
-          h('button', { className: 'grim-step-btn', type: 'button', textContent: '−', on: { click: () => nudge(-step) } }),
-          slider,
-          h('button', { className: 'grim-step-btn', type: 'button', textContent: '+', on: { click: () => nudge(step) } })
-        )
-      );
-    }
-
-    function renderPage() {
-      bodyBox.replaceChildren();
-      const P = computePalette();
-      const { bookPage, bookLine } = getSkin().getBookVars(P);
-
-      try {
-      if (activeTab === 'tab1') {
-        const curSkMeta = SKIN_META[CFG.skin] || SKIN_META.grimoire;
-        const activeSkinBar = h('div', {
-          style: `display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:6px 9px;border-radius:8px;background:${rgba(P.pri, P.dark ? 0.14 : 0.1)};border:1px dashed ${bookLine};font-size:11px;font-weight:700;`
-        },
-          h('span', {}, `Đang chỉnh: ${curSkMeta.label}`),
-          h('div', { style: 'display:flex;gap:4px;' },
-            h('button', {
-              className: 'grim-btn on', style: 'padding:2px 8px;font-size:10px;', type: 'button',
-              textContent: '🎭 Đổi Skin & Bố cục',
-              on: { click: () => switchTab('tabTheme') }
-            }),
-            h('button', {
-              className: 'grim-btn', style: 'padding:2px 7px;font-size:10px;', type: 'button',
-              title: 'Hoàn tác thay đổi giao diện gần nhất', textContent: `↩️${LOOK_UNDO_STACK.length ? ' ' + LOOK_UNDO_STACK.length : ''}`,
-              on: { click: () => { if (undoLastLook()) { cleanupSkinArtifacts(); renderPage(); } } }
-            })
-          )
-        );
-
-        let skinBodyCards = [];
-        const _curSkinObj = getSkin();
-        if (_curSkinObj.renderTab1) {
-          skinBodyCards = _curSkinObj.renderTab1({ P, bookPage, bookLine, activeTab, switchTab, makeStepperRow, renderPage }) || [];
-        } else if (CFG.skin === 'cat') {
-        const curN = getCurrentNames();
-        const codeHdrLabels = {
-          y2k: '💻 CODE_VIEW.DAT ── [─][□][✕]',
-          lolita: '📁 PIXEL_FILE.DAT ✦',
-          dreamy: '💌 AIRMAIL STAMP ☁️',
-          ocean: '🫧 AQUA_LOG.DAT',
-          vampire: '☉ ── )) ☽ ● ☾ (( ── ARCANA XIII',
-          cotrang: '📜 CỔ_TỊCH // THƯ_QUYỂN',
-          cyberpunk: '🌐 [BOOT_SEQUENCE_INITIALIZED]',
-          manga: '💥 PHANTOM_CODE //'
-        };
-        const jumpToSetting = (targetTab, selectorId) => {
-          if (targetTab && targetTab !== activeTab) switchTab(targetTab);
-          setTimeout(() => {
-            const el = selectorId ? document.getElementById(selectorId) : null;
-            if (el) {
-              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              el.classList.add('grim-pulse-hl');
-              setTimeout(() => el.classList.remove('grim-pulse-hl'), 1200);
-            }
-          }, 80);
-        };
-
-        const demoOuter = h('div', { className: 'grim-live-demo' });
-        const demoBar = h('div', { className: 'y2k-demo-bar' },
-          h('span', {}, '🐱 ' + curN.a),
-          h('span', {}, CFG.cat.artStyle === 'pixel' ? '👾 PIXEL' : '✒️ VECTOR')
-        );
-        const demoCodeHd = h('div', { className: 'y2k-demo-codehd' }, codeHdrLabels[CFG.cat.codeStyle] || codeHdrLabels.y2k);
-        const demoCodeBlk = h('div', { className: 'y2k-demo-codeblk' },
-          demoCodeHd,
-          h('div', { className: 'y2k-demo-codebd' }, 'const cat = "CAT_THEME_STUDIO";\nconsole.log(cat);')
-        );
-        const demoBubble = h('div', { className: 'y2k-demo-bubble' },
-          demoBar,
-          h('div', {},
-            'Demo: ',
-            h('strong', { className: 'grim-demo-zone', title: 'Chạm để chỉnh Chữ đậm', on: { click: () => jumpToSetting('tab3', 'grim-sec-colors') } }, 'Chữ đậm'),
-            ' · ',
-            h('span', { className: 'pico-quote grim-demo-zone', title: 'Chạm để chỉnh Lời thoại', on: { click: () => jumpToSetting('tab3', 'grim-sec-colors') } }, '“Thoại”'),
-            ' · ',
-            h('em', { className: 'grim-demo-zone', title: 'Chạm để chỉnh Chữ nghiêng', on: { click: () => jumpToSetting('tab3', 'grim-sec-colors') } }, 'Nghiêng'),
-            ' · ',
-            h('code', { className: 'pico-inline-code grim-demo-zone', title: 'Chạm để chỉnh Ô Code', on: { click: () => jumpToSetting('tab3', 'grim-sec-font') } }, 'meow()')
-          ),
-          demoCodeBlk
-        );
-        demoOuter.append(
-          h('div', { style: `font-family:var(--font-code);font-size:9px;font-weight:900;color:${P.muted};` }, '👁️ DEMO TƯƠNG TÁC (Chạm phần tử để nhảy tới cài đặt)'),
-          demoBubble
-        );
-
-        const updateLiveDemo = () => {
-          const np = computeCatPalette();
-          const nast = getCatExactFileAssets(np.dark);
-          const nbg = getCatEffectiveBg(np, nast);
-          const op = clamp(+CFG.cat.opacity || 0.92, 0.15, 1);
-          const cop = clamp(+CFG.cat.codeOpacity || 0.90, 0.15, 1);
-          const isPx = CFG.cat.artStyle === 'pixel';
-          demoOuter.style.backgroundColor = np.bgMain;
-          demoOuter.style.backgroundImage = nbg.img;
-          demoOuter.style.backgroundSize = nbg.size;
-          demoOuter.style.backgroundPosition = nbg.pos;
-          demoBubble.style.background = rgba(np.bgCard, op);
-          demoBubble.style.border = CFG.cat.bordered ? `2px solid ${np.pri}` : 'none';
-          demoBubble.style.borderRadius = isPx ? '6px' : '16px';
-          demoBubble.style.boxShadow = CFG.cat.shadowed ? (isPx ? `3px 4px 0 ${np.dark ? '#000' : rgba(np.pri, 0.4)}` : `0 6px 18px ${rgba(np.pri, 0.25)}`) : 'none';
-          demoBubble.style.color = np.text;
-          demoBar.style.background = np.pri;
-          demoBar.style.color = np.headerText;
-          demoCodeBlk.style.background = rgba(mixHex(np.bgCard, np.bgUser, 0.45), cop);
-          demoCodeBlk.style.border = CFG.cat.bordered ? `1.5px solid ${np.pri}` : 'none';
-          demoCodeBlk.style.borderRadius = isPx ? '4px' : '10px';
-          demoCodeHd.style.background = `linear-gradient(90deg, ${rgba(np.pri, 0.45)}, ${rgba(np.sec, 0.45)})`;
-          demoCodeHd.style.color = np.text;
-          demoCodeHd.textContent = codeHdrLabels[CFG.cat.codeStyle] || codeHdrLabels.y2k;
-        };
-
-        const themeCard = h('div', { className: 'grim-card', id: 'grim-sec-theme' },
-          h('div', { className: 'grim-card-title' },
-            h('span', {}, '🐱 CHẾ ĐỘ & 9 THEME NGUYÊN BẢN'),
-            h('button', { className: 'grim-btn', style: 'padding:2px 7px;font-size:10px;', type: 'button', title: 'Hoàn tác giao diện trước đó', textContent: `↩️ Hoàn tác${LOOK_UNDO_STACK.length ? ' (' + LOOK_UNDO_STACK.length + ')' : ''}`, on: { click: () => { if (undoLastLook()) renderPage(); } } })
-          ),
-          h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:7px;' },
-            [['auto', '🌗 Tự động'], ['light', '☀️ Sáng'], ['dark', '🌙 Tối']].map(([m, lbl]) =>
-              h('button', {
-                className: 'grim-btn' + (CFG.mode === m ? ' on' : ''), type: 'button', textContent: lbl,
-                on: { click: () => { switchColorMode(m); renderPage(); } }
-              })
-            )
-          ),
-          h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:8px;' },
-            Object.values(CAT_THEMES).map(t =>
-              h('button', {
-                className: 'grim-btn' + (CFG.cat.theme === t.id ? ' on' : ''), type: 'button', style: 'font-size:11px;padding:6px 5px;',
-                textContent: t.label,
-                on: {
-                  click: () => {
-                    saveLookSnapshot('Đổi theme Cat Studio');
-                    CFG.cat.theme = t.id;
-                    if (t.defBg) CFG.cat.bgStyle = t.defBg;
-                    if (t.defBq) CFG.cat.bqStyle = t.defBq;
-                    if (t.defCode) CFG.cat.codeStyle = t.defCode;
-                    if (t.defArt) CFG.cat.artStyle = t.defArt;
-                    if (t.defFont) CFG.bodyFont = t.defFont;
-                    if (t.defHead) CFG.headFont = t.defHead;
-                    if (t.defCodeFont) CFG.codeFont = t.defCodeFont;
-                    saveCfg(); refreshAll(); scanPage(true); renderPage();
-                  }
-                }
-              })
-            )
-          ),
-          h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px;' },
-            h('button', { className: 'grim-btn' + (CFG.cat.bordered ? ' on' : ''), type: 'button', textContent: CFG.cat.bordered ? '🔲 Viền: BẬT' : '⬜ Viền: TẮT', on: { click: () => { saveLookSnapshot('Đổi viền'); CFG.cat.bordered = !CFG.cat.bordered; saveCfg(); refreshAll(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.cat.shadowed ? ' on' : ''), type: 'button', textContent: CFG.cat.shadowed ? '🕶️ Bóng: BẬT' : '🕶️ Bóng: TẮT', on: { click: () => { saveLookSnapshot('Đổi bóng'); CFG.cat.shadowed = !CFG.cat.shadowed; saveCfg(); refreshAll(); renderPage(); } } }),
-            h('button', { className: 'grim-btn on', type: 'button', textContent: CFG.cat.artStyle === 'pixel' ? '👾 Pixel' : '✒️ Vector', on: { click: () => { saveLookSnapshot('Đổi Pixel/Vector'); CFG.cat.artStyle = CFG.cat.artStyle === 'pixel' ? 'vector' : 'pixel'; saveCfg(); refreshAll(); renderPage(); } } })
-          ),
-          h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;cursor:pointer;margin-bottom:4px;' },
-            h('input', { type: 'checkbox', checked: !!CFG.splitModeColors, on: { change: e => { CFG.splitModeColors = e.target.checked; if (CFG.splitModeColors) saveCurrentModeColorOverride(); saveCfg(); renderPage(); } } }),
-            h('span', {}, 'Tách riêng bảng màu cho chế độ Sáng & Tối')
-          ),
-          demoOuter
-        );
-
-        const rand5Colors = () => {
-          saveLookSnapshot('Random 5 màu Cat');
-          const rHex = (sMin, lMin, lMax) => hslToHex(Math.floor(Math.random() * 360), sMin + Math.floor(Math.random() * 25), lMin + Math.floor(Math.random() * (lMax - lMin)));
-          const dark = isDarkActive();
-          CFG.cat.custom = {
-            p: rHex(65, 58, 76),
-            c: dark ? rHex(22, 10, 16) : rHex(30, 96, 99),
-            s: dark ? rHex(26, 15, 22) : rHex(45, 92, 97),
-            b: dark ? rHex(20, 6, 10) : rHex(35, 90, 96),
-            a: rHex(72, 62, 78)
-          };
-          CFG.cat.palette = 'custom';
-          saveCurrentModeColorOverride();
-          saveCfg(); refreshAll(); renderPage();
-        };
-
-        const colorRoles = [
-          ['p', 'Màu chính & Viền'],
-          ['a', 'Màu phụ & Nhấn'],
-          ['c', 'Nền Khung AI'],
-          ['s', 'Nền Khung Bạn'],
-          ['b', 'Màu Nền Trang']
-        ];
-        const palCard = h('div', { className: 'grim-card' },
-          h('div', { className: 'grim-card-title' },
-            h('span', {}, '🎨 BẢNG MÀU PASTEL & TỰ PHỐI 5 MÀU'),
-            h('button', { className: 'grim-btn on', style: 'padding:2px 8px;font-size:10px;', type: 'button', textContent: '🎲 Random 5 màu', on: { click: rand5Colors } })
-          ),
-          h('div', { style: 'margin-bottom:7px;' },
-            h('select', {
-              className: 'grim-select',
-              on: { change: e => { saveLookSnapshot('Đổi bảng màu Pastel'); CFG.cat.palette = e.target.value; saveCurrentModeColorOverride(); saveCfg(); refreshAll(); renderPage(); } }
-            }, ...Object.entries(CAT_PALETTES).map(([k, v]) => h('option', { value: k, selected: CFG.cat.palette === k, textContent: v.label })))
-          ),
-          h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:6px;' },
-            colorRoles.map(([k, desc]) => {
-              const mapKey = { p: 'a1', a: 'a2', c: 'panel', s: 'panel2', b: 'bg' }[k];
-              const curVal = (CFG.cat.palette === 'custom' ? CFG.cat.custom[k] : (P.c[mapKey] || CFG.cat.custom[k])) || '#7CC8EA';
-              const hexLbl = h('small', { style: 'font-family:var(--font-code);font-size:9px;opacity:0.85;' }, curVal);
-              return h('label', { style: `display:flex;align-items:center;gap:6px;padding:4px 6px;background:${bookPage};border:1.5px solid ${bookLine};border-radius:8px;cursor:pointer;` },
-                h('input', {
-                  type: 'color', value: curVal,
-                  style: 'width:26px;height:24px;border:1.5px solid #1E1B4B;border-radius:5px;cursor:pointer;padding:0;flex-shrink:0;',
-                  on: {
-                    input: e => {
-                      const v = e.target.value.toUpperCase();
-                      if (CFG.cat.palette !== 'custom') {
-                        CFG.cat.custom = { p: P.c.a1, a: P.c.a2, c: P.c.panel, s: P.c.panel2, b: P.c.bg };
-                      }
-                      CFG.cat.custom[k] = v;
-                      CFG.cat.palette = 'custom';
-                      hexLbl.textContent = v;
-                      saveCurrentModeColorOverride();
-                      saveCfg(); refreshAll(); updateLiveDemo();
-                    }
-                  }
-                }),
-                h('div', { style: 'display:flex;flex-direction:column;min-width:0;' },
-                  h('span', { style: 'font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' }, desc),
-                  hexLbl
-                )
-              );
-            })
-          )
-        );
-
-        const bgFileInp = h('input', {
-          type: 'file', accept: 'image/*', style: 'display:none;',
-          on: {
-            change: async e => {
-              if (e.target.files?.[0]) {
-                try {
-                  saveLookSnapshot('Đổi ảnh nền');
-                  saveBg(await compressBgFile(e.target.files[0]));
-                  CFG.useCustomBg = true;
-                  if (CFG.cat.opacity > 0.85) { CFG.cat.opacity = 0.72; }
-                  saveCfg(); refreshAll(); renderPage();
-                } catch (err) { showToast('Không đọc được tệp ảnh này.'); }
-              }
-            }
-          }
-        });
-        const usingCustomBg = !!(CUSTOM_BG && CFG.useCustomBg !== false);
-        const customBgKind = CUSTOM_BG ? (/^https?:\/\//i.test(CUSTOM_BG) ? 'ảnh từ link' : 'ảnh đã tải') : '';
-        const activeBgLabel = usingCustomBg ? `✓ ${customBgKind}` : `✓ ${CAT_BG_PATTERNS[CFG.cat.bgStyle] || 'Nền Theme'}`;
-
-        const bgCard = h('div', { className: 'grim-card', id: 'grim-sec-bg' },
-          h('div', { className: 'grim-card-title' },
-            h('span', {}, '🖼️ ẢNH NỀN · HỌA TIẾT · ĐỘ ĐỤC'),
-            h('span', { className: 'grim-badge', style: 'font-size:9px;padding:2px 6px;' }, activeBgLabel)
-          ),
-          CUSTOM_BG ? h('div', { style: 'margin-bottom:6px;' },
-            h('button', {
-              className: 'grim-btn' + (usingCustomBg ? ' on' : ''), type: 'button', style: 'width:100%;font-size:10.5px;',
-              textContent: usingCustomBg ? `✓ Đang bật ${customBgKind} (bấm để dùng nền sẵn)` : `↺ Bật lại ${customBgKind} đã lưu`,
-              on: { click: () => { CFG.useCustomBg = !usingCustomBg; saveCfg(); refreshAll(); renderPage(); } }
-            })
-          ) : null,
-          h('div', { style: 'display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:6px;' },
-            h('button', { className: 'grim-btn on', type: 'button', textContent: '📁 Tải ảnh nền từ máy...', on: { click: () => bgFileInp.click() } }),
-            h('button', { className: 'grim-btn', type: 'button', textContent: '🗑️ Xóa ảnh', on: { click: () => { saveBg(''); CFG.useCustomBg = false; saveCfg(); refreshAll(); renderPage(); showToast('Đã xóa ảnh nền đã lưu.'); } } })
-          ),
-          (() => {
-            const bgUrlInp = h('input', {
-              className: 'grim-input',
-              placeholder: '🔗 Hoặc dán link ảnh nền (URL)...',
-              value: /^https?:\/\//i.test(CUSTOM_BG) ? CUSTOM_BG : '',
-              on: { keydown: e => { if (e.key === 'Enter') applyBgUrl(); } }
-            });
-            const applyBgUrl = () => {
-              const u = normImgUrl(bgUrlInp.value);
-              if (!u) { showToast('⚠️ Link ảnh không hợp lệ (cần bắt đầu bằng https://...)'); return; }
-              saveLookSnapshot('Đổi link nền');
-              saveBg(u); CFG.useCustomBg = true;
-              if (CFG.cat.opacity > 0.85) CFG.cat.opacity = 0.72;
-              saveCfg(); refreshAll(); renderPage();
-              showToast('✓ Đã đặt ảnh nền bằng link!');
-            };
-            return h('div', { style: 'display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:7px;' },
-              bgUrlInp,
-              h('button', { className: 'grim-btn on', type: 'button', textContent: '🔗 Áp dụng', on: { click: applyBgUrl } })
-            );
-          })(),
-          h('div', { style: 'margin-bottom:7px;' },
-            h('select', {
-              className: 'grim-select',
-              on: { change: e => { CFG.useCustomBg = false; CFG.cat.bgStyle = e.target.value; saveCfg(); refreshAll(); renderPage(); } }
-            }, ...Object.entries(CAT_BG_PATTERNS).map(([k, v]) => h('option', { value: k, selected: !usingCustomBg && CFG.cat.bgStyle === k, textContent: 'Họa tiết: ' + v })))
-          ),
-          makeStepperRow('💧 Độ đục khung chat (Độ hiện nền):', () => Math.round(CFG.cat.opacity * 100), v => { CFG.cat.opacity = v / 100; saveCfg(); refreshAll(); updateLiveDemo(); }, 15, 100, 5, v => v + '%'),
-          makeStepperRow('🌒 Độ tối của nền (Ảnh & Họa tiết):', () => Math.round((typeof CFG.cat.bgDim === 'number' ? CFG.cat.bgDim : 0.14) * 100), v => { CFG.cat.bgDim = v / 100; saveCfg(); refreshAll(); updateLiveDemo(); }, 0, 80, 5, v => v + '%'),
-          bgFileInp
-        );
-
-        const blockCard = h('div', { className: 'grim-card' },
-          h('div', { className: 'grim-card-title' }, '📦 KHUNG BLOCKQUOTE (>) & BLOCK CODE'),
-          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;' },
-            h('select', {
-              className: 'grim-select',
-              on: { change: e => { saveLookSnapshot('Đổi khung Blockquote'); CFG.cat.bqStyle = e.target.value; saveCfg(); refreshAll(); } }
-            }, ...Object.entries(CAT_BOX_STYLES).map(([k, v]) => h('option', { value: k, selected: CFG.cat.bqStyle === k, textContent: 'Trích dẫn: ' + v }))),
-            h('select', {
-              className: 'grim-select',
-              on: { change: e => { saveLookSnapshot('Đổi khung Block Code'); CFG.cat.codeStyle = e.target.value; saveCfg(); refreshAll(); updateLiveDemo(); } }
-            }, ...Object.entries(CAT_BOX_STYLES).map(([k, v]) => h('option', { value: k, selected: CFG.cat.codeStyle === k, textContent: 'Block Code: ' + v })))
-          ),
-          makeStepperRow('💎 Độ đục Block Code (Trong suốt):', () => Math.round((typeof CFG.cat.codeOpacity === 'number' ? CFG.cat.codeOpacity : 0.90) * 100), v => { CFG.cat.codeOpacity = v / 100; saveCfg(); refreshAll(); updateLiveDemo(); }, 15, 100, 5, v => v + '%')
-        );
-
-          skinBodyCards = [h('div', { className: 'grim-pc-2col' }, themeCard, bgCard), h('div', { className: 'grim-pc-2col' }, palCard, blockCard)];
-        }
-        else if (CFG.skin === 'y2k') {
-        const curN = getCurrentNames();
-        const boxHeadTxt = {
-          os_win: '📁 CODE_VIEW.DAT ── [─][□][✕]',
-          winamp: '🎧 AUDIO_DATA.WAV // 256kbps [EQ]',
-          flip_phone: '📱 SYSTEM_LOG.DAT // MEMORY_CARD',
-          widget: '✦ DATA_WIDGET // VIEWER',
-          picochat: '📟 PICO_TERMINAL // [ENTER ↵]'
-        };
-        const jumpToSetting = (targetTab, selectorId) => {
-          if (targetTab && targetTab !== activeTab) switchTab(targetTab);
-          setTimeout(() => {
-            const el = selectorId ? document.getElementById(selectorId) : null;
-            if (el) {
-              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              el.classList.add('grim-pulse-hl');
-              setTimeout(() => el.classList.remove('grim-pulse-hl'), 1200);
-            }
-          }, 80);
-        };
-
-        const demoOuter = h('div', { className: 'grim-live-demo' });
-        const demoBar = h('div', { className: 'y2k-demo-bar' },
-          h('span', {}, '🖥️ ' + curN.a),
-          h('span', {}, '[─][□][✕]')
-        );
-        const demoCodeHd = h('div', { className: 'y2k-demo-codehd' }, boxHeadTxt[CFG.y2k.boxStyle] || boxHeadTxt.os_win);
-        const demoCodeBlk = h('div', { className: 'y2k-demo-codeblk' },
-          demoCodeHd,
-          h('div', { className: 'y2k-demo-codebd' }, 'const signal = "Y2K_ONLINE";\nconsole.log(signal);')
-        );
-        const demoBubble = h('div', { className: 'y2k-demo-bubble' },
-          demoBar,
-          h('div', {},
-            'Demo: ',
-            h('strong', { className: 'grim-demo-zone', title: 'Chạm để chỉnh Chữ đậm', on: { click: () => jumpToSetting('tab3', 'grim-sec-colors') } }, 'Chữ đậm'),
-            ' · ',
-            h('span', { className: 'pico-quote grim-demo-zone', title: 'Chạm để chỉnh Lời thoại', on: { click: () => jumpToSetting('tab3', 'grim-sec-colors') } }, '“Thoại”'),
-            ' · ',
-            h('em', { className: 'grim-demo-zone', title: 'Chạm để chỉnh Chữ nghiêng', on: { click: () => jumpToSetting('tab3', 'grim-sec-colors') } }, 'Nghiêng'),
-            ' · ',
-            h('code', { className: 'pico-inline-code grim-demo-zone', title: 'Chạm để chỉnh Ô Code', on: { click: () => jumpToSetting('tab3', 'grim-sec-font') } }, 'inline_code()')
-          ),
-          demoCodeBlk
-        );
-        demoOuter.append(
-          h('div', { style: `font-family:var(--font-code);font-size:9px;font-weight:900;color:${P.muted};` }, '👁️ DEMO TƯƠNG TÁC (Chạm phần tử để nhảy tới cài đặt)'),
-          demoBubble
-        );
-
-        const updateLiveDemo = () => {
-          const np = computeY2kPalette();
-          const nsvg = getY2kPixelSVGs(np);
-          const nbg = getY2kEffectiveBg(np, nsvg);
-          const op = clamp(+CFG.y2k.opacity || 0.85, 0.1, 1);
-          demoOuter.style.backgroundColor = np.bgMain;
-          demoOuter.style.backgroundImage = nbg.img;
-          demoOuter.style.backgroundSize = nbg.size;
-          demoOuter.style.backgroundPosition = nbg.pos;
-          demoOuter.style.borderColor = np.border;
-          demoBubble.style.background = rgba(np.bgCard, op);
-          demoBubble.style.borderColor = np.pri;
-          demoBubble.style.color = np.text;
-          demoBar.style.background = np.pri;
-          demoBar.style.color = np.headerText;
-          demoCodeBlk.style.background = rgba(np.bgPanel, op);
-          demoCodeBlk.style.borderColor = np.border;
-          demoCodeHd.style.background = CFG.y2k.boxStyle === 'widget' ? rgba(np.pri, 0.22) : np.pri;
-          demoCodeHd.style.color = CFG.y2k.boxStyle === 'widget' ? np.boldCol : np.headerText;
-          demoCodeHd.textContent = boxHeadTxt[CFG.y2k.boxStyle] || boxHeadTxt.os_win;
-        };
-
-        const themeCard = h('div', { className: 'grim-card', id: 'grim-sec-theme' },
-          h('div', { className: 'grim-card-title' },
-            h('span', {}, '🖥️ CHẾ ĐỘ · KHUNG · BLOCK CODE & 12 THEME Y2K'),
-            h('button', { className: 'grim-btn', style: 'padding:2px 7px;font-size:10px;', type: 'button', title: 'Hoàn tác giao diện trước đó', textContent: `↩️ Hoàn tác${LOOK_UNDO_STACK.length ? ' (' + LOOK_UNDO_STACK.length + ')' : ''}`, on: { click: () => { if (undoLastLook()) renderPage(); } } })
-          ),
-          h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px;' },
-            [['auto', '🌗 Tự động'], ['light', '☀️ Sáng'], ['dark', '🌙 Tối']].map(([m, lbl]) =>
-              h('button', {
-                className: 'grim-btn' + (CFG.mode === m ? ' on' : ''), type: 'button', textContent: lbl,
-                on: { click: () => { switchColorMode(m); renderPage(); } }
-              })
-            )
-          ),
-          h('div', { style: 'margin-bottom:6px;' },
-            h('select', {
-              className: 'grim-select',
-              on: { change: e => { saveLookSnapshot('Đổi theme Y2K'); CFG.y2k.theme = e.target.value; const yt = Y2K_THEMES.find(x => x.id === CFG.y2k.theme); if (yt) { if (yt.defFont) CFG.bodyFont = yt.defFont; if (yt.defHead) CFG.headFont = yt.defHead; if (yt.defCode) CFG.codeFont = yt.defCode; } saveCurrentModeColorOverride(); saveCfg(); refreshAll(); scanPage(true); renderPage(); } }
-            }, ...Y2K_THEMES.map(t => h('option', { value: t.id, selected: CFG.y2k.theme === t.id, textContent: `${t.group} · ${t.name}` })))
-          ),
-          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px;' },
-            h('select', {
-              className: 'grim-select',
-              on: { change: e => { saveLookSnapshot('Đổi khung Y2K'); CFG.y2k.frameMode = e.target.value; saveCfg(); refreshAll(); updateLiveDemo(); } }
-            }, ...Object.entries(Y2K_FRAME_MODES).map(([k, v]) => h('option', { value: k, selected: CFG.y2k.frameMode === k, textContent: 'Khung: ' + v }))),
-            h('select', {
-              className: 'grim-select',
-              on: { change: e => { saveLookSnapshot('Đổi Block Code'); CFG.y2k.boxStyle = e.target.value; saveCfg(); refreshAll(); updateLiveDemo(); } }
-            }, ...Object.entries(Y2K_BOX_MODES).map(([k, v]) => h('option', { value: k, selected: CFG.y2k.boxStyle === k, textContent: 'Block Code: ' + v })))
-          ),
-          h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px;' },
-            h('button', { className: 'grim-btn' + (CFG.y2k.bordered ? ' on' : ''), type: 'button', textContent: '🔲 Viền nổi', on: { click: () => { saveLookSnapshot('Đổi viền'); CFG.y2k.bordered = !CFG.y2k.bordered; saveCfg(); refreshAll(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (!CFG.y2k.rounded ? ' on' : ''), type: 'button', textContent: '📐 Góc Y2K', on: { click: () => { saveLookSnapshot('Đổi góc'); CFG.y2k.rounded = !CFG.y2k.rounded; saveCfg(); refreshAll(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.y2k.shadowed ? ' on' : ''), type: 'button', textContent: '🕶️ Bóng 3D', on: { click: () => { saveLookSnapshot('Đổi bóng'); CFG.y2k.shadowed = !CFG.y2k.shadowed; saveCfg(); refreshAll(); renderPage(); } } })
-          ),
-          h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;cursor:pointer;margin-bottom:4px;' },
-            h('input', { type: 'checkbox', checked: !!CFG.splitModeColors, on: { change: e => { CFG.splitModeColors = e.target.checked; if (CFG.splitModeColors) saveCurrentModeColorOverride(); saveCfg(); renderPage(); } } }),
-            h('span', {}, 'Tách riêng màu đã chỉnh cho Sáng & Tối')
-          ),
-          demoOuter
-        );
-
-        const bgFileInp = h('input', {
-          type: 'file', accept: 'image/*', style: 'display:none;',
-          on: {
-            change: async e => {
-              if (e.target.files?.[0]) {
-                try {
-                  saveLookSnapshot('Đổi ảnh nền');
-                  saveBg(await compressBgFile(e.target.files[0]));
-                  CFG.useCustomBg = true;
-                  if (CFG.y2k.opacity > 0.85) CFG.y2k.opacity = 0.72;
-                  saveCfg(); refreshAll(); renderPage();
-                } catch (err) { showToast('Không đọc được tệp ảnh này.'); }
-              }
-            }
-          }
-        });
-
-        const usingCustomBg = !!(CUSTOM_BG && CFG.useCustomBg !== false);
-        const customBgKind = CUSTOM_BG ? (/^https?:\/\//i.test(CUSTOM_BG) ? 'ảnh từ link' : 'ảnh đã tải') : '';
-        const activeBgLabel = usingCustomBg ? `✓ ${customBgKind}` : `✓ ${Y2K_BG_STYLES[CFG.y2k.bgStyle] || 'Lưới Kỹ Thuật'}`;
-
-        const bgCard = h('div', { className: 'grim-card', id: 'grim-sec-bg' },
-          h('div', { className: 'grim-card-title' },
-            h('span', {}, '🖼️ ẢNH NỀN · HỌA TIẾT · ĐỘ ĐỤC'),
-            h('span', { className: 'grim-badge', style: 'font-size:9px;padding:2px 6px;' }, activeBgLabel)
-          ),
-          CUSTOM_BG ? h('div', { style: 'margin-bottom:6px;' },
-            h('button', {
-              className: 'grim-btn' + (usingCustomBg ? ' on' : ''), type: 'button', style: 'width:100%;font-size:10.5px;',
-              textContent: usingCustomBg ? `✓ Đang bật ${customBgKind} (bấm để dùng họa tiết sẵn)` : `↺ Bật lại ${customBgKind} đã lưu`,
-              on: { click: () => { CFG.useCustomBg = !usingCustomBg; saveCfg(); refreshAll(); renderPage(); } }
-            })
-          ) : null,
-          h('div', { style: 'display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:6px;' },
-            h('button', { className: 'grim-btn on', type: 'button', textContent: '📁 Tải ảnh nền từ máy...', on: { click: () => bgFileInp.click() } }),
-            h('button', { className: 'grim-btn', type: 'button', textContent: '🗑️ Xóa ảnh', on: { click: () => { saveBg(''); CFG.useCustomBg = false; saveCfg(); refreshAll(); renderPage(); showToast('Đã xóa ảnh nền đã lưu.'); } } })
-          ),
-          (() => {
-            const bgUrlInp = h('input', {
-              className: 'grim-input',
-              placeholder: '🔗 Hoặc dán link ảnh nền (URL)...',
-              value: /^https?:\/\//i.test(CUSTOM_BG) ? CUSTOM_BG : '',
-              on: { keydown: e => { if (e.key === 'Enter') applyBgUrl(); } }
-            });
-            const applyBgUrl = () => {
-              const u = normImgUrl(bgUrlInp.value);
-              if (!u) { showToast('⚠️ Link ảnh không hợp lệ (cần bắt đầu bằng https://...)'); return; }
-              saveLookSnapshot('Đổi link nền');
-              saveBg(u); CFG.useCustomBg = true;
-              if (CFG.y2k.opacity > 0.85) CFG.y2k.opacity = 0.72;
-              saveCfg(); refreshAll(); renderPage();
-              showToast('✓ Đã đặt ảnh nền bằng link!');
-            };
-            return h('div', { style: 'display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:7px;' },
-              bgUrlInp,
-              h('button', { className: 'grim-btn on', type: 'button', textContent: '🔗 Áp dụng', on: { click: applyBgUrl } })
-            );
-          })(),
-          h('div', { style: 'font-size:10px;font-weight:800;margin-bottom:4px;opacity:0.8;' }, 'HỌA TIẾT NỀN NGOÀI:'),
-          h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:7px;' },
-            Object.entries(Y2K_BG_STYLES).map(([k, lbl]) => {
-              const isAct = !usingCustomBg && CFG.y2k.bgStyle === k;
-              return h('button', {
-                className: 'grim-btn' + (isAct ? ' on' : ''), type: 'button', style: 'font-size:10.5px;padding:5px 6px;',
-                textContent: (isAct ? '● ' : '') + lbl,
-                on: { click: () => { CFG.useCustomBg = false; CFG.y2k.bgStyle = k; saveCfg(); refreshAll(); renderPage(); } }
-              });
-            })
-          ),
-          h('div', { style: 'margin-bottom:7px;' },
-            h('select', {
-              className: 'grim-select',
-              on: { change: e => { CFG.y2k.chatBgStyle = e.target.value; saveCfg(); refreshAll(); } }
-            }, ...Object.entries(Y2K_CHAT_BG_STYLES).map(([k, v]) => h('option', { value: k, selected: CFG.y2k.chatBgStyle === k, textContent: v })))
-          ),
-          makeStepperRow('💧 Độ đục Box (Trong suốt):', () => Math.round(CFG.y2k.opacity * 100), v => { CFG.y2k.opacity = v / 100; saveCfg(); refreshAll(); updateLiveDemo(); }, 10, 100, 5, v => v + '%'),
-          makeStepperRow('🌒 Làm tối nền (Ảnh & Họa tiết):', () => Math.round((typeof CFG.y2k.bgDim === 'number' ? CFG.y2k.bgDim : 0.22) * 100), v => { CFG.y2k.bgDim = v / 100; saveCfg(); refreshAll(); updateLiveDemo(); }, 0, 80, 5, v => v + '%'),
-          bgFileInp
-        );
-
-        const rand5Colors = () => {
-          saveLookSnapshot('Random 5 màu Y2K');
-          const rHex = (sMin, lMin, lMax) => {
-            const hVal = Math.floor(Math.random() * 360);
-            const sVal = sMin + Math.floor(Math.random() * 25);
-            const lVal = lMin + Math.floor(Math.random() * (lMax - lMin));
-            return hslToHex(hVal, sVal, lVal);
-          };
-          const dark = isDarkActive();
-          CFG.y2k.custom = {
-            p: rHex(65, 55, 72),
-            c: dark ? rHex(20, 8, 14) : rHex(30, 96, 99),
-            s: dark ? rHex(25, 13, 19) : rHex(45, 90, 95),
-            b: dark ? rHex(20, 4, 8) : rHex(35, 85, 92),
-            a: rHex(70, 50, 68)
-          };
-          CFG.y2k.theme = 'custom';
-          saveCurrentModeColorOverride();
-          saveCfg(); refreshAll(); renderPage();
-        };
-
-        const colorRoles = [
-          ['p', 'Viền & Thanh Tiêu Đề'],
-          ['c', 'Nền Khung Chat AI'],
-          ['s', 'Nền Khung Tin Bạn'],
-          ['b', 'Màu Nền Toàn Trang'],
-          ['a', 'Điểm Nhấn & Huy Hiệu']
-        ];
-        const customColorCard = h('div', { className: 'grim-card' },
-          h('div', { className: 'grim-card-title' },
-            h('span', {}, '🎨 TỰ PHỐI 5 MÀU GIAO DIỆN Y2K'),
-            h('button', { className: 'grim-btn on', style: 'padding:2px 8px;font-size:10px;', type: 'button', textContent: '🎲 Random 5 màu', on: { click: rand5Colors } })
-          ),
-          h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:6px;' },
-            colorRoles.map(([k, desc]) => {
-              const curVal = (CFG.y2k.theme === 'custom' ? CFG.y2k.custom[k] : (Y2K_THEMES.find(t => t.id === CFG.y2k.theme)?.colors?.[k] || CFG.y2k.custom[k])) || '#5B8DEF';
-              const hexLbl = h('small', { style: 'font-family:var(--font-code);font-size:9px;opacity:0.85;' }, curVal);
-              return h('label', { style: `display:flex;align-items:center;gap:6px;padding:4px 6px;background:${P.bgCard};border:1.5px solid ${P.border};border-radius:4px;cursor:pointer;` },
-                h('input', {
-                  type: 'color', value: curVal,
-                  style: 'width:26px;height:24px;border:1.5px solid #090D16;border-radius:3px;cursor:pointer;padding:0;flex-shrink:0;',
-                  on: {
-                    input: e => {
-                      const v = e.target.value.toUpperCase();
-                      if (CFG.y2k.theme !== 'custom') {
-                        const base = Y2K_THEMES.find(t => t.id === CFG.y2k.theme)?.colors || DEFAULT_CFG.y2k.custom;
-                        CFG.y2k.custom = Object.assign({}, base);
-                      }
-                      CFG.y2k.custom[k] = v;
-                      CFG.y2k.theme = 'custom';
-                      hexLbl.textContent = v;
-                      saveCurrentModeColorOverride();
-                      saveCfg(); refreshAll(); updateLiveDemo();
-                    }
-                  }
-                }),
-                h('div', { style: 'display:flex;flex-direction:column;min-width:0;' },
-                  h('span', { style: 'font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' }, desc),
-                  hexLbl
-                )
-              );
-            })
-          )
-        );
-
-          skinBodyCards = [h('div', { className: 'grim-pc-2col' }, themeCard, bgCard), customColorCard];
-        }
-        else {
-        const curN = getCurrentNames();
-
-        const jumpToSetting = (targetTab, selectorId) => {
-          if (targetTab && targetTab !== activeTab) switchTab(targetTab);
-          setTimeout(() => {
-            const el = selectorId ? document.getElementById(selectorId) : null;
-            if (el) {
-              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              el.classList.remove('grim-pulse-hl');
-              void el.offsetWidth;
-              el.classList.add('grim-pulse-hl');
-            }
-          }, 60);
-        };
-        const demoOuter = h('div', {
-          className: 'grim-live-demo grim-demo-zone', title: 'Chạm vào Nền hoặc từng mục chữ để nhảy nhanh tới chỗ chỉnh',
-          on: { click: e => { if (e.target === demoOuter) jumpToSetting('tab1', 'grim-sec-bg'); } }
-        });
-        const demoVn = h('div', { className: 'grim-demo-vn' },
-          h('div', { style: 'display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-family:var(--font-display);font-size:11.5px;font-weight:700;' },
-            h('span', { className: 'grim-demo-zone', style: `color:${P.acc}`, title: 'Chạm để sửa Tên & Hồ sơ', on: { click: e => { e.stopPropagation(); jumpToSetting('tab2', 'grim-sec-cast'); } } }, '◈ ' + curN.u),
-            h('span', { className: 'grim-demo-zone', style: `color:${P.pri}`, title: 'Chạm để sửa Tên & Hồ sơ', on: { click: e => { e.stopPropagation(); jumpToSetting('tab2', 'grim-sec-cast'); } } }, curN.a + ' ✦')
-          ),
-          h('div', { style: 'line-height:var(--pico-lh);' },
-            'Chạm thử: ',
-            h('span', { className: 'pico-quote grim-demo-zone', title: 'Chạm để chỉnh Lời thoại', on: { click: e => { e.stopPropagation(); jumpToSetting('tab3', 'grim-sec-colors'); } } }, '“Lời thoại”'), ' · ',
-            h('strong', { className: 'grim-demo-zone', title: 'Chạm để chỉnh Chữ đậm', on: { click: e => { e.stopPropagation(); jumpToSetting('tab3', 'grim-sec-colors'); } } }, 'Chữ đậm'), ' · ',
-            h('em', { className: 'grim-demo-zone', title: 'Chạm để chỉnh Chữ nghiêng', on: { click: e => { e.stopPropagation(); jumpToSetting('tab3', 'grim-sec-colors'); } } }, 'Nghiêng'), ' · ',
-            h('code', { className: 'pico-inline-code grim-demo-zone', title: 'Chạm để chỉnh Font & Code', on: { click: e => { e.stopPropagation(); jumpToSetting('tab3', 'grim-sec-font'); } } }, 'Code')
-          )
-        );
-        demoOuter.append(
-          h('div', { style: `position:absolute;top:5px;left:8px;font-family:var(--font-code);font-size:9px;font-weight:800;color:${P.muted};` }, 'XEM TRƯỚC TƯƠNG TÁC (Chạm từng phần để chỉnh)'),
-          demoVn
-        );
-
-        const updateLiveDemo = () => {
-          const np = computePalette();
-          const nsvg = getPixelSVGs(np);
-          const nbg = getEffectiveBg(np, nsvg);
-          demoOuter.style.backgroundColor = np.bgMain;
-          demoOuter.style.backgroundImage = nbg.img;
-          demoOuter.style.backgroundSize = nbg.size;
-          demoOuter.style.backgroundPosition = nbg.pos;
-          demoVn.style.background = rgba(np.bgCard, clamp(CFG.opacity * 0.72, 0.18, 0.88));
-          demoVn.style.borderColor = np.acc;
-          demoVn.style.color = np.text;
-        };
-
-        const randCombo = () => {
-          const rHex = (sMin, sMax, lMin, lMax) => {
-            const hVal = Math.floor(Math.random() * 360);
-            const sVal = sMin + Math.floor(Math.random() * (sMax - sMin));
-            const lVal = lMin + Math.floor(Math.random() * (lMax - lMin));
-            const l = lVal / 100, a = sVal * Math.min(l, 1 - l) / 100;
-            const f = n => {
-              const k = (n + hVal / 30) % 12;
-              return Math.round(255 * (l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1))).toString(16).padStart(2, '0');
-            };
-            return ('#' + f(0) + f(8) + f(4)).toUpperCase();
-          };
-          const dark = isDarkActive();
-          CFG.custom = {
-            p: rHex(45, 80, 55, 75),
-            c: dark ? rHex(15, 30, 8, 14) : rHex(20, 45, 95, 98),
-            s: dark ? rHex(18, 35, 13, 19) : rHex(25, 50, 89, 94),
-            b: dark ? rHex(15, 30, 4, 9) : rHex(25, 45, 84, 90),
-            a: rHex(50, 85, 55, 78)
-          };
-          CFG.customText = dark ? '#F4F3F8' : '#241F2E';
-          CFG.customBold = dark ? rHex(55, 85, 70, 84) : rHex(55, 85, 32, 46);
-          CFG.customCode = dark ? rHex(55, 85, 68, 82) : rHex(55, 85, 30, 44);
-          CFG.customQuote = dark ? rHex(55, 85, 70, 84) : rHex(55, 85, 34, 48);
-          CFG.customEm = dark ? rHex(55, 85, 70, 84) : rHex(55, 85, 34, 48);
-          CFG.customMdBorder = CFG.custom.a;
-          CFG.theme = 'custom';
-          saveCfg(); refreshAll(); renderPage();
-        };
-
-        const bgFileInp = h('input', {
-          type: 'file', accept: 'image/*', style: 'display:none;',
-          on: {
-            change: async e => {
-              if (e.target.files?.[0]) {
-                try { saveBg(await compressBgFile(e.target.files[0])); CFG.useCustomBg = true; saveCfg(); refreshAll(); renderPage(); }
-                catch (err) { alert('Không đọc được tệp ảnh này.'); }
-              }
-            }
-          }
-        });
-
-        const usingCustomBg = !!(CUSTOM_BG && CFG.useCustomBg !== false);
-        const customBgKind = CUSTOM_BG ? (/^https?:\/\//i.test(CUSTOM_BG) ? 'ảnh từ link' : 'ảnh đã tải') : '';
-
-        const bgCard = h('div', { className: 'grim-card' },
-          h('div', { className: 'grim-card-title' },
-            h('span', {}, 'NỀN DỰNG SẴN, TẢI ẢNH & ĐỘ TRONG SUỐT'),
-            h('span', { style: 'font-size:9px;opacity:0.8;' }, usingCustomBg ? (customBgKind === 'ảnh từ link' ? 'Ảnh từ link' : 'Ảnh từ máy') : 'Nền có sẵn')
-          ),
-          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px;' },
-            Object.entries(PRESET_BGS).map(([k, obj]) =>
-              h('button', {
-                className: 'grim-btn' + (!usingCustomBg && CFG.bgPreset === k ? ' on' : ''),
-                style: 'font-size:10.5px;padding:5px 6px;', textContent: obj.name,
-                on: { click: () => { CFG.useCustomBg = false; CFG.bgPreset = k; saveCfg(); refreshAll(); renderPage(); } }
-              })
-            )
-          ),
-          CUSTOM_BG ? h('div', { style: 'margin-bottom:6px;' },
-            h('button', {
-              className: 'grim-btn' + (usingCustomBg ? ' on' : ''), type: 'button', style: 'width:100%;font-size:10.5px;',
-              textContent: usingCustomBg ? `✓ Đang bật ${customBgKind} (bấm để dùng nền sẵn)` : `↺ Bật lại ${customBgKind} đã lưu`,
-              on: { click: () => { CFG.useCustomBg = !usingCustomBg; saveCfg(); refreshAll(); renderPage(); } }
-            })
-          ) : null,
-          h('div', { style: 'display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:6px;' },
-            h('button', { className: 'grim-btn on', textContent: 'Tải ảnh nền từ máy...', on: { click: () => bgFileInp.click() } }),
-            h('button', { className: 'grim-btn', textContent: 'Xóa ảnh', on: { click: () => { saveBg(''); CFG.useCustomBg = false; saveCfg(); refreshAll(); renderPage(); showToast('Đã xóa ảnh nền đã lưu.'); } } })
-          ),
-          (() => {
-            const bgUrlInp = h('input', {
-              className: 'grim-input',
-              placeholder: 'Hoặc dán link ảnh nền (URL)...',
-              value: /^https?:\/\//i.test(CUSTOM_BG) ? CUSTOM_BG : '',
-              on: {
-                keydown: e => { if (e.key === 'Enter') applyBgUrl(); }
-              }
-            });
-            const applyBgUrl = () => {
-              const u = normImgUrl(bgUrlInp.value);
-              if (!u) { showToast('Link ảnh không hợp lệ (cần bắt đầu bằng https://...)'); return; }
-              saveBg(u); CFG.useCustomBg = true; saveCfg(); refreshAll(); renderPage();
-              showToast('✓ Đã đặt ảnh nền bằng link!');
-            };
-            return h('div', { style: 'display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:8px;' },
-              bgUrlInp,
-              h('button', { className: 'grim-btn on', type: 'button', textContent: 'Áp dụng', on: { click: applyBgUrl } })
-            );
-          })(),
-          !usingCustomBg && CFG.bgPreset === 'none' ? h('div', { style: 'margin-bottom:7px;' },
-            h('select', {
-              className: 'grim-select',
-              on: { change: e => { CFG.bgPattern = e.target.value; saveCfg(); refreshAll(); updateLiveDemo(); } }
-            }, ...Object.entries(BG_PATTERNS).map(([k, v]) => h('option', { value: k, selected: CFG.bgPattern === k, textContent: 'Họa tiết: ' + v })))
-          ) : null,
-          makeStepperRow('💧 Độ đục Box:', () => Math.round(CFG.opacity * 100), v => { CFG.opacity = v / 100; saveCfg(); refreshAll(); updateLiveDemo(); }, 0, 100, 5, v => v + '%'),
-          makeStepperRow('🌫️ Độ hiện nền:', () => Math.round(CFG.bgOpacity * 100), v => { CFG.bgOpacity = v / 100; saveCfg(); refreshAll(); updateLiveDemo(); }, 0, 100, 5, v => v + '%'),
-          makeStepperRow('🌒 Làm tối ảnh:', () => Math.round(CFG.bgDim * 100), v => { CFG.bgDim = v / 100; saveCfg(); refreshAll(); updateLiveDemo(); }, 0, 80, 5, v => v + '%'),
-          makeStepperRow('🫧 Làm mờ nền:', () => Math.round(CFG.bgBlur || 0), v => { CFG.bgBlur = v; saveCfg(); refreshAll(); updateLiveDemo(); }, 0, 20, 1, v => v + 'px'),
-          bgFileInp
-        );
-
-        bgCard.id = 'grim-sec-bg';
-
-        const themeCard = h('div', { className: 'grim-card', id: 'grim-sec-theme' },
-          demoOuter,
-          h('div', { className: 'grim-card-title', style: 'margin-top:9px;' },
-            h('span', {}, '🕯️ BẢNG MÀU & CHẾ ĐỘ SÁNG / TỐI ĐỘC LẬP'),
-            h('div', { style: 'display:flex;gap:4px;' },
-              h('button', { className: 'grim-btn', style: 'padding:2px 7px;font-size:10px;', title: 'Hoàn tác giao diện trước đó', textContent: `↩️ Hoàn tác${LOOK_UNDO_STACK.length ? ' (' + LOOK_UNDO_STACK.length + ')' : ''}`, on: { click: () => { if (undoLastLook()) renderPage(); } } }),
-              h('button', { className: 'grim-btn on', style: 'padding:2px 8px;font-size:10px;', textContent: '🎲 Random', on: { click: () => { saveLookSnapshot('Random màu'); randCombo(); } } })
-            )
-          ),
-          h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px;' },
-            [['auto', '🌗 Tự động'], ['light', '☀️ Sáng'], ['dark', '🌙 Tối']].map(([m, lbl]) =>
-              h('button', {
-                className: 'grim-btn' + (CFG.mode === m ? ' on' : ''), textContent: lbl,
-                on: { click: () => { switchColorMode(m); renderPage(); } }
-              })
-            )
-          ),
-          h('select', {
-            className: 'grim-select',
-            on: {
-              change: e => {
-                saveLookSnapshot('Đổi bảng màu');
-                CFG.theme = e.target.value;
-                if (CFG.theme !== 'custom') {
-                  CFG.customText = ''; CFG.customBold = ''; CFG.customCode = '';
-                  CFG.customQuote = ''; CFG.customEm = ''; CFG.customMdBorder = '';
-                }
-                const gth = THEMES.find(x => x.id === CFG.theme);
-                if (gth) {
-                  if (gth.defFont) CFG.bodyFont = gth.defFont;
-                  if (gth.defHead) CFG.headFont = gth.defHead;
-                  if (gth.defCode) CFG.codeFont = gth.defCode;
-                }
-                saveCurrentModeColorOverride();
-                saveCfg(); refreshAll(); scanPage(true); renderPage();
-              }
-            }
-          }, ...THEMES.map(t => h('option', { value: t.id, selected: CFG.theme === t.id, textContent: t.name }))),
-          h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;cursor:pointer;margin-top:7px;' },
-            h('input', { type: 'checkbox', checked: !!CFG.splitModeColors, on: { change: e => { CFG.splitModeColors = e.target.checked; if (CFG.splitModeColors) saveCurrentModeColorOverride(); saveCfg(); renderPage(); } } }),
-            h('span', {}, 'Tách riêng màu đã chỉnh cho chế độ Sáng & Tối (tự cân bằng tương phản)')
-          )
-        );
-
-          skinBodyCards = [h('div', { className: 'grim-pc-2col' }, themeCard, bgCard)];
-        }
-        bodyBox.append(activeSkinBar, ...skinBodyCards);
-      }
-
-      if (activeTab === 'tabTheme') {
-        const skinCard = h('div', { className: 'grim-card', id: 'grim-sec-skin' },
-          h('div', { className: 'grim-card-title' },
-            h('span', {}, '🎭 CHỌN PHONG CÁCH SKIN (4 TRONG 1 · GỐC GRIMOIRE)'),
-            h('div', { style: 'display:flex;gap:4px;' },
-              h('button', {
-                className: 'grim-btn on', style: 'padding:2px 8px;font-size:10px;', type: 'button',
-                title: 'Xuất hoặc nhập mã chia sẻ giao diện GRIM1', textContent: '🎟️ Mã Theme',
-                on: { click: () => openThemeCodeModal(() => renderPage()) }
-              }),
-              h('button', {
-                className: 'grim-btn', style: 'padding:2px 7px;font-size:10px;', type: 'button',
-                title: 'Hoàn tác thay đổi giao diện gần nhất', textContent: `↩️${LOOK_UNDO_STACK.length ? ' ' + LOOK_UNDO_STACK.length : ''}`,
-                on: { click: () => { if (undoLastLook()) { cleanupSkinArtifacts(); renderPage(); } } }
-              })
-            )
-          ),
-          h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:6px;' },
-            Object.entries(SKIN_META).map(([skId, meta]) =>
-              h('button', {
-                className: 'grim-btn' + (CFG.skin === skId ? ' on' : ''), type: 'button',
-                style: 'padding:7px 4px;font-size:11px;', textContent: meta.label, title: meta.title,
-                on: { click: () => { if (CFG.skin !== skId) { switchSkin(skId); renderPage(); showToast('✓ Đã chuyển sang ' + meta.label); } } }
-              })
-            )
-          ),
-          h('div', { style: 'display:flex;justify-content:flex-end;margin-top:7px;' },
-            h('button', {
-              className: 'grim-btn', style: 'padding:4px 10px;font-size:10.5px;', type: 'button',
-              textContent: '🎨 Tùy chỉnh Màu, Khung & Ảnh nền của Skin này →',
-              on: { click: () => switchTab('tab1') }
-            })
-          )
-        );
-
-        const mkSegRow = (title, curVal, opts, onPick) => h('div', { style: 'margin-bottom:7px;' },
-          h('div', { style: 'font-size:10px;font-weight:800;opacity:0.82;margin-bottom:4px;' }, title),
-          h('div', { style: `display:grid;grid-template-columns:repeat(${opts.length},1fr);gap:4px;` },
-            opts.map(([v, lbl]) => h('button', {
-              className: 'grim-btn' + (curVal === v ? ' on' : ''), type: 'button', style: 'padding:4px 5px;font-size:10.5px;',
-              textContent: lbl, on: { click: () => { onPick(v); saveCfg(); refreshAll(); renderPage(); } }
-            }))
-          )
-        );
-
-        const layoutCard = h('div', { className: 'grim-card', id: 'grim-sec-layout' },
-          h('div', { className: 'grim-card-title' },
-            h('span', {}, `📱 BỐ CỤC PC / MOBILE (Đang dùng: ${getEffectiveLayout().toUpperCase()})`),
-            h('button', { className: 'grim-btn', style: 'padding:2px 7px;font-size:10px;', type: 'button', textContent: '↺ Reset nút nổi', on: { click: resetFloatingPositions } })
-          ),
-          mkSegRow('Chế độ giao diện:', CFG.uiMode, [['auto', 'Tự động'], ['pc', '🖥️ PC'], ['mobile', '📱 Mobile']], v => { CFG.uiMode = v; }),
-          mkSegRow('Mật độ điều khiển:', CFG.density, [['minimal', 'Tối giản'], ['standard', 'Tiêu chuẩn'], ['full', 'Đầy đủ']], v => { CFG.density = v; }),
-          mkSegRow('Cỡ nút thao tác:', CFG.ctrlSize, [['standard', 'Tiêu chuẩn'], ['large', 'Lớn (dễ chạm)']], v => { CFG.ctrlSize = v; }),
-          mkSegRow('Mức hiệu ứng:', CFG.fxMode, [['auto', 'Tự động'], ['full', 'Đầy đủ'], ['reduced', 'Tiết kiệm pin']], v => { CFG.fxMode = v; }),
-          mkSegRow('Tô màu lời thoại (“...”):', CFG.dialogueHighlight, [['always', 'Luôn tô'], ['zen', 'Chỉ khi Zen'], ['off', 'Tắt']], v => { CFG.dialogueHighlight = v; }),
-          mkSegRow('Vị trí nút thao tác tin:', CFG.turnActPos || 'tap', [['tap', 'Chạm hiện'], ['top', 'Trên đầu'], ['bottom', 'Ở cuối'], ['both', 'Đầu & cuối']], v => { CFG.turnActPos = v; hideTapTurnBar(); }),
-          makeStepperRow('🫧 Độ đục nút nổi / OOC:', () => Math.round((typeof CFG.fabOpacity === 'number' ? CFG.fabOpacity : 0.9) * 100), v => { CFG.fabOpacity = clamp(v / 100, 0.2, 1); saveCfg(); refreshAll(); }, 20, 100, 5, v => v + '%'),
-          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:4px;' },
-            h('button', { className: 'grim-btn' + (CFG.showTurnActions !== false ? ' on' : ''), type: 'button', style: 'font-size:10.5px;', textContent: CFG.showTurnActions !== false ? 'Nút thao tác tin: BẬT' : 'Nút thao tác tin: TẮT', on: { click: () => { CFG.showTurnActions = CFG.showTurnActions === false; saveCfg(); syncResponsiveState(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.turnActHover ? ' on' : ''), type: 'button', style: 'font-size:10.5px;', textContent: 'PC: Hover hiện nút', on: { click: () => { CFG.turnActHover = !CFG.turnActHover; saveCfg(); syncResponsiveState(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.readingProgress ? ' on' : ''), type: 'button', style: 'font-size:10.5px;', textContent: 'Thanh tiến độ 2px', on: { click: () => { CFG.readingProgress = !CFG.readingProgress; saveCfg(); syncResponsiveState(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.readingStats ? ' on' : ''), type: 'button', style: 'font-size:10.5px;', textContent: 'Đếm từ & phút đọc', on: { click: () => { CFG.readingStats = !CFG.readingStats; saveCfg(); updateReadingStatsUI(); renderPage(); } } }),
-            h('button', { className: 'grim-btn', type: 'button', style: 'font-size:10.5px;grid-column:1/-1;', textContent: `Vị trí nút Sổ tay: Cạnh ${CFG.fabSide === 'right' ? 'Phải' : 'Trái'}`, on: { click: () => { CFG.fabSide = CFG.fabSide === 'right' ? 'left' : 'right'; resetFloatingPositions(); renderPage(); } } })
-          )
-        );
-
-        // Giao diện nâng cao: Tô màu riêng từng nhóm nút (đơn sắc / gradient + nút Run riêng)
-        const bs = CFG.btnStyle;
-        const mkBtnGrpEditor = (grpKey, grpTitle) => {
-          const g = bs[grpKey];
-          return h('div', { style: `padding:7px;border-radius:7px;border:1px dashed ${bookLine};margin-bottom:6px;` },
-            h('div', { style: 'display:flex;align-items:center;justify-content:space-between;font-size:10.5px;font-weight:800;margin-bottom:5px;' },
-              h('span', {}, grpTitle),
-              h('div', { style: 'display:flex;gap:4px;' },
-                h('button', { className: 'grim-btn' + (g.type !== 'gradient' ? ' on' : ''), type: 'button', style: 'padding:2px 6px;font-size:9.5px;', textContent: 'Đơn sắc', on: { click: () => { g.type = 'solid'; saveCfg(); refreshAll(); renderPage(); } } }),
-                h('button', { className: 'grim-btn' + (g.type === 'gradient' ? ' on' : ''), type: 'button', style: 'padding:2px 6px;font-size:9.5px;', textContent: 'Gradient', on: { click: () => { g.type = 'gradient'; if (!g.c1) g.c1 = P.pri; if (!g.c2) g.c2 = P.acc; saveCfg(); refreshAll(); renderPage(); } } }),
-                h('button', { className: 'grim-btn', type: 'button', style: 'padding:2px 6px;font-size:9.5px;', textContent: 'Xoá', on: { click: () => { g.c1 = ''; g.c2 = ''; g.icon = ''; saveCfg(); refreshAll(); renderPage(); } } })
-              )
-            ),
-            h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:10px;' },
-              h('label', { style: 'display:inline-flex;align-items:center;gap:4px;' }, 'Màu 1', h('input', { type: 'color', value: g.c1 || P.pri, on: { input: e => { g.c1 = e.target.value; bs.enabled = true; saveCfg(); refreshAll(); } } })),
-              g.type === 'gradient' ? h('label', { style: 'display:inline-flex;align-items:center;gap:4px;' }, 'Màu 2', h('input', { type: 'color', value: g.c2 || P.acc, on: { input: e => { g.c2 = e.target.value; bs.enabled = true; saveCfg(); refreshAll(); } } })) : null,
-              g.type === 'gradient' ? h('label', { style: 'display:inline-flex;align-items:center;gap:4px;' }, 'Góc', h('input', { type: 'number', className: 'grim-input', style: 'width:54px;padding:2px 5px;', min: 0, max: 360, value: g.deg || 135, on: { change: e => { g.deg = clamp(parseInt(e.target.value, 10) || 135, 0, 360); saveCfg(); refreshAll(); } } })) : null,
-              h('label', { style: 'display:inline-flex;align-items:center;gap:4px;' }, 'Icon', h('input', { type: 'color', value: g.icon || P.headerText, on: { input: e => { g.icon = e.target.value; bs.enabled = true; saveCfg(); refreshAll(); } } }))
-            )
-          );
-        };
-        const advBtnCard = h('details', { className: 'grim-card', id: 'grim-sec-btns' },
-          h('summary', { style: 'cursor:pointer;font-size:11px;font-weight:800;list-style:none;display:flex;align-items:center;justify-content:space-between;' },
-            h('span', {}, '🎛️ GIAO DIỆN NÂNG CAO · TÔ MÀU RIÊNG TỪNG NHÓM NÚT'),
-            h('span', { style: 'font-size:10px;opacity:0.75;' }, bs.enabled ? 'Đang BẬT ▾' : 'Mở ▾')
-          ),
-          h('div', { style: 'margin-top:8px;' },
-            h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;cursor:pointer;margin-bottom:7px;' },
-              h('input', { type: 'checkbox', checked: !!bs.enabled, on: { change: e => { saveLookSnapshot('Đổi tô màu nút'); bs.enabled = e.target.checked; saveCfg(); refreshAll(); renderPage(); } } }),
-              'Bật tô màu riêng các nhóm nút'
-            ),
-            mkBtnGrpEditor('topbar', '📌 Nút thanh tiêu đề'),
-            mkBtnGrpEditor('input', '💬 Nút khung nhập'),
-            mkBtnGrpEditor('turn', '📑 Thanh thao tác tin nhắn'),
-            h('div', { style: `padding:7px;border-radius:7px;border:1px dashed ${bookLine};` },
-              h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;cursor:pointer;margin-bottom:5px;' },
-                h('input', { type: 'checkbox', checked: !!bs.runSeparate, on: { change: e => { bs.runSeparate = e.target.checked; if (bs.runSeparate && !bs.runC1) bs.runC1 = P.acc; bs.enabled = true; saveCfg(); refreshAll(); renderPage(); } } }),
-                'Tách màu riêng cho nút GỬI (Run)'
-              ),
-              bs.runSeparate ? h('div', { style: 'display:flex;gap:10px;align-items:center;font-size:10px;' },
-                h('label', { style: 'display:inline-flex;align-items:center;gap:4px;' }, 'Run 1', h('input', { type: 'color', value: bs.runC1 || P.acc, on: { input: e => { bs.runC1 = e.target.value; saveCfg(); refreshAll(); } } })),
-                h('label', { style: 'display:inline-flex;align-items:center;gap:4px;' }, 'Run 2', h('input', { type: 'color', value: bs.runC2 || P.pri, on: { input: e => { bs.runC2 = e.target.value; saveCfg(); refreshAll(); } } })),
-                h('button', { className: 'grim-btn', type: 'button', style: 'padding:2px 6px;font-size:9.5px;', textContent: 'Đơn sắc', on: { click: () => { bs.runC2 = ''; saveCfg(); refreshAll(); renderPage(); } } })
-              ) : null
-            )
-          )
-        );
-
-        bodyBox.append(skinCard, layoutCard, advBtnCard);
-      }
-
-      if (activeTab === 'tab2') {
-        const curN = getCurrentNames();
-        const curA = getCurrentAvatars();
-        const isDefName = (curN.u === NAMES_DEF.u && curN.a === NAMES_DEF.a);
-
-        const inpU = h('input', { className: 'grim-input', placeholder: NAMES_DEF.u, value: curN.rawU, on: { input: e => setSessionName('u', e.target.value) } });
-        const inpA = h('input', { className: 'grim-input', placeholder: NAMES_DEF.a, value: curN.rawA, on: { input: e => setSessionName('a', e.target.value) } });
-        const chkDefName = h('input', {
-          type: 'checkbox', checked: isDefName,
-          on: { change: e => { if (e.target.checked) { const n = getCurrentNames(); NAMES_DEF = { u: n.u, a: n.a }; Store.set('picoY2K_names_def', NAMES_DEF); refreshAll(); updateVNPromptCast(); } } }
-        });
-
-        const makeAvCell = (role, label) => {
-          const effUrl = role === 'u' ? curA.u : curA.a;
-          const isDefAv = Boolean(effUrl && effUrl === AV_DEF[role]);
-          const circle = h('div', { className: 'grim-av-circle' + (effUrl ? '' : ' is-empty'), style: effUrl ? `background-image:url("${effUrl}")` : '' });
-          const fileInp = h('input', {
-            type: 'file', accept: 'image/*', style: 'display:none;',
-            on: { change: async e => { if (e.target.files?.[0]) { setSessionAvatar(role, await compressAvatarFile(e.target.files[0])); renderPage(); } } }
-          });
-          const chkDefAv = h('input', {
-            type: 'checkbox', checked: isDefAv,
-            on: { change: e => { const latest = getCurrentAvatars()[role]; AV_DEF[role] = (e.target.checked && latest) ? latest : ''; Store.set('picoY2K_av_def', AV_DEF); refreshAll(); updateVNPromptCast(); renderPage(); } }
-          });
-          return h('div', { className: 'grim-av-box' },
-            circle,
-            h('div', { style: 'font-family:var(--font-code);font-size:10.5px;font-weight:700;' }, label),
-            h('div', { style: 'display:flex;gap:4px;flex-wrap:wrap;justify-content:center;' },
-              h('button', { className: 'grim-btn', style: 'padding:5px 7px;font-size:10.5px;', textContent: 'Chọn ảnh', on: { click: () => fileInp.click() } }),
-              h('button', {
-                className: 'grim-btn', style: 'padding:5px 7px;font-size:10.5px;', textContent: '🔗 Link',
-                on: {
-                  click: () => {
-                    const cur = /^https?:\/\//i.test(effUrl || '') ? effUrl : '';
-                    const raw = prompt(`Dán link ảnh cho ${label} (URL https://...):`, cur);
-                    if (raw === null) return;
-                    const u = normImgUrl(raw);
-                    if (!u) { showToast('⚠️ Link ảnh không hợp lệ!'); return; }
-                    setSessionAvatar(role, u);
-                    renderPage();
-                    showToast(`✓ Đã cập nhật ${label} bằng link!`);
-                  }
-                }
-              }),
-              h('button', { className: 'grim-btn', style: 'padding:5px 7px;font-size:10.5px;', textContent: 'Xóa', on: { click: () => { setSessionAvatar(role, ''); if (AV_DEF[role]) { AV_DEF[role] = ''; Store.set('picoY2K_av_def', AV_DEF); } refreshAll(); updateVNPromptCast(); renderPage(); } } })
-            ),
-            h('label', { style: 'display:flex;align-items:center;gap:4px;font-size:10.5px;cursor:pointer;' }, chkDefAv, h('span', {}, 'Làm mặc định')),
-            fileInp
-          );
-        };
-
-        const castCard = h('div', { className: 'grim-card', id: 'grim-sec-cast' },
-          h('div', { className: 'grim-card-title' }, '🪪 TÊN & AVATAR HỘP THOẠI VISUAL NOVEL'),
-          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px;' },
-            h('label', { style: 'font-size:11px;font-weight:700;' }, h('span', { style: 'display:block;margin-bottom:3px;' }, 'Tên của bạn (User)'), inpU),
-            h('label', { style: 'font-size:11px;font-weight:700;' }, h('span', { style: 'display:block;margin-bottom:3px;' }, 'Tên nhân vật (AI)'), inpA)
-          ),
-          h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;cursor:pointer;margin-bottom:8px;' },
-            chkDefName, h('span', {}, 'Dùng tên này làm mặc định cho mọi cuộc trò chuyện')
-          ),
-          h('div', { className: 'grim-av-grid' }, makeAvCell('u', 'Avatar User'), makeAvCell('a', 'Avatar AI')),
-          h('div', { style: 'margin-top:10px;' },
-            h('div', { style: 'font-size:10.5px;font-weight:800;margin-bottom:5px;opacity:0.85;' }, '📍 VỊ TRÍ HIỂN THỊ AVATAR & TÊN CHAT:'),
-            h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;' },
-              [['topbar', '📌 Thanh trên'], ['prompt', '💬 Ô nhập VN'], ['none', '🙈 Ẩn gọn']].map(([posId, lbl]) =>
-                h('button', {
-                  className: 'grim-btn' + (CFG.castPos === posId ? ' on' : ''), type: 'button', textContent: lbl,
-                  on: { click: () => { CFG.castPos = posId; saveCfg(); refreshAll(); updateVNPromptCast(); renderPage(); } }
-                })
-              )
-            )
-          ),
-          !getSkin().hasFramedTurns ? h('div', { style: 'margin-top:8px;' },
-            h('button', {
-              className: 'grim-btn' + (CFG.showTurnSpeakers ? ' on' : ''), style: 'width:100%;',
-              textContent: CFG.showTurnSpeakers ? '👁️ Đang HIỆN nhãn tên nhỏ trên mỗi lượt truyện' : '🙈 Đang ẨN nhãn tên trên mỗi lượt truyện (chỉ giữ chữ thuần)',
-              on: { click: () => { CFG.showTurnSpeakers = !CFG.showTurnSpeakers; saveCfg(); refreshAll(); renderPage(); } }
-            })
-          ) : (getSkin().toggleTurnAvatar ? h('div', { style: 'margin-top:8px;' },
-            h('button', {
-              className: 'grim-btn' + (getSkin().getTurnAvatarOn() ? ' on' : ''), style: 'width:100%;', type: 'button',
-              textContent: getSkin().getTurnAvatarOn() ? '👁️ Avatar khung chat: Đang BẬT' : '🙈 Avatar khung chat: Đang TẮT',
-              on: { click: () => { getSkin().toggleTurnAvatar(); saveCfg(); refreshAll(); renderPage(); } }
-            })
-          ) : null)
-        );
-
-        const profList = h('div', { style: 'display:flex;flex-direction:column;gap:5px;max-height:175px;overflow-y:auto;' });
-        const fillProfiles = () => {
-          profList.replaceChildren();
-          if (!PROFILES.length) {
-            profList.append(h('div', { style: 'font-size:11px;opacity:0.72;text-align:center;padding:8px 0;' }, 'Chưa lưu bộ hồ sơ nào — bấm “+ Lưu bộ hiện tại” để đổi 1 chạm khi chuyển truyện!'));
-            return;
-          }
-          PROFILES.forEach((pf, idx) => {
-            const avMini = h('span', {
-              style: `width:26px;height:26px;border-radius:6px;flex:none;background-color:${bookPage};border:1.5px solid ${P.acc};background-size:cover;background-position:center;` + (pf.avA ? `background-image:url("${pf.avA}");` : '')
-            });
-            profList.append(h('div', {
-              style: `display:flex;align-items:center;gap:7px;padding:6px 7px;border-radius:7px;border:1px solid ${bookLine};background:${bookPage};`
-            },
-              avMini,
-              h('div', { style: 'flex:1;min-width:0;' },
-                h('div', { style: 'font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' }, pf.title),
-                h('div', { style: 'font-size:9.5px;opacity:0.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' }, `${pf.u} ↔ ${pf.a}`)
-              ),
-              h('button', {
-                className: 'grim-btn on', style: 'padding:3px 8px;font-size:10px;flex:none;', type: 'button', textContent: 'Dùng',
-                on: {
-                  click: () => {
-                    const id = getChatId();
-                    NAMES_MAP[id] = { u: pf.u || '', a: pf.a || '' };
-                    AV_MAP[id] = { u: pf.avU || '', a: pf.avA || '' };
-                    Store.set('picoY2K_names_map', NAMES_MAP);
-                    Store.set('picoY2K_av_map', AV_MAP);
-                    refreshAll(); updateVNPromptCast(); renderPage();
-                    showToast(`✓ Đã áp dụng hồ sơ: ${pf.title}`);
-                  }
-                }
-              }),
-              h('button', {
-                className: 'grim-btn', style: 'padding:3px 6px;font-size:10px;flex:none;', type: 'button', textContent: '✕',
-                on: {
-                  click: () => {
-                    PROFILES.splice(idx, 1);
-                    saveProfiles(); fillProfiles();
-                  }
-                }
-              })
-            ));
-          });
-        };
-        fillProfiles();
-
-        const profileCard = h('div', { className: 'grim-card' },
-          h('div', { className: 'grim-card-title' },
-            h('span', {}, `📚 THƯ VIỆN HỒ SƠ (${PROFILES.length})`),
-            h('button', {
-              className: 'grim-btn on', style: 'padding:2px 8px;font-size:10px;', type: 'button', textContent: '+ Lưu bộ hiện tại',
-              on: {
-                click: () => {
-                  const n = getCurrentNames();
-                  const a = getCurrentAvatars();
-                  const defTitle = `${n.a} & ${n.u}`;
-                  const title = prompt('Đặt tên cho bộ hồ sơ này:', defTitle);
-                  if (!title || !title.trim()) return;
-                  PROFILES.unshift({ id: 'p' + Date.now(), title: title.trim().slice(0, 48), u: n.u, a: n.a, avU: a.u || '', avA: a.a || '' });
-                  if (PROFILES.length > 24) PROFILES.length = 24;
-                  saveProfiles(); renderPage();
-                  showToast(`✓ Đã lưu hồ sơ: ${title.trim()}`);
-                }
-              }
-            })
-          ),
-          h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;cursor:pointer;margin-bottom:7px;' },
-            h('input', { type: 'checkbox', checked: !!CFG.autoSaveProfile, on: { change: e => { CFG.autoSaveProfile = e.target.checked; saveCfg(); } } }),
-            'Tự lưu hồ sơ khi đổi cặp Tên + Avatar mới (không ghi đè hồ sơ trùng tên)'
-          ),
-          profList
-        );
-
-        const lkCnt = getCharLinksStore().items.length;
-        const gmCnt = getGroupedGmailChats().length;
-        const charVaultCard = h('div', { className: 'grim-card' },
-          h('div', { className: 'grim-card-title' },
-            h('span', {}, `🔗 KHO LINK CHAR & SỔ GMAIL (${gmCnt} nhóm · ${lkCnt} link)`),
-            h('button', {
-              className: 'grim-btn on', style: 'padding:2px 9px;font-size:10px;', type: 'button', textContent: 'Mở sổ',
-              on: { click: () => { backdrop.classList.remove('open'); openCharLinksModal(); } }
-            })
-          ),
-          h('div', { style: 'font-size:10.5px;opacity:0.78;line-height:1.45;' },
-            'Tự động lưu link char mở từ Facebook/Discord/Drive và gom các phiên chat theo từng Gmail để mở lại đúng tài khoản. Cũng có sẵn trong tab Link của bảng ⚡ Shortcut.'
-          )
-        );
-        bodyBox.append(castCard, profileCard, charVaultCard);
-      }
-
-      if (activeTab === 'tab3') {
-        let openFontMenu = '';
-        let activePartTab = 'quote';
-
-        const makeFontDropdown = (group, label, cfgKey) => {
-          const curObj = getFontObj(group, CFG[cfgKey]);
-          const wrap = h('div', { className: 'grim-fdd' });
-          const chev = h('span', {}, '⌄');
-          const curNameEl = h('span', { className: 'grim-fdd-name', style: `font-family:${curObj.stack} !important;` }, curObj.name);
-          const curKindEl = h('span', {}, curObj.kind || '');
-          const listEl = h('div', { className: 'grim-fdd-list' });
-
-          const fillOpts = () => {
-            listEl.replaceChildren(...FONTS[group].map(f => {
-              const isSel = CFG[cfgKey] === f.id;
-              return h('button', {
-                className: 'grim-fdd-opt' + (isSel ? ' is-on' : ''), type: 'button',
-                on: {
-                  click: () => {
-                    CFG[cfgKey] = f.id;
-                    if (group === 'body') CFG.cat.userPickedFont = true;
-                    else if (group === 'head') CFG.cat.userPickedHeadFont = true;
-                    else if (group === 'code') CFG.cat.userPickedCodeFont = true;
-                    saveCfg(); refreshAll();
-                    curNameEl.textContent = f.name;
-                    curNameEl.setAttribute('style', `font-family:${f.stack} !important;`);
-                    curKindEl.textContent = f.kind || '';
-                    wrap.classList.remove('is-open');
-                    chev.textContent = '⌄';
-                    openFontMenu = '';
-                    fillOpts();
-                  }
-                }
-              },
-                h('span', { style: `font-family:${f.stack} !important;font-size:13.5px;` }, (isSel ? '♥ ' : '') + f.name),
-                f.kind ? h('small', {}, f.kind) : null
-              );
-            }));
-          };
-
-          const trig = h('button', {
-            className: 'grim-fdd-trig', type: 'button',
-            on: {
-              click: () => {
-                const willOpen = !wrap.classList.contains('is-open');
-                bodyBox.querySelectorAll('.grim-fdd.is-open').forEach(x => {
-                  x.classList.remove('is-open');
-                  const c = x.querySelector('.grim-fdd-chev');
-                  if (c) c.textContent = '⌄';
-                });
-                if (willOpen) {
-                  loadFontGroup(group);
-                  fillOpts();
-                  wrap.classList.add('is-open');
-                  chev.textContent = '⌃';
-                  openFontMenu = group;
-                } else {
-                  openFontMenu = '';
-                }
-              }
-            }
-          },
-            curNameEl,
-            h('span', { className: 'grim-fdd-meta' }, curKindEl, h('span', { className: 'grim-fdd-chev' }, chev))
-          );
-
-          wrap.append(h('span', { className: 'grim-fdd-lbl' }, label), trig, listEl);
-          return wrap;
-        };
-
-        const previewBox = h('div', { className: 'grim-preview' },
-          h('h4', { style: `margin:0 0 6px 0;font-family:var(--font-display);color:${P.boldCol};` }, 'Chương I · Dưới Ánh Trăng Bạc'),
-          h('p', { style: 'margin:0 0 6px 0;' },
-            'Cô gấp sách lại: ',
-            h('span', { className: 'pico-quote' }, '“Đi dạo một chút nhé?”'), ' ',
-            h('strong', {}, 'Điểm nhấn quan trọng.'), ' ',
-            h('em', {}, 'Gió đêm khẽ lay trang sách.')
-          ),
-          h('p', { style: 'margin:0;' }, 'Tiếng Việt: ắ ằ ẳ ẵ ặ ơ ư đ · ', h('code', { className: 'pico-inline-code' }, 'status = "READY"'))
-        );
-
-        const emphQuickList = [
-          ['none', 'Không'],
-          ['simple', 'Đơn giản'],
-          ['pill', 'Bo tròn'],
-          ['strip', 'Dạ quang'],
-          ['pencil', 'Bút chì'],
-          ['bracket', 'Ngoặc [ ]'],
-          ['underline_dots', 'Gạch chấm'],
-          ['doodle_box', 'Nét đứt'],
-          ['double_box', 'Viền đôi'],
-          ['flag', 'Dải cờ']
-        ];
-
-        const fontCard = h('div', { className: 'grim-card', id: 'grim-sec-font' },
-          h('div', { className: 'grim-card-title' }, 'FONT CHỮ & KIỂU NHẤN MẠNH'),
-          makeFontDropdown('body', 'Nội dung (body)', 'bodyFont'),
-          makeFontDropdown('head', 'Tiêu đề (heading)', 'headFont'),
-          makeFontDropdown('code', 'Ô Code & Nút nhỏ (code)', 'codeFont'),
-          h('div', { style: 'margin-top:8px;' },
-            makeStepperRow('Cỡ chữ:', () => CFG.fontSize, v => { CFG.fontSize = v; saveCfg(); refreshAll(); }, 11, 22, 0.5, v => v + 'px'),
-            makeStepperRow('Cỡ chữ ô Code:', () => Math.round((typeof CFG.codeFontScale === 'number' ? CFG.codeFontScale : 0.80) * 100), v => { CFG.codeFontScale = clamp(v / 100, 0.65, 1); saveCfg(); refreshAll(); }, 65, 100, 5, v => `${v}% (${Math.round(CFG.fontSize * v / 10) / 10}px)`),
-            makeStepperRow('Giãn dòng:', () => CFG.lineHeight, v => { CFG.lineHeight = v; saveCfg(); refreshAll(); }, 1.3, 2.3, 0.05, v => v.toFixed(2)),
-            makeStepperRow('Khoảng chữ:', () => CFG.letterSpacing || 0, v => { CFG.letterSpacing = v; saveCfg(); refreshAll(); }, -0.5, 2.5, 0.1, v => v.toFixed(1) + 'px')
-          ),
-          h('div', { style: 'margin-top:8px;' },
-            h('div', { className: 'grim-fdd-lbl' }, 'Kiểu nhấn mạnh chung:'),
-            h('div', { className: 'grim-pill-grid' },
-              ...emphQuickList.map(([ek, elbl]) => h('button', {
-                className: 'grim-pill-opt' + (CFG.emphStyle === ek ? ' is-on' : ''), type: 'button', textContent: elbl,
-                on: { click: () => { CFG.emphStyle = ek; saveCfg(); refreshAll(); renderPage(); } }
-              }))
-            )
-          ),
-          previewBox
-        );
-
-        const DARK_SWATCHES = [
-          '#FFFBFF', '#F1EDF7', '#E8FDFF', '#FFF7D6', '#F1DABF', '#F6E0B6',
-          '#FFF2B2', '#FFE08A', '#E7CB9C', '#E0C58F', '#D9CBC2', '#A8C6E7',
-          '#70C6E2', '#A6BCC9', '#BBCFFF', '#B9C0FF', '#C8B6FF', '#C6B6DD',
-          '#E7C6FF', '#FFD6FF', '#F9B4CE', '#F28B82', '#E06C68', '#6EE7B7'
-        ];
-        const LIGHT_SWATCHES = [
-          '#1E202C', '#362417', '#2A123F', '#3D1534', '#112250', '#3E4B8E',
-          '#3C5070', '#364958', '#0F766E', '#2E6B52', '#5A7538', '#7F1D1A',
-          '#9E3A5A', '#8C4F79', '#4B1F6F', '#5B459E', '#2D6A8E', '#745C4E',
-          '#8A5A1E', '#9A4A2E', '#A63A66', '#6D559E', '#6B5E58', '#2C3533'
-        ];
-
-        function openSimpleColorPicker(cfgKeyOrFn, curHex, labelTxt, onReset, previewOpts = null) {
-          const oldCp = document.getElementById('grim-cp-modal');
-          if (oldCp) oldCp.remove();
-          const setVal = typeof cfgKeyOrFn === 'function' ? cfgKeyOrFn : (v => { CFG[cfgKeyOrFn] = v; });
-          const darkNow = isDarkActive();
-          const pMode = (previewOpts && previewOpts.mode) || 'text';
-          const swatches = darkNow ? DARK_SWATCHES : LIGHT_SWATCHES;
-          let [curH, curS, curL] = hexToHsl(curHex || (darkNow ? '#F1EDF7' : '#241F2E'));
-          const lMin = pMode === 'part_bg' ? (darkNow ? 34 : 26) : (darkNow ? 58 : 22);
-          const lMax = pMode === 'part_bg' ? (darkNow ? 88 : 82) : (darkNow ? 91 : 52);
-          let tonePct = clamp(Math.round(((curL - lMin) / Math.max(1, lMax - lMin)) * 100), 0, 100);
-          let activeHex = (curHex || '#F1EDF7').toUpperCase();
-
-          const sampleTextStr = (previewOpts && previewOpts.sampleText) || '“Cậu vẫn ổn chứ?”';
-          const sampleSpan = h('span', {}, sampleTextStr);
-          const prevSample = h('div', {
-            style: `padding:11px 12px;border-radius:8px;text-align:center;font-size:14px;line-height:1.6;background:${P.bgCard || (darkNow ? '#141320' : '#FAF6EE')};border:1.5px solid ${bookLine};color:${P.text};`
-          },
-            h('span', { style: 'font-size:11.5px;opacity:0.75;margin-right:6px;' }, 'Xem thử:'),
-            sampleSpan
-          );
-
-          function renderPickerPreview(hex) {
-            sampleSpan.style.cssText = '';
-            if (pMode === 'part_bg' || pMode === 'part_fg') {
-              const effSt = (previewOpts && previewOpts.effStyle) || 'pill';
-              const partK = (previewOpts && previewOpts.partKey) || 'quote';
-              const cMode = (previewOpts && previewOpts.colorMode) || 'both';
-              const fgCol = pMode === 'part_fg' ? hex : (cMode === 'bg' ? P.text : ((previewOpts && previewOpts.fgHex) || P.text));
-              const bgCol = pMode === 'part_bg' ? hex : ((previewOpts && previewOpts.bgHex) || hex);
-              const alpha = clamp(((previewOpts && previewOpts.bgAlpha) || (partK === 'em' ? 18 : 22)) / 100, 0.06, 0.72);
-              const hlCol = rgba(bgCol, alpha);
-              const hlSoft = rgba(bgCol, clamp(alpha * 0.55, 0.08, 0.44));
-              sampleSpan.style.color = fgCol;
-              sampleSpan.style.fontWeight = partK === 'bold' ? '700' : (partK === 'quote' ? String((previewOpts && previewOpts.weight) || 600) : '400');
-              sampleSpan.style.fontStyle = partK === 'em' ? 'italic' : 'normal';
-              if (effSt === 'pill') {
-                sampleSpan.style.background = hlCol;
-                sampleSpan.style.padding = '2px 9px';
-                sampleSpan.style.borderRadius = '999px';
-              } else if (effSt === 'strip') {
-                const top = partK === 'bold' ? '18%' : (partK === 'quote' ? '54%' : '60%');
-                const bot = partK === 'bold' ? '88%' : '94%';
-                sampleSpan.style.background = `linear-gradient(transparent ${top}, ${hlCol} ${top} ${bot}, transparent ${bot})`;
-                sampleSpan.style.padding = '1px 6px';
-                sampleSpan.style.borderRadius = '4px';
-              } else if (effSt === 'pencil') {
-                if (partK === 'bold') {
-                  sampleSpan.style.padding = '1px 8px';
-                  sampleSpan.style.border = `1.7px solid ${rgba(bgCol, 0.88)}`;
-                  sampleSpan.style.borderRadius = '255px 22px 225px 22px / 22px 225px 22px 255px';
-                  sampleSpan.style.background = hlSoft;
-                } else if (partK === 'quote') {
-                  sampleSpan.style.padding = '0 3px 3px 3px';
-                  sampleSpan.style.backgroundImage = `linear-gradient(178.5deg, transparent 36%, ${rgba(bgCol, 0.88)} 40%, ${rgba(bgCol, 0.88)} 56%, transparent 60%), linear-gradient(181.5deg, transparent 58%, ${rgba(bgCol, 0.48)} 62%, ${rgba(bgCol, 0.48)} 76%, transparent 80%)`;
-                  sampleSpan.style.backgroundRepeat = 'no-repeat';
-                  sampleSpan.style.backgroundSize = '100% 6px, 94% 6px';
-                  sampleSpan.style.backgroundPosition = '0 100%, 40% 100%';
-                } else {
-                  sampleSpan.style.textDecoration = `underline wavy ${rgba(bgCol, 0.9)} 1.5px`;
-                  sampleSpan.style.textUnderlineOffset = '4px';
-                }
-              } else if (effSt === 'bracket') {
-                const bw = partK === 'bold' ? '2.2px solid' : (partK === 'quote' ? '1.6px solid' : '1.4px dashed');
-                sampleSpan.style.padding = '1px 7px';
-                sampleSpan.style.borderLeft = `${bw} ${rgba(bgCol, 0.88)}`;
-                sampleSpan.style.borderRight = `${bw} ${rgba(bgCol, 0.88)}`;
-                sampleSpan.style.borderRadius = '3px';
-                sampleSpan.style.background = hlSoft;
-              } else if (effSt === 'underline_dots') {
-                sampleSpan.style.padding = '0 3px 2px';
-                sampleSpan.style.borderBottom = partK === 'bold' ? `1.8px solid ${rgba(bgCol, 0.9)}` : (partK === 'quote' ? `1.6px dotted ${rgba(bgCol, 0.88)}` : `1.4px dashed ${rgba(bgCol, 0.82)}`);
-              } else if (effSt === 'doodle_box') {
-                sampleSpan.style.background = hlCol;
-                sampleSpan.style.padding = '2px 7px';
-                sampleSpan.style.border = `1.3px ${partK === 'em' ? 'dotted' : 'dashed'} ${rgba(bgCol, 0.88)}`;
-                sampleSpan.style.borderRadius = '6px';
-              } else if (effSt === 'double_box') {
-                if (partK === 'bold') {
-                  sampleSpan.style.padding = '1px 7px';
-                  sampleSpan.style.border = `3px double ${rgba(bgCol, 0.9)}`;
-                  sampleSpan.style.borderRadius = '3px';
-                  sampleSpan.style.background = hlSoft;
-                } else {
-                  sampleSpan.style.padding = '0 5px';
-                  sampleSpan.style.borderBottom = `3px double ${rgba(bgCol, 0.85)}`;
-                }
-              } else if (effSt === 'flag') {
-                const lw = partK === 'bold' ? '4px' : (partK === 'quote' ? '3px' : '2.5px');
-                sampleSpan.style.padding = '2px 8px 2px 6px';
-                sampleSpan.style.background = hlCol;
-                sampleSpan.style.borderLeft = `${lw} solid ${rgba(bgCol, 0.9)}`;
-                sampleSpan.style.borderRadius = '2px 6px 6px 2px';
-              }
-            } else if (pMode === 'code') {
-              sampleSpan.style.fontFamily = 'var(--font-code)';
-              sampleSpan.style.fontSize = '12.5px';
-              sampleSpan.style.fontWeight = '700';
-              sampleSpan.style.color = hex;
-              sampleSpan.style.background = rgba(hex, darkNow ? 0.16 : 0.11);
-              sampleSpan.style.border = `1.3px solid ${rgba(hex, 0.58)}`;
-              sampleSpan.style.borderRadius = '5px';
-              sampleSpan.style.padding = '2px 8px';
-            } else if (pMode === 'border') {
-              sampleSpan.style.color = P.text;
-              sampleSpan.style.border = `2px solid ${hex}`;
-              sampleSpan.style.borderRadius = '6px';
-              sampleSpan.style.padding = '3px 10px';
-              sampleSpan.style.display = 'inline-block';
-            } else {
-              sampleSpan.style.color = hex;
-              sampleSpan.style.fontWeight = '700';
-            }
-          }
-          renderPickerPreview(activeHex);
-
-          const hexInp = h('input', {
-            className: 'grim-input', value: activeHex, maxLength: 7, style: 'font-family:var(--font-code);text-transform:uppercase;text-align:center;',
-            on: {
-              input: e => {
-                const v = e.target.value.trim();
-                if (/^#[0-9A-Fa-f]{6}$/.test(v)) {
-                  activeHex = v.toUpperCase();
-                  const [nh, , nl] = hexToHsl(activeHex);
-                  curH = nh; hueRng.value = curH;
-                  tonePct = clamp(Math.round(((nl - lMin) / Math.max(1, lMax - lMin)) * 100), 0, 100);
-                  toneRng.value = tonePct;
-                  applyPicked(activeHex, false);
-                }
-              }
-            }
-          });
-
-          const hueRng = h('input', {
-            type: 'range', className: 'grim-cp-hue', min: 0, max: 359, value: curH,
-            on: { input: e => { curH = parseInt(e.target.value, 10) || 0; computeFromSliders(); } }
-          });
-
-          const toneRng = h('input', {
-            type: 'range', className: 'grim-cp-tone', min: 0, max: 100, value: tonePct,
-            on: { input: e => { tonePct = parseInt(e.target.value, 10) || 0; computeFromSliders(); } }
-          });
-
-          const toneLabel = h('span', { style: 'font-family:var(--font-code);font-size:10px;opacity:0.85;' }, tonePct + '%');
-          const swBtns = [];
-
-          function updateToneTrack() {
-            const cDeep = hslToHex(curH, darkNow ? 84 : 78, lMin);
-            const cPastel = hslToHex(curH, darkNow ? 48 : 44, lMax);
-            toneRng.style.setProperty('background', `linear-gradient(90deg, ${cDeep} 0%, ${cPastel} 100%)`, 'important');
-          }
-
-          function applyPicked(hex, syncInp = true) {
-            activeHex = hex.toUpperCase();
-            setVal(activeHex);
-            saveCfg();
-            refreshAll();
-            renderPickerPreview(activeHex);
-            if (syncInp) hexInp.value = activeHex;
-            toneLabel.textContent = tonePct + '%';
-            updateToneTrack();
-            swBtns.forEach(b => b.classList.toggle('is-on', b.dataset.hex === activeHex));
-          }
-
-          function computeFromSliders() {
-            const t = tonePct / 100;
-            const sat = Math.round(darkNow ? (84 - t * 36) : (78 - t * 34));
-            const lit = Math.round(lMin + t * (lMax - lMin));
-            applyPicked(hslToHex(curH, sat, lit), true);
-          }
-
-          const swGrid = h('div', { className: 'grim-cp-swatches' },
-            ...swatches.map(col => {
-              const btn = h('button', {
-                className: 'grim-cp-sw' + (col.toUpperCase() === activeHex ? ' is-on' : ''),
-                type: 'button', title: col, 'data-hex': col.toUpperCase(),
-                style: `background:${col} !important;`,
-                on: {
-                  click: () => {
-                    const [nh, , nl] = hexToHsl(col);
-                    curH = nh; hueRng.value = curH;
-                    tonePct = clamp(Math.round(((nl - lMin) / Math.max(1, lMax - lMin)) * 100), 0, 100);
-                    toneRng.value = tonePct;
-                    applyPicked(col, true);
-                  }
-                }
-              });
-              swBtns.push(btn);
-              return btn;
-            })
-          );
-
-          updateToneTrack();
-
-          const cpModal = h('div', { id: 'grim-cp-modal', className: 'grim-submodal-backdrop open', 'data-pico': '1' },
-            h('div', { className: 'grim-book-shell', style: 'width:min(380px,94vw);' },
-              h('div', { className: 'grim-book-cover' },
-                h('div', { className: 'grim-book-page' },
-                  h('div', { className: 'grim-page-head' },
-                    h('span', {}, `Chọn màu: ${labelTxt} (${darkNow ? 'Nền tối' : 'Nền sáng'})`),
-                    h('button', { className: 'grim-close-x', textContent: '×', on: { click: () => { cpModal.remove(); renderPage(); } } })
-                  ),
-                  h('div', { className: 'grim-page-body' },
-                    prevSample,
-                    h('div', { style: 'font-size:10.5px;font-weight:800;opacity:0.85;' }, `CHỌN NHANH 1 CHẠM (${darkNow ? 'Nền tối' : 'Nền sáng'}):`),
-                    swGrid,
-                    h('div', { className: 'grim-card', style: 'display:flex;flex-direction:column;gap:8px;' },
-                      h('div', { style: 'display:flex;flex-direction:column;gap:4px;' },
-                        h('span', { style: 'font-size:11px;font-weight:700;' }, 'Tông màu'),
-                        hueRng
-                      ),
-                      h('div', { style: 'display:flex;flex-direction:column;gap:4px;' },
-                        h('div', { style: 'display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;' },
-                          h('span', {}, 'Đậm ↔ Nhạt (Pastel)'),
-                          toneLabel
-                        ),
-                        toneRng
-                      ),
-                      h('div', { style: 'display:flex;gap:6px;align-items:center;' },
-                        h('span', { style: 'font-size:11px;font-weight:700;flex:none;' }, 'Mã #HEX:'),
-                        hexInp,
-                        h('button', {
-                          className: 'grim-btn', style: 'flex:none;', type: 'button', textContent: 'Mặc định',
-                          on: { click: () => { if (onReset) onReset(); else setVal(''); saveCfg(); refreshAll(); cpModal.remove(); renderPage(); } }
-                        })
-                      )
-                    )
-                  ),
-                  h('div', { className: 'grim-page-foot' },
-                    h('button', { className: 'grim-save-btn', type: 'button', textContent: '✓ Xong', on: { click: () => { cpModal.remove(); renderPage(); } } })
-                  )
-                )
-              )
-            )
-          );
-          cpModal.addEventListener('pointerdown', e => { if (e.target === cpModal) { cpModal.remove(); renderPage(); } });
-          document.body.append(cpModal);
-        }
-
-        // Khu vực tinh chỉnh màu & kiểu nhấn mạnh riêng từng phần (giống ô Kiểu nhấn mạnh chung + Chỉ tô nền / Tô cả hai)
-        const ps = CFG.partStyle || (CFG.partStyle = JSON.parse(JSON.stringify(DEFAULT_CFG.partStyle)));
-        const partBody = h('div', { style: 'display:flex;flex-direction:column;gap:7px;margin-top:6px;' });
-        const partTabs = {};
-
-        const renderPartEditor = () => {
-          Object.entries(partTabs).forEach(([k, btn]) => btn.classList.toggle('on', k === activePartTab));
-          partBody.replaceChildren();
-          const curP = ps[activePartTab];
-          const isQ = activePartTab === 'quote';
-          const fgKey = isQ ? 'customQuote' : (activePartTab === 'bold' ? 'customBold' : 'customEm');
-          const fgVal = isQ ? P.quoteCol : (activePartTab === 'bold' ? P.boldCol : P.emCol);
-          const partLbl = isQ ? 'Lời thoại "..."' : (activePartTab === 'bold' ? 'Chữ đậm **' : 'Chữ nghiêng *');
-          const bgVal = curP.bg || fgVal;
-          const curStyleVal = curP.style || 'inherit';
-          const effStyle = curStyleVal === 'inherit' ? (CFG.emphStyle || 'simple') : curStyleVal;
-          const isTwoColor = effStyle !== 'none' && effStyle !== 'simple';
-          const cMode = curP.colorMode === 'bg' ? 'bg' : 'both';
-
-          const partStyleOpts = [['inherit', 'Theo kiểu chung'], ...emphQuickList];
-
-          partBody.append(
-            h('div', { className: 'grim-pill-grid' },
-              ...partStyleOpts.map(([sk, slbl]) => h('button', {
-                className: 'grim-pill-opt' + (curStyleVal === sk ? ' is-on' : ''), type: 'button', textContent: slbl,
-                on: { click: () => { curP.style = sk; saveCfg(); refreshAll(); renderPartEditor(); } }
-              }))
-            )
-          );
-
-          if (effStyle === 'none') {
-            partBody.append(h('div', { style: 'font-size:10.5px;opacity:0.74;' }, 'Đang để chế độ Không (giữ nguyên màu nội dung, không tô nhấn mạnh).'));
-          } else if (effStyle === 'simple') {
-            partBody.append(
-              h('button', {
-                className: 'grim-cp-chip', type: 'button',
-                on: { click: () => openSimpleColorPicker(fgKey, fgVal, `Màu chữ · ${partLbl}`, null, { mode: 'part_fg', partKey: activePartTab, effStyle: 'simple', colorMode: 'both', fgHex: fgVal, bgHex: bgVal, bgAlpha: curP.bgAlpha, weight: curP.weight, sampleText: isQ ? '“Cậu vẫn ổn chứ?”' : (activePartTab === 'bold' ? 'Khoảnh khắc định mệnh' : 'Tiếng thở dài khẽ vang lên.') }) }
-              },
-                h('span', { className: 'grim-cp-dot', style: `background:${fgVal} !important;` }),
-                h('span', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' }, `Màu chữ (${partLbl})`)
-              )
-            );
-          } else if (isTwoColor) {
-            partBody.append(
-              h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;' },
-                h('button', {
-                  className: 'grim-btn' + (cMode === 'bg' ? ' on' : ''), type: 'button', style: 'padding:4px 6px;font-size:10.5px;',
-                  textContent: 'Chỉ tô nền (chữ gốc)',
-                  on: { click: () => { curP.colorMode = 'bg'; saveCfg(); refreshAll(); renderPartEditor(); } }
-                }),
-                h('button', {
-                  className: 'grim-btn' + (cMode === 'both' ? ' on' : ''), type: 'button', style: 'padding:4px 6px;font-size:10.5px;',
-                  textContent: 'Tô cả hai (chữ + nền)',
-                  on: { click: () => { curP.colorMode = 'both'; saveCfg(); refreshAll(); renderPartEditor(); } }
-                })
-              )
-            );
-
-            const bgLabel = (effStyle === 'underline_dots' || (effStyle === 'pencil' && activePartTab !== 'bold')) ? 'Màu gạch / viền' : 'Màu nền / viền';
-            const colRow = h('div', { style: `display:grid;grid-template-columns:${cMode === 'both' ? '1fr 1fr' : '1fr'};gap:6px;` });
-            if (cMode === 'both') {
-              colRow.append(h('button', {
-                className: 'grim-cp-chip', type: 'button',
-                on: { click: () => openSimpleColorPicker(fgKey, fgVal, `Màu chữ · ${partLbl}`, null, { mode: 'part_fg', partKey: activePartTab, effStyle, colorMode: cMode, fgHex: fgVal, bgHex: bgVal, bgAlpha: curP.bgAlpha, weight: curP.weight, sampleText: isQ ? '“Cậu vẫn ổn chứ?”' : (activePartTab === 'bold' ? 'Khoảnh khắc định mệnh' : 'Tiếng thở dài khẽ vang lên.') }) }
-              },
-                h('span', { className: 'grim-cp-dot', style: `background:${fgVal} !important;` }),
-                h('span', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' }, 'Màu chữ')
-              ));
-            }
-            colRow.append(h('button', {
-              className: 'grim-cp-chip', type: 'button',
-              on: { click: () => openSimpleColorPicker(v => { curP.bg = v; }, bgVal, `${bgLabel} · ${partLbl}`, () => { curP.bg = ''; }, { mode: 'part_bg', partKey: activePartTab, effStyle, colorMode: cMode, fgHex: fgVal, bgHex: bgVal, bgAlpha: curP.bgAlpha, weight: curP.weight, sampleText: isQ ? '“Cậu vẫn ổn chứ?”' : (activePartTab === 'bold' ? 'Khoảnh khắc định mệnh' : 'Tiếng thở dài khẽ vang lên.') }) }
-            },
-              h('span', { className: 'grim-cp-dot', style: `background:${bgVal} !important;` }),
-              h('span', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' }, bgLabel)
-            ));
-            partBody.append(colRow);
-
-            if (!['underline_dots'].includes(effStyle) && !(effStyle === 'pencil' && activePartTab !== 'bold')) {
-              partBody.append(makeStepperRow('Độ đậm nền:', () => curP.bgAlpha || 22, v => { curP.bgAlpha = v; saveCfg(); refreshAll(); }, 8, 60, 4, v => v + '%'));
-            }
-          }
-
-          if (isQ) {
-            const wOpts = [[400, 'Thường'], [500, 'Vừa'], [600, 'Hơi đậm'], [700, 'In đậm']];
-            partBody.append(
-              h('div', {},
-                h('div', { className: 'grim-fdd-lbl' }, 'In đậm cho lời thoại "...":'),
-                h('div', { style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;' },
-                  ...wOpts.map(([wv, wlbl]) => h('button', {
-                    className: 'grim-btn' + ((curP.weight || 600) === wv ? ' on' : ''), type: 'button', style: 'padding:4px 4px;font-size:10px;',
-                    textContent: wlbl,
-                    on: { click: () => { curP.weight = wv; saveCfg(); refreshAll(); renderPartEditor(); } }
-                  }))
-                )
-              )
-            );
-          }
-        };
-
-        [['quote', 'Lời thoại "..."'], ['bold', 'Chữ đậm **'], ['em', 'Chữ nghiêng *']].forEach(([pk, plbl]) => {
-          partTabs[pk] = h('button', {
-            className: 'grim-btn' + (pk === activePartTab ? ' on' : ''), type: 'button', style: 'padding:4px 5px;font-size:10.5px;',
-            textContent: plbl,
-            on: { click: () => { activePartTab = pk; renderPartEditor(); } }
-          });
-        });
-        renderPartEditor();
-
-        const textColorCard = h('div', { className: 'grim-card', id: 'grim-sec-colors' },
-          h('div', { className: 'grim-card-title' },
-            h('span', {}, `MÀU & KIỂU TỪNG PHẦN (${P.dark ? 'Nền tối' : 'Nền sáng'})`),
-            h('div', { style: 'display:flex;gap:4px;' },
-              h('button', {
-                className: 'grim-btn', type: 'button', style: 'padding:2px 6px;font-size:9.5px;', textContent: 'Theo chung',
-                on: {
-                  click: () => {
-                    for (const pk of ['quote', 'bold', 'em']) {
-                      ps[pk].style = 'inherit';
-                      ps[pk].colorMode = 'both';
-                      ps[pk].bg = '';
-                    }
-                    saveCfg(); refreshAll(); renderPage();
-                  }
-                }
-              }),
-              h('button', {
-                className: 'grim-btn', type: 'button', style: 'padding:2px 6px;font-size:9.5px;', textContent: 'Mặc định',
-                on: {
-                  click: () => {
-                    CFG.emphStyle = 'simple';
-                    CFG.customText = ''; CFG.customBold = ''; CFG.customCode = ''; CFG.customQuote = ''; CFG.customEm = ''; CFG.customMdBorder = '';
-                    CFG.partStyle = JSON.parse(JSON.stringify(DEFAULT_CFG.partStyle));
-                    saveCfg(); refreshAll(); renderPage();
-                  }
-                }
-              })
-            )
-          ),
-          h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;' }, partTabs.quote, partTabs.bold, partTabs.em),
-          partBody,
-          h('div', { style: `margin-top:8px;padding-top:7px;border-top:1px dashed ${bookLine};` },
-            h('div', { className: 'grim-fdd-lbl' }, 'Màu chung khác:'),
-            h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;' },
-              [
-                ['customText', P.text, 'Nội dung'],
-                ['customCode', P.codeCol, 'Ô `Code`'],
-                ['customMdBorder', P.mdBorder, 'Viền MD']
-              ].map(([cfgKey, curCol, lbl]) =>
-                h('button', {
-                  className: 'grim-cp-chip', type: 'button',
-                  on: { click: () => openSimpleColorPicker(cfgKey, curCol, lbl, null, cfgKey === 'customCode' ? { mode: 'code', sampleText: 'HP: 95/100' } : (cfgKey === 'customMdBorder' ? { mode: 'border', sampleText: 'Khung Markdown' } : { mode: 'text', sampleText: '“Cậu vẫn ổn chứ?”' })) }
-                },
-                  h('span', { className: 'grim-cp-dot', style: `background:${curCol} !important;` }),
-                  h('span', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' }, lbl)
-                )
-              )
-            )
-          )
-        );
-
-        bodyBox.append(fontCard, textColorCard);
-      }
-
-      if (activeTab === 'tab4') {
-        const perfCard = h('div', { className: 'grim-card' },
-          h('div', { className: 'grim-card-title' },
-            h('span', {}, 'CHỐNG LAG CHAT ĐƯỜNG DÀI'),
-            h('button', {
-              className: 'grim-btn' + ((CFG.antiLag || antiLagSessionAuto) ? ' on' : ''), style: 'padding:2px 8px;font-size:10px;', type: 'button',
-              textContent: (CFG.antiLag || antiLagSessionAuto) ? 'Đang BẬT' : 'Đang TẮT',
-              on: {
-                click: () => {
-                  const next = !(CFG.antiLag || antiLagSessionAuto);
-                  CFG.antiLag = next;
-                  antiLagSessionAuto = false;
-                  antiLagUserDisabled = !next;
-                  antiLagExtra = 0; antiLagTempAll = false;
-                  saveCfg(); applyAntiLag(); updateHubTileStates(); renderPage();
-                }
-              }
-            })
-          ),
-          makeStepperRow('⚡ Giữ mở X tin mới nhất:', () => CFG.antiLagKeep || 8, v => { CFG.antiLagKeep = Math.round(v); antiLagExtra = 0; saveCfg(); applyAntiLag(); }, 4, 30, 2, v => v + ' tin'),
-          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;' },
-            h('button', { className: 'grim-btn' + (CFG.turboRender ? ' on' : ''), type: 'button', textContent: 'Turbo Render', on: { click: () => { CFG.turboRender = !CFG.turboRender; saveCfg(); applyPerfAttrs(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.freezeSys ? ' on' : ''), type: 'button', textContent: 'Đóng băng SysPrompt', on: { click: () => { CFG.freezeSys = !CFG.freezeSys; sysTempUnlocked = false; saveCfg(); syncSysPromptFreeze(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.antiLagAuto ? ' on' : ''), type: 'button', textContent: 'Tự gọn khi >18 tin', on: { click: () => { CFG.antiLagAuto = !CFG.antiLagAuto; antiLagUserDisabled = false; saveCfg(); applyAntiLag(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.antiLagAutoFold ? ' on' : ''), type: 'button', textContent: 'Tự gọn khi về cuối', on: { click: () => { CFG.antiLagAutoFold = !CFG.antiLagAutoFold; saveCfg(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.bgKeepAlive ? ' on' : ''), type: 'button', textContent: 'Giữ tab chạy nền', on: { click: () => { CFG.bgKeepAlive = !CFG.bgKeepAlive; if (!CFG.bgKeepAlive) stopBgKeepAlive(0); saveCfg(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.idleSleep ? ' on' : ''), type: 'button', textContent: 'Ngủ đông khi đọc', on: { click: () => { CFG.idleSleep = !CFG.idleSleep; saveCfg(); renderPage(); } } })
-          ),
-          h('div', { style: 'font-size:10px;opacity:0.76;margin-top:6px;line-height:1.4;' },
-            'Đóng băng System Prompt lớn · Turbo Render tắt chuyển động nặng (không ẩn chữ khi cuộn) · Tự gọn tin cũ và ngủ đông vòng quét nền.'
-          )
-        );
-        const fxCard = h('div', { className: 'grim-card' },
-          h('div', { className: 'grim-card-title' },
-            h('span', {}, 'HIỆU ỨNG PIXEL NHẸ (30 FPS)'),
-            h('button', {
-              className: 'grim-btn' + (CFG.fxEnabled ? ' on' : ''), style: 'padding:2px 8px;font-size:10px;',
-              textContent: CFG.fxEnabled ? 'Đang BẬT' : 'Đang TẮT',
-              on: { click: () => { CFG.fxEnabled = !CFG.fxEnabled; if (CFG.fxEnabled) { if (!CFG.fxList.length) CFG.fxList = ['star']; if (CFG.fxMode === 'reduced') CFG.fxMode = 'full'; } saveCfg(); refreshAll(); renderPage(); } }
-            })
-          ),
-          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px;' },
-            Object.entries(FX_ITEMS).map(([k, lbl]) =>
-              h('button', {
-                className: 'grim-btn' + (CFG.fxList.includes(k) ? ' on' : ''), textContent: lbl,
-                on: {
-                  click: () => {
-                    const idx = CFG.fxList.indexOf(k);
-                    if (idx >= 0) CFG.fxList.splice(idx, 1); else CFG.fxList.push(k);
-                    CFG.fxEnabled = true;
-                    if (CFG.fxMode === 'reduced') CFG.fxMode = 'full';
-                    saveCfg(); refreshAll(); renderPage();
-                  }
-                }
-              })
-            )
-          ),
-          makeStepperRow('✨ Mật độ:', () => Math.round(CFG.fxDensity * 100), v => { CFG.fxDensity = v / 100; saveCfg(); }, 25, 175, 25, v => v + '%'),
-          h('button', { className: 'grim-btn on', style: 'width:100%;margin-top:4px;', textContent: '📖 Xem Hiệu Ứng Loading Mở Sách', on: { click: () => showLoadingIntro(true) } })
-        );
-
-        const curDraftsArr = Array.isArray(DRAFTS_MAP[getChatId()]) ? DRAFTS_MAP[getChatId()] : [];
-        const totalDraftCnt = countAllDrafts();
-        const draftsCard = h('div', { className: 'grim-card' },
-          h('div', { className: 'grim-card-title' },
-            h('span', {}, `BẢN NHÁP ĐÃ LƯU (${curDraftsArr.length} phiên này · ${totalDraftCnt} tổng)`),
-            h('div', { style: 'display:flex;gap:4px;' },
-              h('button', {
-                className: 'grim-btn' + (CFG.draftRecovery ? ' on' : ''), type: 'button', style: 'padding:2px 7px;font-size:10px;',
-                textContent: CFG.draftRecovery ? 'Tự lưu: BẬT' : 'Tự lưu: TẮT',
-                on: { click: () => { CFG.draftRecovery = !CFG.draftRecovery; saveCfg(); renderPage(); } }
-              }),
-              h('button', {
-                className: 'grim-btn on', type: 'button', style: 'padding:2px 8px;font-size:10px;', textContent: 'Mở kho nháp',
-                on: { click: () => { backdrop.classList.remove('open'); openDraftsModal(); } }
-              })
-            )
-          ),
-          curDraftsArr.length
-            ? h('div', { style: 'display:flex;flex-direction:column;gap:4px;max-height:120px;overflow-y:auto;' },
-                ...curDraftsArr.slice(0, 3).map((d, di) => h('div', { style: `display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:6px;border:1px solid ${bookLine};background:${bookPage};font-size:11px;` },
-                  h('span', { style: 'flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' }, `${formatDraftTime(d.ts)} — ${d.text.replace(/\s+/g, ' ').slice(0, 48)}`),
-                  h('button', {
-                    className: 'grim-btn on', type: 'button', style: 'padding:2px 7px;font-size:9.5px;flex:none;', textContent: 'Chèn',
-                    on: { click: () => { const ta = findActiveInput(); if (ta) { setInputText(ta, d.text); backdrop.classList.remove('open'); showToast('✓ Đã chèn bản nháp.'); } } }
-                  }),
-                  h('button', {
-                    className: 'grim-btn', type: 'button', style: 'padding:2px 6px;font-size:9.5px;flex:none;', textContent: '×',
-                    on: { click: () => { curDraftsArr.splice(di, 1); if (!curDraftsArr.length) delete DRAFTS_MAP[getChatId()]; saveDrafts(); renderPage(); } }
-                  })
-                ))
-              )
-            : h('div', { style: 'font-size:10.5px;opacity:0.75;' }, 'Chưa có nháp cho phiên này. Khi bạn gõ ở ô nhập chat, bản nháp sẽ tự lưu tại đây và có thể mở từ nút Bản nháp trong Hub.')
-        );
-
-        const toolsCard = h('div', { className: 'grim-card' },
-          h('div', { className: 'grim-card-title' }, 'TIỆN ÍCH KHÁC'),
-          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;' },
-            h('button', { className: 'grim-btn' + (CFG.showOocBar ? ' on' : ''), textContent: 'Nút Shortcut nổi', on: { click: () => { CFG.showOocBar = !CFG.showOocBar; saveCfg(); refreshAll(); ensureOocDock(); updateHubTileStates(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.kaoQuickBtn ? ' on' : ''), type: 'button', textContent: 'Nút Kaomoji ô nhập', on: { click: () => { CFG.kaoQuickBtn = !CFG.kaoQuickBtn; saveCfg(); syncKaoQuickBtn(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.showTurnNo ? ' on' : ''), type: 'button', textContent: 'Số đếm chat (No.)', on: { click: () => { CFG.showTurnNo = !CFG.showTurnNo; saveCfg(); refreshAll(); scanPage(true); updateHubTileStates(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.scrubberMode !== 'off' ? ' on' : ''), textContent: `Thanh trượt: ${CFG.scrubberMode === 'both' ? 'PC+MB' : (CFG.scrubberMode === 'mobile' ? 'Mobile' : 'Tắt')}`, on: { click: () => { const seq = ['off', 'mobile', 'both']; CFG.scrubberMode = seq[(seq.indexOf(CFG.scrubberMode) + 1) % 3]; CFG.showMobileScrubber = CFG.scrubberMode !== 'off'; saveCfg(); ensureMobileScrubber(); updateHubTileStates(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.introOn ? ' on' : ''), textContent: 'Loading mở sách', on: { click: () => { CFG.introOn = !CFG.introOn; saveCfg(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.autoCleanOoc ? ' on' : ''), type: 'button', textContent: CFG.autoCleanOoc ? 'OOC tự dọn: BẬT' : 'OOC tự dọn: TẮT', on: { click: () => { CFG.autoCleanOoc = !CFG.autoCleanOoc; saveCfg(); renderPage(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.swipeEnabled !== false ? ' on' : ''), type: 'button', textContent: CFG.swipeEnabled !== false ? 'Swipe <1/3>: BẬT' : 'Swipe <1/3>: TẮT', on: { click: () => { CFG.swipeEnabled = CFG.swipeEnabled === false; saveCfg(); scanPage(true); renderPage(); } } }),
-            h('button', { className: 'grim-btn', type: 'button', textContent: '🌱 Ký ức & Chuyển sinh', on: { click: () => { backdrop.classList.remove('open'); openRecapRebornModal(); } } }),
-            h('button', { className: 'grim-btn', type: 'button', textContent: '🕶️ Che mắt ngay (Alt+M)', on: { click: () => { backdrop.classList.remove('open'); toggleBossMask(true); } } }),
-            h('button', { className: 'grim-btn' + (CFG.maskGesture !== 'off' ? ' on' : ''), type: 'button', textContent: `Chạm trống che: ${CFG.maskGesture === 'dbl' ? '2 lần' : (CFG.maskGesture === 'triple' ? '3 lần' : 'Tắt')}`, on: { click: () => { const seq = ['off', 'dbl', 'triple']; CFG.maskGesture = seq[(seq.indexOf(CFG.maskGesture) + 1) % 3]; saveCfg(); renderPage(); } } }),
-            h('button', { className: 'grim-btn', type: 'button', textContent: `Nền che: ${CFG.maskTheme === 'sheet' ? 'Bảng tính' : (CFG.maskTheme === 'wiki' ? 'Ghi chú' : 'Báo cáo')}`, on: { click: () => { const seq = ['doc', 'sheet', 'wiki']; CFG.maskTheme = seq[(seq.indexOf(CFG.maskTheme) + 1) % 3]; saveCfg(); renderPage(); } } }),
-            h('button', { className: 'grim-btn', type: 'button', textContent: 'Tìm trong chat', on: { click: () => { backdrop.classList.remove('open'); openChatSearchBar(); } } }),
-            h('button', { className: 'grim-btn' + (getUnreadAnns().length ? ' on' : ''), type: 'button', textContent: getUnreadAnns().length ? `Tin tác giả (${getUnreadAnns().length})` : 'Tin tác giả', on: { click: () => { backdrop.classList.remove('open'); openAnnModal(); } } }),
-            h('button', { className: 'grim-btn' + (CFG.annOn ? ' on' : ''), type: 'button', textContent: CFG.annOn ? 'Báo tin mới: BẬT' : 'Báo tin mới: TẮT', on: { click: () => { CFG.annOn = !CFG.annOn; saveCfg(); if (!CFG.annOn) hideAnnBar(); else showAnnBar(); renderPage(); } } })
-          ),
-          h('div', { style: 'margin-top:8px;padding-top:7px;border-top:1px dashed currentColor;' },
-            h('div', { style: 'font-size:10px;font-weight:800;margin-bottom:5px;opacity:0.86;' }, 'CỠ CỬA SỔ MÈO PiP (GIỮ PHIÊN):'),
-            h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px;' },
-              ...[
-                ['slim', 'Mỏng gọn'],
-                ['mini', 'Vuông 1:1'],
-                ['standard', 'Chuẩn 16:9']
-              ].map(([szId, szLbl]) => h('button', {
-                className: 'grim-btn' + ((CFG.pipSize || 'slim') === szId ? ' on' : ''), type: 'button', style: 'padding:4px 4px;font-size:10px;',
-                textContent: szLbl,
-                on: {
-                  click: () => {
-                    CFG.pipSize = szId;
-                    saveCfg();
-                    syncPiPCanvasSize();
-                    renderPage();
-                    showToast(isPiPActive() ? '✓ Đã đổi cỡ PiP — tắt & bật lại PiP để áp dụng khung mới.' : `✓ Đã chọn PiP: ${szLbl}`);
-                  }
-                }
-              }))
-            ),
-            h('button', {
-              className: 'grim-btn', style: 'width:100%;font-size:10.5px;', type: 'button',
-              textContent: 'Mở file prompt này trên Drive để Share link',
-              on: {
-                click: () => {
-                  const cid = getChatId();
-                  if (!cid || cid === 'root' || cid === 'new_chat') {
-                    showToast('Prompt này chưa lưu lên Drive — hãy bấm Lưu trước.');
-                    return;
-                  }
-                  window.open(`https://drive.google.com/file/d/${encodeURIComponent(cid)}/view`, '_blank', 'noopener,noreferrer');
-                }
-              }
-            })
-          ),
-          h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;padding-top:7px;border-top:1px dashed currentColor;font-size:10.5px;font-weight:700;' },
-            h('span', {}, `v${APP_VER} · ${GRIM_AUTHOR}`),
-            h('div', { style: 'display:flex;gap:5px;' },
-              h('button', { className: 'grim-btn', style: 'padding:4px 8px;font-size:10px;', textContent: 'Đồng bộ Share lệnh', on: { click: () => syncCmdSheet('main', false) } }),
-              h('button', { className: 'grim-btn on', style: 'padding:4px 8px;font-size:10px;', textContent: 'Kiểm tra bản mới', on: { click: () => { backdrop.classList.remove('open'); checkGrimUpdate(false); } } })
-            )
-          )
-        );
-
-        // Card Bookmark & Mục lục chương tự động
-        const cidNow = getChatId();
-        const curBms = Array.isArray(BOOKMARKS_MAP[cidNow]) ? BOOKMARKS_MAP[cidNow] : [];
-        const tocList = scanChapterTOC();
-        const bmTocCard = h('div', { className: 'grim-card' },
-          h('div', { className: 'grim-card-title' },
-            h('span', {}, `BOOKMARK (${curBms.length}) & MỤC LỤC (${tocList.length})`),
-            h('button', {
-              className: 'grim-btn on', type: 'button', style: 'padding:2px 8px;font-size:10px;', textContent: 'Xuất sách',
-              on: { click: () => { backdrop.classList.remove('open'); openExportBookModal(); } }
-            })
-          ),
-          curBms.length ? h('div', { style: 'display:flex;flex-direction:column;gap:4px;margin-bottom:8px;max-height:130px;overflow-y:auto;' },
-            ...curBms.map((bm, bi) => h('div', { style: `display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:6px;border:1px solid ${bookLine};background:${bookPage};font-size:11px;` },
-              h('button', {
-                type: 'button', style: 'flex:1;text-align:left;background:none;border:0;color:inherit;cursor:pointer;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;',
-                textContent: `#${bm.idx + 1} · ${bm.note}`,
-                on: {
-                  click: () => {
-                    backdrop.classList.remove('open');
-                    const t = findTurnByRef(bm.ref, bm.idx, bm.fp || '');
-                    if (t) { if (t.classList.contains('grim-collapsed')) { antiLagExtra = 99999; applyAntiLag(); } scrollToTurnEl(t, getScrollParent(t)); }
-                  }
-                }
-              }),
-              h('button', { className: 'grim-btn', type: 'button', style: 'padding:2px 6px;font-size:9.5px;', textContent: '✕', on: { click: () => { curBms.splice(bi, 1); saveBookmarks(); renderPage(); } } })
-            ))
-          ) : h('div', { style: 'font-size:10.5px;opacity:0.74;margin-bottom:7px;' }, 'Chưa có Bookmark nào — bấm nút "Dấu" ở cuối lượt chat để lưu mốc đọc.'),
-          tocList.length ? h('div', {},
-            h('div', { style: 'font-size:10px;font-weight:800;opacity:0.8;margin-bottom:4px;' }, '📑 MỤC LỤC CHƯƠNG TỰ QUÉT (dùng chung khi Xuất sách):'),
-            h('div', { style: 'display:flex;flex-direction:column;gap:3px;max-height:135px;overflow-y:auto;' },
-              ...tocList.slice(0, 40).map(ch => h('button', {
-                type: 'button', className: 'grim-search-hit',
-                on: {
-                  click: () => {
-                    backdrop.classList.remove('open');
-                    const t = findTurnByRef(ch.ref, ch.idx);
-                    if (t) { if (t.classList.contains('grim-collapsed')) { antiLagExtra = 99999; applyAntiLag(); } scrollToTurnEl(t, getScrollParent(t)); }
-                  }
-                }
-              }, h('b', {}, `#${ch.idx + 1}`), ch.title))
-            )
-          ) : h('div', { style: 'font-size:10.5px;opacity:0.7;' }, 'Chưa phát hiện tiêu đề “Chương / Hồi / Phần / # Heading” trong các lượt đã tải.')
-        );
-
-        bodyBox.append(draftsCard, perfCard, bmTocCard, fxCard, toolsCard);
-      }
-
-      if (activeTab === 'tabSys') {
-        const impMergeInp = h('input', { type: 'file', accept: 'application/json,.json,.css,text/css', style: 'display:none;', on: { change: e => { if (e.target.files?.[0]) importUniversalBackupFile(e.target.files[0], 'merge'); e.target.value = ''; } } });
-        const impRepInp = h('input', { type: 'file', accept: 'application/json,.json,.css,text/css', style: 'display:none;', on: { change: e => { if (e.target.files?.[0]) importUniversalBackupFile(e.target.files[0], 'replace'); e.target.value = ''; } } });
-        const impResetInp = h('input', { type: 'file', accept: 'application/json,.json', style: 'display:none;', on: { change: e => { if (e.target.files?.[0]) importUniversalBackupFile(e.target.files[0], 'full_reset'); e.target.value = ''; } } });
-
-        let backupIncludeDrafts = false;
-        const curBgInf = getLocalBgInfo();
-        let backupIncludeLocalBg = curBgInf.isData && curBgInf.bytes <= BACKUP_BG_AUTO_MAX_BYTES;
-        const draftIncChk = h('input', { type: 'checkbox', checked: false, on: { change: e => { backupIncludeDrafts = !!e.target.checked; } } });
-        const bgIncChk = h('input', { type: 'checkbox', checked: backupIncludeLocalBg, disabled: !curBgInf.isData, on: { change: e => { backupIncludeLocalBg = !!e.target.checked; } } });
-        const backupCard = h('div', { className: 'grim-card' },
-          h('div', { className: 'grim-card-title' }, '💾 SAO LƯU & KHÔI PHỤC AN TOÀN (3 GÓI RIÊNG)'),
-          h('div', { style: 'font-size:10px;opacity:0.84;line-height:1.45;margin-bottom:7px;' },
-            h('div', {}, '• 🎨 Gói Theme (theme_pack_v1): Chỉ giao diện, màu, font, hiệu ứng, ảnh nền & CSS — không đụng dữ liệu cá nhân.'),
-            h('div', {}, '• 📦 Sao lưu Đầy đủ (full_backup_v1): Toàn bộ cấu hình + Hồ sơ, OOC, Kaomoji, Tên/Avatar, Bookmark, Link, Gmail.'),
-            h('div', {}, '• 🧩 Gói Custom CSS (custom_css_v1): Xuất/nhập riêng CSS có bộ lọc an toàn (tương thích ngược file cũ).')
-          ),
-          h('div', { style: 'display:flex;flex-direction:column;gap:4px;margin-bottom:7px;' },
-            h('label', { style: 'display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;cursor:pointer;' },
-              bgIncChk, curBgInf.isData ? `Kèm ảnh nền tải từ máy (${fmtByteSize(curBgInf.bytes)}) vào file JSON` : 'Kèm ảnh nền tải từ máy (hiện không dùng ảnh máy)'
-            ),
-            h('label', { style: 'display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;cursor:pointer;' },
-              draftIncChk, 'Kèm bản nháp (DRAFTS) khi xuất Sao lưu đầy đủ'
-            )
-          ),
-          h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px;' },
-            h('button', { className: 'grim-btn on', type: 'button', style: 'font-size:10px;padding:6px 4px;', textContent: '🎨 Gói Theme', on: { click: () => exportUniversalBackup('theme_pack', false, backupIncludeLocalBg) } }),
-            h('button', { className: 'grim-btn on', type: 'button', style: 'font-size:10px;padding:6px 4px;', textContent: '📦 Đầy đủ', on: { click: () => exportUniversalBackup('full', backupIncludeDrafts, backupIncludeLocalBg) } }),
-            h('button', { className: 'grim-btn on', type: 'button', style: 'font-size:10px;padding:6px 4px;', textContent: '🧩 Gói CSS', on: { click: () => exportUniversalBackup('custom_css', false, false) } })
-          ),
-          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;' },
-            h('button', { className: 'grim-btn', type: 'button', textContent: '📥 Nhập & Gộp (Merge)', on: { click: () => impMergeInp.click() } }),
-            h('button', { className: 'grim-btn', type: 'button', textContent: '🔄 Thay thế mục trong file', on: { click: () => impRepInp.click() } })
-          ),
-          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:6px;' },
-            h('button', { className: 'grim-btn', type: 'button', style: 'font-size:10.5px;', textContent: '🧨 Đặt lại & Khôi phục hết', on: { click: () => impResetInp.click() } }),
-            h('button', {
-              className: 'grim-btn', type: 'button', style: 'font-size:10.5px;', textContent: '↩️ Hoàn tác lần nhập cuối',
-              on: {
-                click: () => {
-                  const rb = Store.get('grim_preImportRollback_v1', null);
-                  if (!rb || !rb.data) { showToast('Chưa có bản dự phòng trước lần nhập nào.'); return; }
-                  if (!confirm('Khôi phục nguyên trạng toàn bộ cấu hình, ảnh nền và dữ liệu về trước lần nhập JSON gần nhất?')) return;
-                  Store.withDataLock('rollback_tx', async () => {
-                    const res = applyRollbackBackup(rb);
-                    renderPage();
-                    if (res.ok) {
-                      showToast(res.lsFallback ? '✓ Đã hoàn tác & xác minh checksum (⚠️ dự phòng localStorage)!' : '✓ Đã khôi phục & xác minh checksum 100% trước lần nhập!');
-                    } else {
-                      openRollbackReportModal(res, rb, 'Hoàn tác thủ công từ Tab Hệ thống');
-                    }
-                  });
-                }
-              }
-            })
-          ),
-          impMergeInp, impRepInp, impResetInp
-        );
-
-        const diag = runDiagnostics();
-        const bBk = diag.blocks.backup, bDr = diag.blocks.draft, bMo = diag.blocks.mo, bDm = diag.blocks.dom, bPf = diag.blocks.perf;
-        const makeDiagBlock = (title, linesArr, accentBorder = '') => h('div', {
-          style: `padding:6px 8px;border-radius:7px;border:1px solid ${accentBorder || bookLine};background:${bookPage};font-size:10px;line-height:1.45;`
-        },
-          h('div', { style: 'font-weight:800;font-family:var(--font-code);margin-bottom:2px;' }, title),
-          ...linesArr.filter(Boolean).map(t => h('div', { style: 'opacity:0.88;' }, t))
-        );
-        const safeCard = h('div', { className: 'grim-card' },
-          h('div', { className: 'grim-card-title' },
-            h('span', {}, `🩺 BẢNG CHẨN ĐOÁN 6 KHỐI (${diag.okCnt}/${diag.total} OK)`),
-            h('button', {
-              className: 'grim-btn', type: 'button', style: 'padding:2px 7px;font-size:9.5px;', textContent: '📋 Copy báo cáo',
-              on: {
-                click: () => {
-                  const report = [
-                    `Grimoire Classic VN v${APP_VER} Diagnostics (${new Date().toISOString()})`,
-                    `Layout: ${diag.layout} | Viewport: ${diag.viewport} | FX: ${diag.fxMode} | PromptStudio: ${bDm.promptStudioActive ? 'ON' : 'OFF'}`,
-                    `[1. Storage] ${diag.storage} (hasGM=${diag.health.hasGM}, gmOk=${diag.health.gmOk}, lsOk=${diag.health.lsOk}) | LS: ${diag.lsUsageStr} | TopExt: ${diag.topOtherStr} | Conflicts: total=${diag.multiTabConflicts} (detected=${diag.conflictStats.detected}, merged=${diag.conflictStats.merged}, overwritten=${diag.conflictStats.overwritten}, pending=${diag.pendingConflicts})`,
-                    `[2. Backup/Rollback] Rollback=${diag.rollbackStatus} (${bBk.rbSchema || 'none'}) | ExtractBaks=${bBk.delBakCount} | LookUndo=${bBk.lookUndoCount} | Update=${diag.updInfo}`,
-                    `[3. Draft Recovery] ${bDr.sessionCount}/${bDr.maxSessions} sessions | ${fmtByteSize(bDr.totalBytes)}/${fmtByteSize(bDr.maxBytes)} (${bDr.pct}%) | total=${bDr.totalDrafts} pinned=${bDr.pinnedCount} unsent=${bDr.unsentCount} trash=${bDr.trashCount}`,
-                    `[4. MutationObserver] mode=${bMo.scopeMode} | events=${bMo.totalEvents} ignoredOwn=${bMo.ignoredOwn} | regions: chat=${bMo.regions.chat}, input=${bMo.regions.input}, sys=${bMo.regions.sys}, nav=${bMo.regions.nav}, other=${bMo.regions.other}`,
-                    `[5. DOM AI Studio] scroller=${bDm.hasScroll} turns=${bDm.turnsCount} input=${bDm.hasInput} run=${bDm.hasRun} sysOpen=${bDm.sysPanelOpen}`,
-                    `[6. Performance] LongTask(sup=${bPf.ltSupported}): n=${bPf.ltCount} max=${bPf.ltMaxMs}ms sum=${bPf.ltTotalMs}ms | LoAF(sup=${bPf.loafSupported}): n=${bPf.loafCount} max=${bPf.loafMaxMs}ms blk=${bPf.loafBlockingMs}ms style=${bPf.loafStyleMs}ms | GrimSched: runs=${bPf.schedRuns} coalesced=${bPf.schedCoalesced} deferred=${bPf.schedDeferred} avg=${bPf.schedAvgMs}ms max=${bPf.schedMaxMs}ms throttle=${bPf.schedThrottleMs}ms`,
-                    'Checks: ' + diag.checks.map(([l, ok]) => `${ok ? 'OK' : 'FAIL'}:${l}`).join(', '),
-                    'Errors: ' + (diag.errors.length ? diag.errors.map(er => `[${er.mod}] ${er.msg}`).join(' | ') : '0')
-                  ].join('\n');
-                  copyTextSafe(report, '✓ Đã copy báo cáo chẩn đoán 6 khối!');
-                }
-              }
-            })
-          ),
-          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px;' },
-            makeDiagBlock('1. 💾 Storage', [
-              `${diag.storage}`,
-              `LS: ${diag.lsUsageStr}`,
-              `Xung đột: Đ:${diag.conflictStats.detected} · G:${diag.conflictStats.merged} · Đè:${diag.conflictStats.overwritten} (${diag.pendingConflicts} chờ)`
-            ], diag.storeWarning ? (diag.storeWarnSeverity === 'err' ? '#EF4444' : '#F59E0B') : ''),
-            makeDiagBlock('2. ↩️ Backup / Rollback', [
-              `Rollback: ${diag.rollbackStatus}`,
-              `Trích xuất xóa: ${bBk.delBakCount} bản`,
-              `Hoàn tác giao diện: ${bBk.lookUndoCount} mốc · Cập nhật: ${diag.updInfo}`
-            ]),
-            makeDiagBlock('3. 📝 Draft Recovery', [
-              `${bDr.sessionCount}/${bDr.maxSessions} phiên · ${fmtByteSize(bDr.totalBytes)}/${fmtByteSize(bDr.maxBytes)} (${bDr.pct}%)`,
-              `📌 ${bDr.pinnedCount} ghim · 📝 ${bDr.unsentCount} chưa gửi`,
-              `📦 Thùng rác tạm: ${bDr.trashCount} bản`
-            ], bDr.nearLimit ? '#F59E0B' : ''),
-            makeDiagBlock('4. 👁️ MutationObserver (DOM)', [
-              `Chế độ: childList-only (tắt attrs/text)`,
-              `Tổng: ${bMo.totalEvents} · Bỏ qua của Grimoire: ${bMo.ignoredOwn}`,
-              `Vùng: chat:${bMo.regions.chat} · in:${bMo.regions.input} · sys:${bMo.regions.sys} · nav:${bMo.regions.nav}`
-            ]),
-            makeDiagBlock('5. 🧩 DOM AI Studio', [
-              `${bDm.hasScroll ? '✅' : '⚠️'} Cuộn · ${bDm.hasInput ? '✅' : '⚠️'} Ô nhập · ${bDm.hasRun ? '✅' : '⚠️'} Nút Run`,
-              `Lượt hiện tại: ${bDm.turnsCount} · System Panel: ${bDm.sysPanelOpen ? 'Đang mở' : 'Đóng'}`,
-              `Prompt Studio: ${bDm.promptStudioActive ? 'Đang bật (chế độ cộng sinh)' : 'Không phát hiện'}`
-            ], diag.domWarning ? '#F59E0B' : ''),
-            makeDiagBlock('6. ⚡ Performance & Sched', [
-              bPf.ltSupported ? `LongTask: ${bPf.ltCount} lần (max ${bPf.ltMaxMs}ms · tổng ${bPf.ltTotalMs}ms)` : 'LongTask: trình duyệt không hỗ trợ',
-              bPf.loafSupported ? `LoAF: ${bPf.loafCount} khung (max ${bPf.loafMaxMs}ms · chặn ${bPf.loafBlockingMs}ms)` : 'LoAF (long-animation-frame): không hỗ trợ',
-              `GrimSched: ${bPf.schedRuns} chạy · gộp ${bPf.schedCoalesced} · hoãn ${bPf.schedDeferred} (tb ${bPf.schedAvgMs}ms)`
-            ], bPf.ltMaxMs > 250 ? '#F59E0B' : '')
-          ),
-          diag.storeWarning ? h('div', { style: diag.storeWarnSeverity === 'err' ? 'font-size:10px;margin-bottom:7px;padding:6px;border-radius:6px;background:rgba(220,38,38,0.16);border:1px solid rgba(239,68,68,0.55);' : 'font-size:10px;margin-bottom:7px;padding:6px;border-radius:6px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.5);' }, (diag.storeWarnSeverity === 'err' ? '🚨 ' : 'ℹ️ ') + diag.storeWarning) : null,
-          diag.domWarning ? h('div', { style: 'font-size:10px;margin-bottom:7px;padding:6px;border-radius:6px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.45);' }, '⚠️ ' + diag.domWarning) : null,
-          diag.errors.length ? h('div', { style: 'font-size:10px;opacity:0.85;margin-bottom:7px;padding:6px;border-radius:6px;background:rgba(220,38,38,0.12);' },
-            'Lỗi cô lập gần nhất: ' + diag.errors.map(er => `[${er.mod}] ${er.msg}`).join(' | ')
-          ) : null,
-          h('button', {
-            className: 'grim-btn' + (diag.health.gmOnly && diag.sysInstr.bytes > 200 * 1024 ? ' on' : ''),
-            type: 'button', style: 'width:100%;margin-bottom:6px;font-size:10.5px;',
-            textContent: diag.sysInstr.exists
-              ? `🧹 Dọn mẫu System Instructions cục bộ (${diag.sysInstr.count} mẫu · ${fmtByteSize(diag.sysInstr.bytes)})`
-              : '🧹 Quản lý mẫu System Instructions cục bộ (0 KB)',
-            on: { click: () => openSysInstrCleanerModal(() => renderPage()) }
-          }),
-          (Store.getPendingConflicts().length || Store.conflictLog.length) ? h('button', {
-            className: 'grim-btn' + (Store.getPendingConflicts().length ? ' on' : ''), type: 'button', style: 'width:100%;margin-bottom:6px;font-size:10.5px;border-color:#F59E0B;',
-            textContent: `⚖️ Giải quyết xung đột nhiều tab (${Store.getPendingConflicts().length} chờ · Đ:${Store.conflictStats.detected} G:${Store.conflictStats.merged} Đè:${Store.conflictStats.overwritten})`,
-            on: { click: () => openConflictResolverModal(() => renderPage()) }
-          }) : null,
-          diag.health.hasGM ? h('button', {
-            className: 'grim-btn' + (diag.health.gmOnly && diag.health.usage.grimHeavyBytes > 0 ? ' on' : ''), type: 'button', style: 'width:100%;margin-bottom:6px;font-size:10.5px;',
-            textContent: '🧹 Giải phóng bản sao nặng của Grimoire trên localStorage',
-            on: {
-              click: () => {
-                const r = Store.reclaimLocalStorageMirror();
-                renderPage();
-                if (!r.ok) { showToast('⚠️ ' + (r.reason || 'Không thể dọn localStorage')); return; }
-                const kb = Math.round((r.freedBytes || 0) / 1024);
-                showToast(r.removedCount ? `✓ Đã giải phóng ${kb.toLocaleString('vi-VN')} KB (${r.removedCount} bản sao nặng) trên localStorage!` : 'localStorage không còn bản sao nặng nào của Grimoire (hãy dùng nút Dọn mẫu System Instructions ở trên nếu kho AI Studio đang đầy).', 4200);
-              }
-            }
-          }) : null,
-          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:6px;' },
-            h('button', {
-              className: 'grim-btn', type: 'button', textContent: '⏸️ Tạm tắt Grimoire phiên này',
-              on: { click: () => { backdrop.classList.remove('open'); setGrimoirePaused(true); } }
-            }),
-            h('button', {
-              className: 'grim-btn', type: 'button', textContent: '🧹 Khôi phục giao diện gốc',
-              on: {
-                click: () => {
-                  if (!confirm('Đặt lại toàn bộ màu sắc, font, bố cục về mặc định ban đầu của Grimoire? (Giữ nguyên Hồ sơ & Kaomoji riêng)')) return;
-                  saveLookSnapshot('Trước khi đặt lại mặc định');
-                  Object.assign(CFG, JSON.parse(JSON.stringify(DEFAULT_CFG)));
-                  saveBg(''); saveCfg(); cleanupSkinArtifacts(); refreshAll(); scanPage(true); renderPage();
-                  showToast('✓ Đã đặt lại giao diện gốc Grimoire!');
-                }
-              }
-            })
-          )
-        );
-
-        const aboutCard = h('div', { className: 'grim-card' },
-          h('div', { className: 'grim-card-title' }, `📖 GRIMOIRE CLASSIC VN v${APP_VER} · ${GRIM_AUTHOR}`),
-          h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;' },
-            h('button', { className: 'grim-btn on', type: 'button', textContent: '🔄 Kiểm tra mới', on: { click: () => { backdrop.classList.remove('open'); checkGrimUpdate(false); } } }),
-            h('button', { className: 'grim-btn', type: 'button', textContent: '💌 Tin tác giả', on: { click: () => { backdrop.classList.remove('open'); openAnnModal(); } } }),
-            h('button', { className: 'grim-btn', type: 'button', textContent: '✉️ Góp ý', on: { click: () => { backdrop.classList.remove('open'); openFeedbackModal(); } } })
-          )
-        );
-
-        const cssInp = h('textarea', {
-          className: 'grim-input', rows: 4,
-          placeholder: 'Tuỳ chọn nâng cao: Dán CSS tuỳ biến thêm (tự lọc mã độc, chặn @import/url()/script)...',
-          style: 'font-family:var(--font-code);font-size:10.5px;resize:vertical;'
-        });
-        cssInp.value = CFG.customCss || '';
-        const impCssOnlyInp = h('input', { type: 'file', accept: 'application/json,.json,.css,text/css', style: 'display:none;', on: { change: e => { if (e.target.files?.[0]) importUniversalBackupFile(e.target.files[0], 'replace'); e.target.value = ''; } } });
-        const customCssCard = h('div', { className: 'grim-card' },
-          h('div', { className: 'grim-card-title' },
-            h('span', {}, '🧩 MÃ THEME (GRIM1) & CUSTOM CSS'),
-            h('button', { className: 'grim-btn on', style: 'padding:2px 8px;font-size:10px;', type: 'button', textContent: '🎟️ Xuất / Nhập Mã', on: { click: () => openThemeCodeModal(() => renderPage()) } })
-          ),
-          cssInp,
-          h('div', { style: 'display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;' },
-            h('button', {
-              className: 'grim-btn on', style: 'flex:1;', type: 'button', textContent: '✓ Áp dụng Custom CSS',
-              on: {
-                click: () => {
-                  const raw = cssInp.value.trim();
-                  if (raw) {
-                    const chk = sanitizeCustomCssPack(raw);
-                    if (!chk.ok) { showToast('⚠️ ' + (chk.warnings[0] || 'CSS chứa cú pháp bị chặn.'), 4200); return; }
-                  }
-                  saveLookSnapshot('Đổi Custom CSS');
-                  CFG.customCss = raw; saveCfg(); refreshAll();
-                  showToast(raw ? '✓ Đã áp dụng Custom CSS an toàn!' : 'Đã xoá Custom CSS.');
-                }
-              }
-            }),
-            h('button', { className: 'grim-btn', type: 'button', style: 'font-size:10px;', textContent: '⬇️ Xuất CSS', on: { click: () => exportUniversalBackup('custom_css') } }),
-            h('button', { className: 'grim-btn', type: 'button', style: 'font-size:10px;', textContent: '📥 Nhập CSS', on: { click: () => impCssOnlyInp.click() } }),
-            h('button', {
-              className: 'grim-btn', type: 'button', textContent: 'Xoá',
-              on: { click: () => { cssInp.value = ''; CFG.customCss = ''; saveCfg(); refreshAll(); showToast('Đã xoá Custom CSS.'); } }
-            })
-          ),
-          impCssOnlyInp
-        );
-        bodyBox.append(customCssCard, backupCard, safeCard, aboutCard);
-      }
-
-      if (activeTab === 'tabAudio') {
-        const soundCard = h('div', { className: 'grim-card' },
-          h('div', { className: 'grim-card-title' },
-            h('span', {}, '🔔 ÂM BÁO 3 GIAI ĐOẠN'),
-            h('button', {
-              className: 'grim-btn' + (CFG.soundOn ? ' on' : ''), style: 'padding:2px 8px;font-size:10px;', 'data-grim-nosnd': '1',
-              textContent: CFG.soundOn ? 'Đang BẬT' : 'Đang TẮT',
-              on: { click: () => { CFG.soundOn = !CFG.soundOn; if (CFG.soundOn) playSound('ui'); saveCfg(); renderPage(); } }
-            })
-          ),
-          h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:8px;' },
-            Object.entries(SOUND_ITEMS).map(([k, lbl]) =>
-              h('button', {
-                className: 'grim-btn' + (CFG.soundType === k ? ' on' : ''), style: 'font-size:10.5px;', 'data-grim-nosnd': '1', textContent: lbl,
-                on: { click: () => { CFG.soundType = k; CFG.soundOn = true; playSound('ui'); setTimeout(() => playSound('finish'), 170); saveCfg(); renderPage(); } }
-              })
-            )
-          ),
-          makeStepperRow('🔊 Âm lượng chuông:', () => Math.round((typeof CFG.soundVol === 'number' ? CFG.soundVol : 0.85) * 100), v => { CFG.soundVol = v / 100; saveCfg(); }, 0, 100, 5, v => v + '%'),
-          h('div', { style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px;' },
-            h('button', { className: 'grim-btn', type: 'button', 'data-grim-nosnd': '1', textContent: '▶ Phím', on: { click: () => { CFG.soundOn = true; playSound('ui'); } } }),
-            h('button', { className: 'grim-btn', type: 'button', 'data-grim-nosnd': '1', textContent: '▶ Gửi', on: { click: () => { CFG.soundOn = true; playSound('send'); } } }),
-            h('button', { className: 'grim-btn', type: 'button', 'data-grim-nosnd': '1', textContent: '▶ Nghĩ', on: { click: () => { CFG.soundOn = true; playSound('think'); } } }),
-            h('button', { className: 'grim-btn', type: 'button', 'data-grim-nosnd': '1', textContent: '▶ Xong', on: { click: () => { CFG.soundOn = true; playSound('finish'); } } })
-          )
-        );
-
-        const voices = getSortedTtsVoices();
-        const voiceSel = h('select', {
-          className: 'grim-select', style: 'margin-bottom:8px;',
-          on: { change: e => { CFG.ttsVoice = e.target.value; saveCfg(); } }
-        },
-          h('option', { value: '', selected: !CFG.ttsVoice, textContent: 'Giọng đọc: Tự động (ưu tiên Tiếng Việt)' }),
-          ...voices.slice(0, 40).map(v => h('option', { value: v.name, selected: CFG.ttsVoice === v.name, textContent: `${v.name} (${v.lang})` }))
-        );
-
-        const ttsCard = h('div', { className: 'grim-card' },
-          h('div', { className: 'grim-card-title' },
-            h('span', {}, '🗣️ ĐỌC GIỌNG NÓI (TTS · 0 TOKEN)'),
-            h('button', {
-              className: 'grim-btn' + (CFG.ttsEnabled ? ' on' : ''), style: 'padding:2px 8px;font-size:10px;',
-              textContent: CFG.ttsEnabled ? 'Đang HIỆN nút' : 'Đang ẨN nút',
-              on: { click: () => { CFG.ttsEnabled = !CFG.ttsEnabled; saveCfg(); scanPage(true); renderPage(); } }
-            })
-          ),
-          TTS_API ? h('div', {},
-            voiceSel,
-            makeStepperRow('🔊 Âm lượng đọc:', () => Math.round((typeof CFG.ttsVol === 'number' ? CFG.ttsVol : 1) * 100), v => { CFG.ttsVol = v / 100; saveCfg(); }, 0, 100, 5, v => v + '%'),
-            makeStepperRow('⏩ Tốc độ đọc:', () => CFG.ttsRate || 1.0, v => { CFG.ttsRate = v; saveCfg(); }, 0.75, 2.0, 0.05, v => v.toFixed(2) + 'x'),
-            makeStepperRow('🎵 Cao độ giọng:', () => CFG.ttsPitch || 1.0, v => { CFG.ttsPitch = v; saveCfg(); }, 0.6, 1.6, 0.05, v => v.toFixed(2)),
-            h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:6px;' },
-              h('button', { className: 'grim-btn on', type: 'button', textContent: '▶ Đọc thử', on: { click: () => speakTextChunks('Xin chào, đây là giọng đọc truyện của Grimoire Classic VN.', null) } }),
-              h('button', { className: 'grim-btn', type: 'button', textContent: '⏹ Dừng đọc', on: { click: () => stopTts() } })
-            ),
-            h('div', { style: 'font-size:10px;opacity:0.75;margin-top:6px;' }, 'Chạm vào khung phản hồi → bấm nút “Đọc” ở góc dưới để nghe đọc trực tiếp.')
-          ) : h('div', { style: 'font-size:11px;opacity:0.78;' }, 'Trình duyệt này chưa hỗ trợ Web Speech TTS.')
-        );
-
-        bodyBox.append(soundCard, ttsCard);
-      }
-      } catch (err) {
-        if (GRIM_DIAG_ERRS.length < 16) GRIM_DIAG_ERRS.push({ ts: Date.now(), mod: 'renderPage', msg: String(err && err.message || err).slice(0, 120) });
-        bodyBox.append(h('div', { className: 'grim-card', style: 'color:#FCA5A5;font-size:11.5px;' }, '⚠️ Lỗi hiển thị tab: ' + (err && err.message ? err.message : err)));
-      }
-    }
-
-    const shell = h('div', { className: 'grim-book-shell' },
-      h('div', { className: 'grim-book-cover' },
-        h('div', { className: 'grim-book-page' },
-          h('div', { className: 'grim-page-head' },
-            pageTitle,
-            h('button', { className: 'grim-close-x', 'aria-label': 'Đóng cài đặt', textContent: '✕', on: { click: () => backdrop.classList.remove('open') } })
-          ),
-          topTabsWrap,
-          bodyBox,
-          h('div', { className: 'grim-page-foot' },
-            h('button', {
-              className: 'grim-save-btn', textContent: '← Lưu & Quay lại Sổ Tay',
-              on: { click: () => { saveCfg(); backdrop.classList.remove('open'); openHub(); } }
-            })
-          )
-        )
-      ),
-      null
-    );
-
-    backdrop.append(shell);
-    backdrop.addEventListener('pointerdown', e => { if (e.target === backdrop) backdrop.classList.remove('open'); });
-    let _lastUiSndTs = 0;
-    document.addEventListener('pointerdown', e => {
-      if (!CFG.soundOn || GRIM_PAUSED) return;
-      const ctl = e.target && e.target.closest ? e.target.closest('#grim-modal-backdrop button, #grim-modal-backdrop summary, #grim-modal-backdrop select, #grim-modal-backdrop input[type="checkbox"], .grim-submodal-backdrop button, #grim-hub-menu button, .pico-qa-panel button, .grim-turn-head button, .grim-turn-foot button, #grim-tap-act button, #grim-zen-bar button, #grim-fab, .pico-qa-fab') : null;
-      if (!ctl || ctl.disabled || ctl.hasAttribute('data-grim-nosnd')) return;
-      const now = Date.now();
-      if (now - _lastUiSndTs < 65) return;
-      _lastUiSndTs = now;
-      playSound('ui');
-    }, { capture: true, passive: true });
-    document.body.append(backdrop);
-
-    const openModal = tabKey => {
-      if (tabKey) switchTab(tabKey);
-      else renderPage();
-      backdrop.classList.add('open');
-    };
-
-    // Hộp điều khiển 4x3 phong cách Cuốn Sổ Grimoire + SVG Vector sắc nét (không bao giờ lỗi font)
-    const makeHubSvg = name => {
-      const NS = 'http://www.w3.org/2000/svg';
-      const s = document.createElementNS(NS, 'svg');
-      s.setAttribute('viewBox', '0 0 24 24');
-      const add = (tag, attrs) => {
-        const n = document.createElementNS(NS, tag);
-        for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
-        s.appendChild(n);
-      };
-      if (name === 'layers') {
-        add('polygon', { points: '12 3 3 8 12 13 21 8 12 3' });
-        add('polyline', { points: '3 13 12 18 21 13' });
-        add('polyline', { points: '3 17.5 12 22 21 17.5' });
-      } else if (name === 'ticket') {
-        add('path', { d: 'M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2.5a1.5 1.5 0 0 0 0 3V16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.5a1.5 1.5 0 0 0 0-3V8z' });
-        add('line', { x1: '9', y1: '6', x2: '9', y2: '18', 'stroke-dasharray': '2 2' });
-      } else if (name === 'palette') {
-        add('circle', { cx: '12', cy: '12', r: '9' });
-        add('circle', { cx: '9', cy: '10', r: '1.2' });
-        add('circle', { cx: '12', cy: '7.5', r: '1.2' });
-        add('circle', { cx: '15.5', cy: '10', r: '1.2' });
-        add('circle', { cx: '14.5', cy: '14.5', r: '1.5' });
-      } else if (name === 'font') {
-        add('path', { d: 'M4 7V5h16v2M12 5v14M9 19h6' });
-      } else if (name === 'cast') {
-        add('rect', { x: '3', y: '5', width: '18', height: '14', rx: '2' });
-        add('circle', { cx: '9', cy: '11', r: '2' });
-        add('path', { d: 'M6 16c.8-1.5 2-2 3-2s2.2.5 3 2M14 10h4M14 14h4' });
-      } else if (name === 'audio') {
-        add('path', { d: 'M11 5L6 9H2v6h4l5 4V5z' });
-        add('path', { d: 'M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12' });
-      } else if (name === 'ttsQuick') {
-        add('path', { d: 'M4 9v6h3l4 3.5V5.5L7 9H4z' });
-        add('path', { d: 'M15 9.5l4 2.5-4 2.5v-5z' });
-      } else if (name === 'zen') {
-        add('path', { d: 'M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2V5z' });
-        add('path', { d: 'M22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8V5z' });
-      } else if (name === 'full') {
-        add('path', { d: 'M8 3H4v4M16 3h4v4M8 21H4v-4M16 21h4v-4' });
-      } else if (name === 'lag') {
-        add('path', { d: 'M4 12h16M8 6l4 4 4-4M8 18l4-4 4 4' });
-      } else if (name === 'pip') {
-        add('rect', { x: '3', y: '5', width: '18', height: '14', rx: '2' });
-        add('rect', { x: '12', y: '11', width: '7', height: '5', rx: '1' });
-      } else if (name === 'book') {
-        add('path', { d: 'M12 3v12M7 10l5 5 5-5M5 20h14' });
-      } else if (name === 'clean') {
-        add('path', { d: 'M3 21l7-7M14 4l6 6-9 9-6-6 9-9zM15 3l6 6' });
-      } else if (name === 'tools') {
-        add('path', { d: 'M4 7h16M4 17h16' });
-        add('circle', { cx: '9', cy: '7', r: '2' });
-        add('circle', { cx: '15', cy: '17', r: '2' });
-      } else if (name === 'fb') {
-        add('rect', { x: '3', y: '5', width: '18', height: '14', rx: '2' });
-        add('path', { d: 'M3 7l9 6 9-6' });
-      } else if (name === 'qOoc') {
-        add('rect', { x: '4', y: '4', width: '16', height: '16', rx: '4' });
-        add('path', { d: 'M13 7l-4 5h3l-1 5 4-5h-3l1-5z' });
-      } else if (name === 'qScrub') {
-        add('path', { d: 'M16 4v16M12 7h4M10 12h6M12 17h4M6 9l2 3-2 3' });
-      } else if (name === 'qTh') {
-        add('path', { d: 'M3 3l18 18M10.5 6.5A5 5 0 0 1 18 11c0 1.4-.6 2.6-1.5 3.5M14.5 16H8a4 4 0 0 1-.8-7.9' });
-      } else if (name === 'cat') {
-        add('path', { d: 'M5 10V5l3.5 2.5A7.5 7.5 0 0 1 15.5 7.5L19 5v5a6.5 6.5 0 0 1-14 0z' });
-        add('circle', { cx: '9.5', cy: '11.5', r: '0.9' });
-        add('circle', { cx: '14.5', cy: '11.5', r: '0.9' });
-        add('path', { d: 'M11 14l1 1 1-1M4 12.5h2M18 12.5h2' });
-      } else if (name === 'kao') {
-        add('circle', { cx: '12', cy: '12', r: '9' });
-        add('circle', { cx: '9', cy: '10', r: '1' });
-        add('circle', { cx: '15', cy: '10', r: '1' });
-        add('path', { d: 'M8.5 14.5c1 1.5 2.2 2 3.5 2s2.5-.5 3.5-2' });
-      } else if (name === 'turnNo') {
-        add('path', { d: 'M9 4L7 20M17 4l-2 16M4 9h16M3 15h16' });
-      } else if (name === 'drafts') {
-        add('path', { d: 'M6 3h9l4 4v14H6V3z' });
-        add('path', { d: 'M14 3v5h5M9 12h6M9 16h4' });
-      } else if (name === 'shareLink') {
-        add('path', { d: 'M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1.5 1.5' });
-        add('path', { d: 'M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1.5-1.5' });
-      } else if (name === 'charLinks') {
-        add('path', { d: 'M4 5h16v14H4z' });
-        add('path', { d: 'M8 9h8M8 13h5' });
-      } else if (name === 'recap') {
-        add('path', { d: 'M12 20c-4-2-6-5-6-9a6 6 0 0 1 12 0c0 4-2 7-6 9z' });
-        add('path', { d: 'M12 4v6M9 7l3-3 3 3' });
-      } else if (name === 'mask') {
-        add('path', { d: 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z' });
-        add('circle', { cx: '12', cy: '12', r: '2.5' });
-      } else if (name === 'upd') {
-        add('path', { d: 'M21 12a9 9 0 1 1-2.64-6.36' });
-        add('path', { d: 'M21 3v6h-6' });
-      }
-      return s;
-    };
-
-    const hubTiles = {};
-    const HUB_CATALOG = {
-      zen:       { ico: 'zen',       lbl: 'Đọc truyện',   tip: 'Bật/tắt chế độ Đọc truyện (Zen)', toggle: true,  fn: toggleZenMode },
-      lag:       { ico: 'lag',       lbl: 'Gọn luồng',    tip: 'Bật/tắt Gọn luồng chống lag', toggle: true,  fn: () => { const next = !(CFG.antiLag || antiLagSessionAuto); CFG.antiLag = next; antiLagSessionAuto = false; antiLagUserDisabled = !next; antiLagExtra = 0; antiLagTempAll = false; saveCfg(); applyAntiLag(); updateHubTileStates(); showToast(next ? `Đã gọn luồng, giữ ${CFG.antiLagKeep} tin mới nhất.` : 'Đã tắt Gọn luồng.'); } },
-      book:      { ico: 'book',      lbl: 'Đóng sách',    tip: 'Xuất truyện PDF / EPUB / TXT', toggle: false, fn: openExportBookModal },
-      pip:       { ico: 'pip',       lbl: 'Giữ phiên',    tip: 'Mở cửa sổ Mèo PiP giữ tab', toggle: true,  fn: togglePiP },
-      clean:     { ico: 'clean',     lbl: 'Dọn token',    tip: 'Dọn khối Thinking & Xóa lượt chat theo khoảng', toggle: false, fn: openThinkingCleanerModal },
-      full:      { ico: 'full',      lbl: 'Toàn cảnh',    tip: 'Bật/tắt Toàn màn hình', toggle: true,  fn: toggleFullscreen },
-      qOoc:      { ico: 'qOoc',      lbl: 'Nút Shortcut', tip: 'Bật/tắt nút nổi Shortcut', toggle: true,  fn: () => { CFG.showOocBar = !CFG.showOocBar; saveCfg(); refreshAll(); ensureOocDock(); updateHubTileStates(); showToast(CFG.showOocBar ? 'Đã bật nút Shortcut.' : 'Đã tắt nút Shortcut.'); } },
-      kao:       { ico: 'kao',       lbl: 'Kaomoji',      tip: 'Mở bảng Kaomoji riêng (769 mẫu)', toggle: false, fn: () => { toggleKaoPanel(document.getElementById('grim-kao-quick-btn')); } },
-      qScrub:    { ico: 'qScrub',    lbl: 'Thanh trượt',  tip: 'Đổi chế độ Thanh trượt hội thoại', toggle: true,  fn: () => { const seq = ['off', 'mobile', 'both']; CFG.scrubberMode = seq[(seq.indexOf(CFG.scrubberMode) + 1) % 3]; CFG.showMobileScrubber = CFG.scrubberMode !== 'off'; saveCfg(); ensureMobileScrubber(); updateHubTileStates(); showToast(`Thanh trượt: ${CFG.scrubberMode}`); } },
-      qTh:       { ico: 'qTh',       lbl: 'Ẩn Thought',   tip: 'Ẩn/hiện khối suy nghĩ của AI', toggle: true,  fn: () => { CFG.hideThinking = !CFG.hideThinking; saveCfg(); applyZenState(); scanPage(true); updateHubTileStates(); } },
-      turnNo:    { ico: 'turnNo',    lbl: 'Số đếm chat',  tip: 'Bật/tắt bộ đếm số phản hồi (No.)', toggle: true,  fn: () => { CFG.showTurnNo = !CFG.showTurnNo; saveCfg(); refreshAll(); scanPage(true); updateHubTileStates(); showToast(CFG.showTurnNo ? 'Đã bật số đếm chat.' : 'Đã tắt số đếm chat.'); } },
-      drafts:    { ico: 'drafts',    lbl: 'Bản nháp',     tip: 'Mở kho Bản nháp đã lưu', toggle: false, fn: openDraftsModal },
-      charLinks: { ico: 'charLinks', lbl: 'Link & Gmail', tip: 'Kho Link Char & Sổ Chat theo Gmail', toggle: false, fn: openCharLinksModal },
-      recap:     { ico: 'recap',     lbl: 'Chuyển sinh',  tip: 'Ký ức & Gói Chuyển Sinh sang phiên mới', toggle: false, fn: openRecapRebornModal },
-      mask:      { ico: 'mask',      lbl: 'Che mắt',      tip: 'Che nhanh màn hình bằng trang tài liệu (Alt+M)', toggle: false, fn: () => toggleBossMask(true) },
-      shareLink: { ico: 'shareLink', lbl: 'Share link',   tip: 'Mở file prompt này trên Drive để chia sẻ', toggle: false, fn: () => { const cid = getChatId(); if (!cid || cid === 'root' || cid === 'new_chat') { showToast('Prompt này chưa lưu lên Drive — hãy bấm Lưu trước.'); return; } window.open(`https://drive.google.com/file/d/${encodeURIComponent(cid)}/view`, '_blank', 'noopener,noreferrer'); } },
-      upd:       { ico: 'upd',       lbl: 'Cập nhật',     tip: 'Kiểm tra bản mới từ GitHub', toggle: false, fn: () => checkGrimUpdate(false) }
-    };
-
-    const mkHubTile = (id, ico, lbl, tip, fn, keepOpen = false) => {
-      const btn = h('button', {
-        className: 'grim-hub-tile', type: 'button', title: tip || lbl, 'aria-label': tip || lbl,
-        on: { click: e => { e.stopPropagation(); if (!keepOpen) closeHub(); fn(); } }
-      },
-        h('span', { className: 'grim-hub-ic' }, makeHubSvg(ico)),
-        h('span', { className: 'grim-hub-lbl' }, lbl)
-      );
-      hubTiles[id] = btn;
-      return btn;
-    };
-
-    const pinRow = h('div', { className: 'grim-hub-pins' });
-    const renderPinnedRow = () => {
-      pinRow.replaceChildren();
-      const ids = (Array.isArray(CFG.pinnedHub) ? CFG.pinnedHub : ALL_HUB_PINS).filter(k => HUB_CATALOG[k]);
-      const cols = ids.length <= 3 ? Math.max(2, ids.length) : 4;
-      pinRow.style.setProperty('grid-template-columns', `repeat(${cols}, minmax(0, 1fr))`, 'important');
-      ids.forEach(k => {
-        const it = HUB_CATALOG[k];
-        pinRow.append(mkHubTile(k, it.ico, it.lbl, it.tip, it.fn, it.toggle));
-      });
-      updateHubTileStates();
-    };
-
-    const openPinPicker = () => {
-      const keys = Object.keys(HUB_CATALOG);
-      const cur = new Set((CFG.pinnedHub || ALL_HUB_PINS).filter(k => HUB_CATALOG[k]));
-      const box = h('div', { className: 'grim-submodal-backdrop open', 'data-pico': '1' });
-      const list = h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:6px;' });
-      const draw = () => {
-        list.replaceChildren(...keys.map(k => {
-          const on = cur.has(k);
-          return h('button', {
-            className: 'grim-btn' + (on ? ' on' : ''), type: 'button',
-            textContent: (on ? '✓ ' : '') + HUB_CATALOG[k].lbl,
-            on: {
-              click: () => {
-                if (on) { if (cur.size <= 2) { showToast('Giữ tối thiểu 2 nút ghim.'); return; } cur.delete(k); }
-                else cur.add(k);
-                draw();
-              }
-            }
-          });
-        }));
-      };
-      draw();
-      box.append(h('div', { className: 'grim-book-shell', style: 'width:min(400px,94vw);' },
-        h('div', { className: 'grim-book-cover' },
-          h('div', { className: 'grim-book-page' },
-            h('div', { className: 'grim-page-head' },
-              h('span', {}, 'Chọn / Rút gọn nút Ghim nhanh'),
-              h('button', { className: 'grim-close-x', textContent: '×', on: { click: () => box.remove() } })
-            ),
-            h('div', { className: 'grim-page-body' },
-              h('div', { style: 'display:flex;gap:5px;' },
-                h('button', { className: 'grim-btn', type: 'button', style: 'flex:1;font-size:10.5px;', textContent: 'Hiện đầy đủ', on: { click: () => { keys.forEach(k => cur.add(k)); draw(); } } }),
-                h('button', { className: 'grim-btn', type: 'button', style: 'flex:1;font-size:10.5px;', textContent: 'Rút gọn 4 nút', on: { click: () => { cur.clear(); ['zen', 'lag', 'book', 'pip'].forEach(k => cur.add(k)); draw(); } } })
-              ),
-              list
-            ),
-            h('div', { className: 'grim-page-foot' },
-              h('button', {
-                className: 'grim-save-btn', textContent: 'Lưu nút ghim',
-                on: { click: () => { CFG.pinnedHub = keys.filter(k => cur.has(k)); saveCfg(); renderPinnedRow(); box.remove(); showToast('✓ Đã cập nhật nút ghim.'); } }
-              })
-            )
-          )
-        )
-      ));
-      box.addEventListener('pointerdown', e => { if (e.target === box) box.remove(); });
-      document.body.append(box);
-    };
-
-    const hubMenu = h('div', { id: 'grim-hub-menu', 'data-pico': '1', role: 'dialog', 'aria-label': 'Grimoire Hub' },
-      h('div', { className: 'grim-hub-page' },
-        h('div', { className: 'grim-hub-head' },
-          h('span', { className: 'grim-hub-brand' }, (SKIN_META[CFG.skin] || SKIN_META.grimoire).brand),
-          h('div', { className: 'grim-hub-nav' },
-            h('button', { className: 'grim-hub-pill', type: 'button', title: 'Tìm trong chat (Ctrl+Shift+F)', textContent: 'Tìm', on: { click: () => { closeHub(); openChatSearchBar(); } } }),
-            h('button', { className: 'grim-hub-pill', type: 'button', title: 'Lên đầu truyện', textContent: '↑ Đầu', on: { click: () => { closeHub(); scrollChatEdge('top'); } } }),
-            h('button', { className: 'grim-hub-pill', type: 'button', title: 'Xuống cuối truyện', textContent: '↓ Cuối', on: { click: () => { closeHub(); scrollChatEdge('bottom'); } } }),
-            h('button', { className: 'grim-hub-pill', type: 'button', 'aria-label': 'Đóng', textContent: '×', on: { click: () => closeHub() } })
-          )
-        ),
-        h('div', { className: 'grim-hub-sec-lbl' },
-          h('span', {}, 'GHIM NHANH'),
-          h('button', { className: 'grim-hub-pill', type: 'button', style: 'padding:1px 7px;font-size:9px;', textContent: 'Rút gọn', on: { click: () => { closeHub(); openPinPicker(); } } })
-        ),
-        pinRow,
-        h('div', { className: 'grim-hub-sec-lbl' }, h('span', {}, 'CÀI ĐẶT')),
-        h('div', { className: 'grim-hub-grid', style: 'grid-template-columns:repeat(4,minmax(0,1fr))!important;' },
-          mkHubTile('skinTab', 'layers', 'Theme', 'Chọn Skin (4-in-1), Mã Theme & Bố cục PC/Mobile', () => openModal('tabTheme')),
-          mkHubTile('theme', 'palette', 'Giao diện', 'Bảng màu, khung & ảnh nền của Skin đang dùng', () => openModal('tab1')),
-          mkHubTile('font', 'font', 'Chữ & Màu', 'Font, cỡ chữ, màu nhấn & thoại', () => openModal('tab3')),
-          mkHubTile('cast', 'cast', 'Hồ sơ', 'Tên, avatar & thư viện nhân vật', () => openModal('tab2')),
-          mkHubTile('audio', 'audio', 'Âm thanh', 'Chuông báo & đọc giọng nói TTS', () => openModal('tabAudio')),
-          mkHubTile('tools', 'tools', 'Tiện ích', 'Chống lag, Bản nháp, Bookmark & Mục lục', () => openModal('tab4')),
-          mkHubTile('themeCode', 'ticket', 'Mã Theme', 'Xuất & nhập nhanh mã chia sẻ GRIM1', () => openThemeCodeModal()),
-          mkHubTile('sys', 'fb', 'Hệ thống', 'Sao lưu JSON, Safe Mode, Cập nhật, Góp ý', () => openModal('tabSys'))
-        ),
-        h('div', { className: 'grim-hub-foot' },
-          h('span', { id: 'grim-hub-stat' }, _lastReadStatsText || `v${APP_VER}`),
-          h('span', {}, `v${APP_VER} · ${GRIM_AUTHOR}`)
-        )
-      )
-    );
-    document.body.append(hubMenu);
-    renderPinnedRow();
-
-    let hubOpen = false;
-    function openHub() {
-      hubOpen = true;
-      primePiP();
-      updateReadingStatsUI();
-      updateHubTileStates();
-      hubMenu.classList.add('is-open');
-      requestAnimationFrame(placeHub);
-    }
-    function closeHub() {
-      hubOpen = false;
-      hubMenu.classList.remove('is-open');
-    }
-    function placeHub() {
-      if (getEffectiveLayout() === 'mobile') {
-        hubMenu.style.removeProperty('left');
-        hubMenu.style.removeProperty('top');
-        return;
-      }
-      const mw = hubMenu.offsetWidth || Math.min(368, window.innerWidth - 20);
-      const mh = hubMenu.offsetHeight || 360;
-      const fx = clamp(Math.round((window.innerWidth - mw) / 2), 10, Math.max(10, window.innerWidth - mw - 10));
-      const fy = clamp(Math.round((window.innerHeight - mh) / 2), 10, Math.max(10, window.innerHeight - mh - 10));
-      hubMenu.style.setProperty('left', fx + 'px', 'important');
-      hubMenu.style.setProperty('top', fy + 'px', 'important');
-    }
-
-    window.__grimUpdateHubStates = () => {
-      if (hubTiles.zen) hubTiles.zen.classList.toggle('is-on', !!CFG.zenMode);
-      if (hubTiles.full) hubTiles.full.classList.toggle('is-on', isFullscreenActive());
-      if (hubTiles.lag) hubTiles.lag.classList.toggle('is-on', !!(CFG.antiLag || antiLagSessionAuto));
-      if (hubTiles.pip) hubTiles.pip.classList.toggle('is-pip-on', isPiPActive());
-      if (hubTiles.qOoc) hubTiles.qOoc.classList.toggle('is-on', !!CFG.showOocBar);
-      if (hubTiles.qScrub) hubTiles.qScrub.classList.toggle('is-on', CFG.scrubberMode !== 'off');
-      if (hubTiles.qTh) hubTiles.qTh.classList.toggle('is-on', !!CFG.hideThinking);
-      if (hubTiles.turnNo) hubTiles.turnNo.classList.toggle('is-on', !!CFG.showTurnNo);
-    };
-
-    const toggleHub = () => {
-      if (hubOpen) closeHub();
-      else openHub();
-    };
-
-    document.addEventListener('pointerdown', e => {
-      if (hubOpen && !e.target.closest('#grim-hub-menu, #grim-fab')) closeHub();
-    }, true);
-
-    const fab = h('button', { id: 'grim-fab', type: 'button', title: 'Mở bảng điều khiển Grimoire VN (Kéo để di chuyển)' });
-    attachDrag(
-      fab, fab,
-      () => ({ x: CFG.fabX, y: CFG.fabY }),
-      (x, y, save) => { CFG.fabX = x; CFG.fabY = y; if (save) saveCfg(); },
-      toggleHub
-    );
-    document.body.append(fab);
-
-    return openModal;
-  }
-
-
-  // ==================== 17B. MODULE v3.2.6: MOBILE LIGHT-DARK GUARD, LINK & GMAIL LOG, SWIPE, OOC AUTO-CLEAN, PNG EXPORT, RECAP/REBORN & BOSS MASK ====================
-
-  // --- 17B.1. Chặn trình duyệt Mobile ép màu tối (light-dark() & color-scheme guard) ---
-  let _ldFixStyle = null, _ldFixSig = '';
-  function resolveLightDarkArgs(cssText) {
-    let out = '', i = 0;
-    while (i < cssText.length) {
-      const idx = cssText.indexOf('light-dark(', i);
-      if (idx < 0) { out += cssText.slice(i); break; }
-      out += cssText.slice(i, idx);
-      let depth = 0, q = '', start = idx + 11, splitAt = -1, endAt = -1;
-      for (let j = idx + 10; j < cssText.length; j++) {
-        const ch = cssText[j];
-        if (q) { if (ch === '\\') { j++; continue; } if (ch === q) q = ''; continue; }
-        if (ch === '"' || ch === "'") { q = ch; continue; }
-        if (ch === '(') depth++;
-        else if (ch === ')') {
-          depth--;
-          if (depth === 0) { endAt = j; break; }
-        } else if (ch === ',' && depth === 1 && splitAt < 0) {
-          splitAt = j;
-        }
-      }
-      if (endAt < 0 || splitAt < 0) { out += cssText.slice(idx); break; }
-      const lightPart = cssText.slice(start, splitAt).trim();
-      out += resolveLightDarkArgs(lightPart);
-      i = endAt + 1;
-    }
-    return out;
-  }
-  function syncMobileLightGuard() {
-    const head = document.head;
-    if (!head) return;
-    let csMeta = document.getElementById('grim-cs-meta');
-    let drMeta = document.getElementById('grim-dr-lock');
-    if (CFG.mode !== 'light' && CFG.mode !== 'dark') {
-      if (csMeta) csMeta.remove();
-      if (drMeta) drMeta.remove();
-      if (_ldFixStyle) { _ldFixStyle.remove(); _ldFixStyle = null; _ldFixSig = ''; }
-      if (document.body) document.body.style.removeProperty('color-scheme');
-      return;
-    }
-    const isDark = CFG.mode === 'dark';
-    const osDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    const csVal = isDark ? 'dark' : 'only light';
-    if (!csMeta) { csMeta = h('meta', { id: 'grim-cs-meta', name: 'color-scheme' }); head.prepend(csMeta); }
-    if (csMeta.getAttribute('content') !== csVal) csMeta.setAttribute('content', csVal);
-    if (!drMeta) { drMeta = h('meta', { id: 'grim-dr-lock', name: 'darkreader-lock' }); head.append(drMeta); }
-    if (document.body) document.body.style.setProperty('color-scheme', csVal, 'important');
-    [document.documentElement, document.body].forEach(el => {
-      if (el && /invert/i.test(getComputedStyle(el).filter || '')) el.style.setProperty('filter', 'none', 'important');
-    });
-    if (!isDark && osDark) {
-      const sheets = Array.from(document.styleSheets || []);
-      const sig = String(sheets.length);
-      if (sig === _ldFixSig && _ldFixStyle && _ldFixStyle.isConnected) return;
-      _ldFixSig = sig;
-      const rulesOut = [];
-      const walkRules = list => {
-        for (let i = 0; i < list.length; i++) {
-          const r = list[i];
-          try {
-            if (r.style && r.selectorText && r.style.cssText.includes('light-dark(')) {
-              const decls = r.style.cssText.split(';').map(s => s.trim()).filter(s => s.includes('light-dark(')).map(resolveLightDarkArgs);
-              if (decls.length) rulesOut.push(`${r.selectorText}{${decls.join(';')}}`);
-            } else if (r.cssRules && r.cssRules.length) {
-              walkRules(r.cssRules);
-            }
-          } catch (e) {}
-        }
-      };
-      for (const sh of sheets) {
-        if (sh.ownerNode === _ldFixStyle || sh.ownerNode === styleNode) continue;
-        try { if (sh.cssRules) walkRules(sh.cssRules); } catch (e) {}
-      }
-      if (rulesOut.length) {
-        if (!_ldFixStyle) { _ldFixStyle = h('style', { id: 'grim-ld-fix' }); head.append(_ldFixStyle); }
-        _ldFixStyle.textContent = rulesOut.join('\n');
-      }
-    } else if (_ldFixStyle) {
-      _ldFixStyle.remove();
-      _ldFixStyle = null;
-      _ldFixSig = '';
-    }
-  }
 
   // --- 17B.2. Kho Link Char & Sổ Chat theo nhiều Gmail (Cross-Account via GM Store) ---
   let _charLinksCache = null, _gmailChatsCache = null, _gmailLastPath = '', _gmailLastScanKey = '', _charLinkUiRefresh = null;
@@ -19648,2136 +12221,2853 @@ p{text-indent:1.2em;margin:0 0 .85em;text-align:justify}
     renderCharLinkPanel(wrap, false);
   }
 
-  // --- 17B.3. Lướt bản tạo lại (Swipe < 1/3 > — gọn nhẹ, chỉ hiện khi turn có >= 2 bản) ---
-  let _swipeChatId = '', _swipeMap = {}, _swipePendingKey = '';
 
-  function loadSwipeForChat() {
-    const cid = getChatId();
-    if (cid === _swipeChatId) return _swipeMap;
-    _swipeChatId = cid;
-    _swipePendingKey = '';
-    if (!cid || cid === 'root' || cid === 'new_chat') { _swipeMap = {}; return _swipeMap; }
-    const raw = Store.get('grim_swipe_v1:' + cid, {});
-    _swipeMap = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
-    return _swipeMap;
-  }
-  function saveSwipeForChat() {
-    const cid = _swipeChatId || getChatId();
-    if (!cid || cid === 'root' || cid === 'new_chat') return;
-    const clean = {};
-    for (const [k, rec] of Object.entries(_swipeMap)) {
-      if (rec && Array.isArray(rec.v) && rec.v.length >= 2) {
-        clean[k] = { a: clamp(rec.a | 0, 0, rec.v.length - 1), r: clamp(rec.r | 0, 0, rec.v.length - 1), v: rec.v.slice(-20) };
-      }
-    }
-    if (Object.keys(clean).length) {
-      Store.set('grim_swipe_v1:' + cid, clean);
-      let idx = Store.get('grim_swipe_idx_v1', []);
-      if (!Array.isArray(idx)) idx = [];
-      idx = idx.filter(x => x !== cid);
-      idx.unshift(cid);
-      while (idx.length > 30) {
-        const oldCid = idx.pop();
-        try { if (typeof GM_deleteValue === 'function') GM_deleteValue('grim_swipe_v1:' + oldCid); } catch (e) {}
-        try { localStorage.removeItem('grim_swipe_v1:' + oldCid); } catch (e) {}
-      }
-      Store.set('grim_swipe_idx_v1', idx);
-    }
-  }
-  function getSwipeTurnKey(turn) {
-    if (!turn) return '';
-    if (turn.id && turn.id.length > 4) return turn.id;
-    const all = Array.from(document.querySelectorAll('ms-chat-turn'));
-    return 'idx:' + all.indexOf(turn);
-  }
-  function swipeSnapshotBeforeRerun(turn) {
-    if (CFG.swipeEnabled === false || !turn) return;
-    loadSwipeForChat();
-    const k = getSwipeTurnKey(turn);
-    if (!k) return;
-    const md = extractTurnMarkdown(turn);
-    const blocked = !md && /prohibited|blocked|vi phạm|bị chặn/i.test(turn.textContent || '');
-    if (!md && !blocked) return;
-    const fp = blocked ? 'blk' : grimFnvHash(md.toLowerCase().replace(/\s+/g, ''));
-    let rec = _swipeMap[k];
-    if (!rec || !Array.isArray(rec.v)) rec = { v: [], a: 0, r: 0 };
-    if (!rec.v.some(x => x.fp === fp)) {
-      rec.v.push({ m: md, fp, blocked: !!blocked });
-      if (rec.v.length > 20) rec.v.shift();
-    }
-    rec.a = rec.r = rec.v.length - 1;
-    _swipeMap[k] = rec;
-    _swipePendingKey = k;
-    clearSwipePreview(turn);
-  }
-  function swipeCaptureAfterGen() {
-    if (CFG.swipeEnabled === false || !_swipePendingKey) return;
-    loadSwipeForChat();
-    const k = _swipePendingKey;
-    _swipePendingKey = '';
-    const rec = _swipeMap[k];
-    if (!rec || !Array.isArray(rec.v)) return;
-    const turns = Array.from(document.querySelectorAll('ms-chat-turn'));
-    const turn = turns.find(t => getSwipeTurnKey(t) === k) || turns[turns.length - 1];
-    if (!turn || turn.classList.contains('pico-user')) return;
-    const md = extractTurnMarkdown(turn);
-    const blocked = !md && /prohibited|blocked|vi phạm|bị chặn/i.test(turn.textContent || '');
-    if (!md && !blocked) return;
-    const fp = blocked ? 'blk' : grimFnvHash(md.toLowerCase().replace(/\s+/g, ''));
-    const exIdx = blocked ? -1 : rec.v.findIndex(x => x.fp === fp);
-    if (exIdx >= 0) {
-      rec.v[exIdx] = { m: md, fp, blocked: false };
-      rec.a = rec.r = exIdx;
-    } else {
-      rec.v.push({ m: md, fp, blocked: !!blocked });
-      if (rec.v.length > 20) rec.v.shift();
-      rec.a = rec.r = rec.v.length - 1;
-    }
-    saveSwipeForChat();
-    syncTurnSwipeBadge(turn);
-  }
-
-  function renderBasicMdToFrag(mdText) {
-    const frag = document.createDocumentFragment();
-    const lines = String(mdText || '').replace(/\r\n?/g, '\n').split('\n');
-    let i = 0;
-    const appendInline = (parent, line) => {
-      const re = /(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`\n]+`|“[^”]+”|"[^"]+")/g;
-      let last = 0, m;
-      while ((m = re.exec(line)) !== null) {
-        if (m.index > last) parent.append(document.createTextNode(line.slice(last, m.index)));
-        const tok = m[0];
-        if (tok.startsWith('**')) parent.append(h('strong', {}, tok.slice(2, -2)));
-        else if (tok.startsWith('*')) parent.append(h('em', {}, tok.slice(1, -1)));
-        else if (tok.startsWith('`')) parent.append(h('code', {}, tok.slice(1, -1)));
-        else parent.append(h('span', { className: 'pico-quote' }, tok));
-        last = m.index + tok.length;
-      }
-      if (last < line.length) parent.append(document.createTextNode(line.slice(last)));
-    };
-    while (i < lines.length) {
-      const ln = lines[i];
-      if (!ln.trim()) { i++; continue; }
-      if (/^\s*```/.test(ln)) {
-        const codeLines = [];
-        i++;
-        while (i < lines.length && !/^\s*```/.test(lines[i])) { codeLines.push(lines[i]); i++; }
-        i++;
-        frag.append(h('pre', {}, h('code', {}, codeLines.join('\n'))));
-        continue;
-      }
-      if (/^#{1,4}\s+/.test(ln)) {
-        const lvl = ln.match(/^(#{1,4})/)[1].length;
-        const hd = document.createElement('h' + lvl);
-        appendInline(hd, ln.replace(/^#{1,4}\s+/, ''));
-        frag.append(hd);
-        i++;
-        continue;
-      }
-      if (/^\s*>\s?/.test(ln)) {
-        const bq = h('blockquote', {});
-        while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
-          const p = h('p', {});
-          appendInline(p, lines[i].replace(/^\s*>\s?/, ''));
-          bq.append(p);
-          i++;
+  // --- 16B.4. Tìm kiếm trong hội thoại (Không dấu tiếng Việt, Ctrl+Shift+F) ---
+  let searchBarEl = null, searchPrevScroll = null;
+  function openChatSearchBar() {
+    if (GRIM_PAUSED) return;
+    if (!searchBarEl) {
+      let roleFilter = 'all'; // 'all' | 'user' | 'ai'
+      const inp = h('input', {
+        className: 'grim-input', type: 'search', placeholder: 'Tìm trong chat (không cần dấu)…', 'aria-label': 'Tìm kiếm trong cuộc trò chuyện'
+      });
+      const statSpan = h('span', { style: 'font-size:10.5px;opacity:0.8;white-space:nowrap;' }, 'DOM hiện có');
+      const listBox = h('div', { className: 'grim-search-list' });
+      const roleBtns = {};
+      const mkRole = (k, lbl) => {
+        const b = h('button', {
+          className: 'grim-btn' + (roleFilter === k ? ' on' : ''), type: 'button', style: 'padding:3px 7px;font-size:10px;',
+          textContent: lbl,
+          on: { click: () => { roleFilter = k; Object.entries(roleBtns).forEach(([id, el]) => el.classList.toggle('on', id === k)); runSearch(); } }
+        });
+        roleBtns[k] = b; return b;
+      };
+      const runSearch = () => {
+        listBox.replaceChildren();
+        const q = normViKey(inp.value);
+        const turns = Array.from(document.querySelectorAll('ms-chat-turn')).filter(t => !t.classList.contains('pico-thought-only'));
+        if (!q) {
+          statSpan.textContent = `Quét ${turns.length} lượt đã tải`;
+          return;
         }
-        frag.append(bq);
-        continue;
-      }
-      const p = h('p', {});
-      appendInline(p, ln);
-      frag.append(p);
-      i++;
+        const hits = [];
+        const names = getCurrentNames();
+        turns.forEach((t, idx) => {
+          const isU = t.classList.contains('pico-user') || !!t.querySelector('.chat-turn-container.user, [data-turn-role="User"]');
+          if (roleFilter === 'user' && !isU) return;
+          if (roleFilter === 'ai' && isU) return;
+          const nodes = Array.from(t.querySelectorAll('ms-text-chunk, ms-cmark-node')).filter(n => !n.closest(THOUGHT_ALL_SEL) && !n.closest('[data-pico]'));
+          const raw = nodes.map(n => n.textContent || '').join(' ').replace(/\s+/g, ' ').trim();
+          if (!raw) return;
+          // Ánh xạ vị trí chuẩn hóa -> vị trí thật trong chuỗi gốc để trích đoạn không bị lệch dấu/khoảng trắng
+          let nRaw = '';
+          const idxMap = [];
+          for (let ci = 0; ci < raw.length; ci++) {
+            const piece = raw[ci].normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9\s]/g, '');
+            for (let pi = 0; pi < piece.length; pi++) {
+              nRaw += piece[pi];
+              idxMap.push(ci);
+            }
+          }
+          const pos = nRaw.indexOf(q);
+          if (pos >= 0) {
+            const origStart = idxMap[pos] ?? 0;
+            const origEnd = (idxMap[Math.min(idxMap.length - 1, pos + q.length - 1)] ?? origStart) + 1;
+            const snipStart = Math.max(0, origStart - 30);
+            const snipEnd = Math.min(raw.length, Math.max(snipStart + 115, origEnd + 55));
+            const snip = (snipStart > 0 ? '…' : '') + raw.slice(snipStart, snipEnd) + (snipEnd < raw.length ? '…' : '');
+            hits.push({ turn: t, idx, isU, role: isU ? names.u : names.a, snip });
+          }
+        });
+        statSpan.textContent = `${hits.length} kết quả / ${turns.length} lượt đã tải`;
+        if (!hits.length) {
+          listBox.append(h('div', { style: 'font-size:11px;opacity:0.75;text-align:center;padding:8px;' }, 'Không tìm thấy trong các lượt đã tải trong DOM.'));
+          return;
+        }
+        hits.slice(0, 60).forEach(hit => {
+          listBox.append(h('button', {
+            type: 'button', className: 'grim-search-hit',
+            on: {
+              click: () => {
+                if (hit.turn.classList.contains('grim-collapsed')) { antiLagExtra = 99999; applyAntiLag(); }
+                const sc = getScrollParent(hit.turn);
+                scrollToTurnEl(hit.turn, sc);
+                document.querySelectorAll('ms-chat-turn.grim-find-flash').forEach(x => x.classList.remove('grim-find-flash'));
+                hit.turn.classList.add('grim-find-flash');
+                setTimeout(() => hit.turn.classList.remove('grim-find-flash'), 2200);
+              }
+            }
+          }, h('b', {}, `#${hit.idx + 1} · ${hit.role}`), hit.snip));
+        });
+      };
+      inp.addEventListener('input', runSearch);
+      const closeSearch = (restorePos = false) => {
+        searchBarEl.classList.remove('is-open');
+        if (restorePos && searchPrevScroll) {
+          const { sc, y } = searchPrevScroll;
+          if (sc === document.documentElement || sc === document.body) window.scrollTo({ top: y, behavior: 'smooth' });
+          else if (sc && sc.isConnected) sc.scrollTo({ top: y, behavior: 'smooth' });
+        }
+      };
+      searchBarEl = h('div', { id: 'grim-search-bar', 'data-pico': '1', role: 'search' },
+        h('div', { style: 'display:flex;gap:5px;align-items:center;' },
+          inp,
+          h('button', { className: 'grim-btn', type: 'button', style: 'padding:4px 8px;font-size:10px;flex:none;', title: 'Quay lại vị trí trước khi tìm', textContent: '↩️', on: { click: () => closeSearch(true) } }),
+          h('button', { className: 'grim-close-x', type: 'button', textContent: '✕', on: { click: () => closeSearch(false) } })
+        ),
+        h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;' },
+          h('div', { style: 'display:flex;gap:4px;' }, mkRole('all', 'Tất cả'), mkRole('ai', 'AI'), mkRole('user', 'User')),
+          statSpan
+        ),
+        h('div', { style: 'font-size:9.5px;opacity:0.68;' }, 'Chỉ tìm trong nội dung hội thoại đã được tải trong DOM hiện tại.'),
+        listBox
+      );
+      searchBarEl._focusInp = () => { inp.focus(); inp.select(); runSearch(); };
+      document.body.append(searchBarEl);
     }
-    return frag;
+    const turns = getNavigableTurns();
+    const sc = getScrollParent(turns[0] || null);
+    searchPrevScroll = { sc, y: (sc === document.documentElement || sc === document.body) ? window.scrollY : (sc ? sc.scrollTop : 0) };
+    searchBarEl.classList.add('is-open');
+    setTimeout(() => searchBarEl._focusInp && searchBarEl._focusInp(), 30);
   }
 
-  function clearSwipePreview(turn) {
-    if (!turn) return;
-    turn.removeAttribute('data-grim-swapped');
-    turn.querySelectorAll('[data-grim-swapped-host]').forEach(el => el.removeAttribute('data-grim-swapped-host'));
-    turn.querySelectorAll('.grim-swipe-view').forEach(el => el.remove());
+
+  // --- Thanh tiến độ đọc 2px & Thống kê từ/phút đọc ---
+  let _lastReadStatsText = '';
+  let _readStatTm = 0;
+  function trackReadingProgress() {
+    if (GRIM_PAUSED) return;
+    const turns = getNavigableTurns();
+    if (!turns.length) return;
+    const sc = getScrollParent(turns[0]);
+    const isDoc = (sc === document.documentElement || sc === document.body);
+    const maxS = isDoc ? Math.max(1, document.documentElement.scrollHeight - window.innerHeight) : Math.max(1, sc.scrollHeight - sc.clientHeight);
+    const curS = isDoc ? window.scrollY : sc.scrollTop;
+    const pct = clamp(Math.round((curS / maxS) * 100), 0, 100);
+    let prog = document.getElementById('grim-read-prog');
+    if (!prog && document.body) {
+      prog = h('div', { id: 'grim-read-prog', 'data-pico': '1', 'aria-hidden': 'true' }, h('i', {}));
+      document.body.append(prog);
+    }
+    if (prog && prog.firstElementChild) prog.firstElementChild.style.width = pct + '%';
+    clearTimeout(_readStatTm);
+    _readStatTm = setTimeout(updateReadingStatsUI, 900);
   }
-  function showSwipeVariant(turn, idx) {
-    loadSwipeForChat();
-    const k = getSwipeTurnKey(turn);
-    const rec = _swipeMap[k];
-    if (!rec || !rec.v[idx]) return;
-    rec.a = idx;
-    if (idx === rec.r) {
-      clearSwipePreview(turn);
-    } else {
-      const host = turn.querySelector('ms-cmark-node:not(ms-thought-chunk *)') || turn.querySelector('ms-text-chunk:not(ms-thought-chunk *)') || turn.querySelector('.turn-content');
-      if (host) {
-        clearSwipePreview(turn);
-        turn.setAttribute('data-grim-swapped', '1');
-        host.setAttribute('data-grim-swapped-host', '1');
-        const vObj = rec.v[idx];
-        const view = h('div', { className: 'grim-swipe-view', 'data-pico': '1' });
-        if (vObj.blocked) {
-          view.append(h('p', { style: 'opacity:0.8;font-style:italic;' }, '⚠️ Lượt tạo lại này bị AI Studio chặn (Prohibited content). Hãy bấm ‹ › để xem bản khác.'));
-        } else {
-          view.append(renderBasicMdToFrag(vObj.m));
-        }
-        host.append(view);
+  function computeReadingStats() {
+    const all = Array.from(document.querySelectorAll('ms-chat-turn')).filter(t => !t.classList.contains('pico-thought-only') && !t.classList.contains('grim-is-thought'));
+    let words = 0;
+    for (let i = 0; i < all.length; i++) {
+      const nodes = all[i].querySelectorAll('ms-text-chunk, ms-cmark-node');
+      for (let j = 0; j < nodes.length; j++) {
+        if (nodes[j].closest(THOUGHT_ALL_SEL) || nodes[j].closest('[data-pico]')) continue;
+        const t = (nodes[j].textContent || '').trim();
+        if (t) words += t.split(/\s+/).length;
       }
     }
-    saveSwipeForChat();
-    syncTurnSwipeBadge(turn);
+    const mins = Math.max(1, Math.round(words / 250));
+    return { words, mins, turns: all.length };
   }
-  function getActiveSwipeMarkdown(turn) {
-    if (!turn || !turn.hasAttribute('data-grim-swapped')) return '';
-    loadSwipeForChat();
-    const rec = _swipeMap[getSwipeTurnKey(turn)];
-    if (!rec || rec.a === rec.r) return '';
-    const v = rec.v[rec.a];
-    return (v && !v.blocked && v.m) ? v.m : '';
-  }
-  async function editTurnTextProgrammatically(turn, transformFn) {
-    if (!turn || isModelGenerating()) return false;
-    wakeTurnNativeActions(turn); await sleep(70);
-    let editBtn = turn.querySelector('button.toggle-edit-button') ||
-      Array.from(turn.querySelectorAll('button')).find(b => !b.closest('[data-pico]') && /\bedit\b|chỉnh sửa/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.textContent || '')));
-    if (editBtn) editBtn.click();
-    else {
-      const ok = await triggerTurnMenuAction(turn, /\bedit\b|chỉnh sửa/i, '');
-      if (!ok) return false;
-    }
-    let ta = null;
-    for (let i = 0; i < 30; i++) {
-      await sleep(70);
-      ta = Array.from(turn.querySelectorAll('textarea')).find(x => !x.closest('[data-pico]'));
-      if (ta) break;
-    }
-    if (!ta) return false;
-    const nextVal = transformFn(ta.value);
-    if (typeof nextVal === 'string' && nextVal !== ta.value) {
-      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
-      if (setter) setter.call(ta, nextVal); else ta.value = nextVal;
-      ta.dispatchEvent(new Event('input', { bubbles: true }));
-      await sleep(120);
-      ta.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-    await sleep(80);
-    let doneBtn = Array.from(turn.querySelectorAll('button')).find(b => !b.closest('[data-pico]') && /stop editing|\bdone\b|\bsave\b|xong|lưu/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.textContent || '')));
-    if (!doneBtn) doneBtn = turn.querySelector('button.toggle-edit-button');
-    if (doneBtn) doneBtn.click();
-    await sleep(220);
-    return true;
-  }
-  async function swipeApplySelected(turn) {
-    loadSwipeForChat();
-    const k = getSwipeTurnKey(turn);
-    const rec = _swipeMap[k];
-    if (!rec || rec.a === rec.r) return;
-    const vObj = rec.v[rec.a];
-    if (!vObj || vObj.blocked || !vObj.m) { showToast('Bản này không có nội dung để áp dụng.'); return; }
-    clearSwipePreview(turn);
-    const ok = await editTurnTextProgrammatically(turn, () => vObj.m);
-    if (ok) {
-      rec.r = rec.a;
-      saveSwipeForChat();
-      syncTurnSwipeBadge(turn);
-      showToast(`✓ Đã áp dụng bản ${rec.a + 1}/${rec.v.length} làm bản chính!`);
-    } else {
-      showSwipeVariant(turn, rec.a);
-      showToast('Không mở được ô sửa — bạn có thể bấm Copy bản đang xem.');
-    }
-  }
-  function syncTurnSwipeBadge(turn) {
-    if (!turn) return;
-    let bar = turn.querySelector(':scope > .grim-swipe-bar');
-    if (CFG.swipeEnabled === false || CFG.zenMode) { if (bar) bar.remove(); return; }
-    loadSwipeForChat();
-    const k = getSwipeTurnKey(turn);
-    const rec = _swipeMap[k];
-    if (!rec || !Array.isArray(rec.v) || rec.v.length < 2) {
-      if (bar) bar.remove();
+  function updateReadingStatsUI() {
+    if (!CFG.readingStats) {
+      const z = document.getElementById('grim-zen-stat');
+      if (z) z.style.display = 'none';
       return;
     }
-    const cur = clamp(rec.a | 0, 0, rec.v.length - 1);
-    const total = rec.v.length;
-    const isDiff = cur !== rec.r;
-    if (!bar) {
-      bar = h('div', { className: 'grim-swipe-bar', 'data-pico': '1' });
-      const ft = turn.querySelector(':scope > .grim-turn-foot');
-      if (ft) ft.before(bar); else turn.append(bar);
-    }
-    bar.replaceChildren(
-      h('button', { className: 'grim-swipe-btn', type: 'button', title: 'Bản trước', disabled: cur <= 0, textContent: '‹', on: { click: e => { e.stopPropagation(); showSwipeVariant(turn, cur - 1); } } }),
-      h('span', { className: 'grim-swipe-cnt' }, `${cur + 1}/${total}`),
-      h('button', { className: 'grim-swipe-btn', type: 'button', title: 'Bản sau', disabled: cur >= total - 1, textContent: '›', on: { click: e => { e.stopPropagation(); showSwipeVariant(turn, cur + 1); } } }),
-      isDiff ? h('button', { className: 'grim-swipe-apply', type: 'button', title: 'Ghi bản đang xem làm bản chính cho lượt tiếp theo', textContent: '✓ Dùng', on: { click: e => { e.stopPropagation(); swipeApplySelected(turn); } } }) : null
-    );
+    const st = computeReadingStats();
+    _lastReadStatsText = `${st.words.toLocaleString('vi-VN')} từ · ~${st.mins} phút`;
+    const z = document.getElementById('grim-zen-stat');
+    if (z) { z.style.display = ''; z.textContent = _lastReadStatsText; }
+    const hf = document.getElementById('grim-hub-stat');
+    if (hf) hf.textContent = _lastReadStatsText;
   }
 
-  // --- 17B.4. Tự động dọn OOC sau khi gửi (Auto-Clean OOC) ---
-  let _lastCleanedOocKey = '';
-  function stripOocDirectives(raw) {
-    const srcTxt = String(raw || '');
-    if (!srcTxt.trim()) return { out: srcTxt, changed: false };
-    const codeSlots = [];
-    const masked = srcTxt.replace(/```[\s\S]*?(?:```|$)|`[^`\n]+`/g, m => {
-      const idx = codeSlots.length;
-      codeSlots.push(m);
-      return `\u0002CODE${idx}\u0002`;
-    });
-    let res = masked;
-    res = res.replace(/[\(\[\{【（]\s*(?:ooc|o\.o\.c\.?|out[\s-]+of[\s-]+character|ngoài\s+(?:lề|vai|truyện)|ngoai\s+(?:le|vai|truyen))\b[\s\S]*?[\)\]\}】）]/gi, '');
-    res = res.replace(/\(\([^()\n]{2,400}\)\)/g, '');
-    res = res.split('\n').filter(line => {
-      const t = line.trim();
-      if (!t) return true;
-      if (/^(?:[*_~]{1,2})?(?:ooc|o\.o\.c\.?|out[\s-]+of[\s-]+character|ngoài\s+(?:lề|vai|truyện)|ngoai\s+(?:le|vai|truyen))(?:\s*[:：\-–—>|]|\s+)/i.test(t)) return false;
-      if (/^\/ooc\b/i.test(t)) return false;
-      if (/^\/\/(?!\/)/.test(t)) return false;
-      return true;
-    }).join('\n');
-    res = res.replace(/\u0002CODE(\d+)\u0002/g, (_, n) => codeSlots[+n] || '');
-    res = res.replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
-    return { out: res, changed: res !== srcTxt.trim() };
-  }
-  async function autoCleanLastUserOoc() {
-    if (!CFG.autoCleanOoc || isModelGenerating()) return;
-    const turns = Array.from(document.querySelectorAll('ms-chat-turn'));
-    let lastUser = null;
-    for (let i = turns.length - 1; i >= 0; i--) {
-      if (turns[i].classList.contains('pico-user') || turns[i].querySelector('.chat-turn-container.user, [data-turn-role="User"]')) {
-        lastUser = turns[i];
-        break;
+  // ==================== 16C. ĐỔI SKIN TỨC THÌ (4 TRONG 1) ====================
+  registerSkin({
+    id: 'grimoire',
+    label: '📖 Grimoire',
+    brand: '📖 Grimoire Hub',
+    title: 'Grimoire (Sổ Tay Đọc Truyện)',
+    hasFramedTurns: false,
+    hasVnCastPrompt: true,
+    runText: () => '✦ Gửi',
+    getPromptPlaceholder: P => (P.th && P.th.ph) || 'Viết tiếp trang truyện của bạn tại đây... ✦',
+    onSwitchIn: () => {
+      const th = THEMES.find(t => t.id === CFG.theme) || THEMES[0];
+      if (th.defFont) CFG.bodyFont = th.defFont;
+      if (th.defHead) CFG.headFont = th.defHead;
+      if (th.defCode) CFG.codeFont = th.defCode;
+      CFG.soundType = 'typewriter';
+      if (CFG.fxEnabled) CFG.fxList = [getGrimDefFx(CFG.theme)];
+    },
+    getActiveThemeName: () => CFG.theme,
+    getBookVars: P => ({
+      bookPage: P.dark ? '#171526' : '#FCF7EC',
+      bookLine: P.dark ? rgba(P.pri, 0.38) : rgba('#8C6A4A', 0.35)
+    }),
+    computePalette: computeGrimPalette,
+    getSVGs: getPixelSVGs,
+    buildCSS: buildGrimMasterCSS,
+    styleCodeBlock: blk => {
+      blk.style.setProperty('border', '1.5px solid var(--grim-md-bd)', 'important');
+      blk.style.setProperty('border-radius', '12px', 'important');
+      blk.style.setProperty('box-shadow', '0 4px 18px rgba(0, 0, 0, 0.28)', 'important');
+    },
+    stylePromptBox: (box, P, vnBoxBg, blurVal) => {
+      box.querySelectorAll(':scope > .cat-prompt-ear').forEach(el => el.remove());
+      box.style.setProperty('background', vnBoxBg, 'important');
+      box.style.setProperty('background-color', vnBoxBg, 'important');
+      box.style.setProperty('backdrop-filter', blurVal, 'important');
+      box.style.setProperty('-webkit-backdrop-filter', blurVal, 'important');
+    }
+  });
+
+  registerSkin({
+    id: 'cat',
+    label: '🐱 Cat Studio',
+    brand: '🐱 CAT THEME STUDIO',
+    title: 'Cat Theme Studio (9 Khung Cute/3D)',
+    hasFramedTurns: true,
+    hasVnCastPrompt: false,
+    runText: P => (P.th && P.th.runText) || '★ Gửi',
+    getPromptPlaceholder: P => (P.th && P.th.ph) || 'Viết tin nhắn dễ thương của bạn... ✦',
+    onSwitchIn: () => {
+      const th = CAT_THEMES[CFG.cat.theme] || CAT_THEMES.y2k;
+      if (th.defFont) CFG.bodyFont = th.defFont;
+      if (th.defHead) CFG.headFont = th.defHead;
+      if (th.defCodeFont) CFG.codeFont = th.defCodeFont;
+      CFG.soundType = 'chime';
+      if (CFG.fxEnabled) CFG.fxList = [getCatDefFx(CFG.cat.theme)];
+    },
+    getActiveThemeName: () => CFG.cat.theme,
+    getBookVars: P => ({
+      bookPage: P.dark ? 'rgba(15,23,42,0.82)' : '#FFFFFF',
+      bookLine: rgba(P.dark ? '#A5B4FC' : '#818CF8', 0.55)
+    }),
+    computePalette: computeCatPalette,
+    getSVGs: getCatPixelSVGs,
+    buildCSS: buildCatMasterCSS,
+    showIntro: showCatLoadingIntro,
+    drawPiP: drawCatPiPFrame,
+    syncTurnNoBadge: (t, badge, num) => {
+      const label = '#' + (num < 10 ? '0' + num : num);
+      if (!badge) {
+        badge = h('div', { className: 'grim-turn-no', 'data-pico': '1', 'data-skin': 'cat', 'aria-hidden': 'true' },
+          h('div', { className: 'grim-turn-no-in' },
+            h('span', { className: 'grim-turn-no-ic' }, makeCatTurnNoSvg()),
+            h('span', { className: 'grim-turn-no-txt' }, label)
+          )
+        );
+        t.append(badge);
+      } else {
+        const sp = badge.querySelector('.grim-turn-no-txt');
+        if (sp && sp.textContent !== label) sp.textContent = label;
       }
-    }
-    if (!lastUser) return;
-    const k = getSwipeTurnKey(lastUser);
-    if (!k || k === _lastCleanedOocKey) return;
-    const md = extractTurnMarkdown(lastUser);
-    const cleaned = stripOocDirectives(md);
-    if (!cleaned.changed || !cleaned.out) return;
-    _lastCleanedOocKey = k;
-    const ok = await editTurnTextProgrammatically(lastUser, curVal => {
-      const r = stripOocDirectives(curVal);
-      return (r.changed && r.out) ? r.out : curVal;
-    });
-    if (ok) showToast('🧹 Đã tự dọn câu lệnh OOC ở lượt vừa gửi.');
-  }
+    },
+    styleCodeBlock: blk => {
+      blk.style.setProperty('border', CFG.cat.bordered ? '1.6px solid var(--grim-md-bd)' : 'none', 'important');
+      blk.style.setProperty('border-radius', CFG.cat.artStyle === 'pixel' ? '4px' : '14px', 'important');
+      blk.style.setProperty('box-shadow', CFG.cat.shadowed ? '0 4px 16px rgba(0, 0, 0, 0.28)' : 'none', 'important');
+    },
+    stylePromptBox: box => {
+      box.style.removeProperty('background');
+      box.style.removeProperty('background-color');
+      box.style.removeProperty('background-image');
+      box.style.removeProperty('backdrop-filter');
+      box.style.removeProperty('-webkit-backdrop-filter');
+      if (!box.querySelector(':scope > .cat-prompt-ear-l')) {
+        box.append(h('span', { className: 'cat-prompt-ear cat-prompt-ear-l', 'data-pico': '1', 'aria-hidden': 'true' }));
+      }
+      if (!box.querySelector(':scope > .cat-prompt-ear-r')) {
+        box.append(h('span', { className: 'cat-prompt-ear cat-prompt-ear-r', 'data-pico': '1', 'aria-hidden': 'true' }));
+      }
+    },
+    getTurnAvatarOn: () => !!CFG.cat.showTurnAvatar,
+    toggleTurnAvatar: () => { CFG.cat.showTurnAvatar = !CFG.cat.showTurnAvatar; }
+  });
 
-  // --- 17B.5. Xuất ảnh PNG trích đoạn (đặt gọn trong menu ⋯, không thêm nút trên khung) ---
-  function renderTurnPngCanvas(turn) {
-    const P = getPalette();
-    const isUser = turn.classList.contains('pico-user');
-    const names = getCurrentNames();
-    const speaker = isUser ? names.u : names.a;
-    const rawMd = getActiveSwipeMarkdown(turn) || extractTurnMarkdown(turn) || (turn.textContent || '').trim();
-    const cleanText = rawMd
-      .replace(/^#{1,6}\s+/gm, '')
-      .replace(/\*\*(.+?)\*\*/g, '$1')
-      .replace(/(^|[^*])\*(?!\s)(.+?)\*(?!\*)/g, '$1$2')
-      .replace(/`([^`\n]+)`/g, '$1')
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-      .trim();
-    const W = 720, PAD = 38, INNER = W - PAD * 2 - 44;
-    const fUi = getFontObj('body', CFG.bodyFont).stack;
-    const fDisp = getFontObj('head', CFG.headFont).stack;
-    const fMono = getFontObj('code', CFG.codeFont).stack;
-    const fs = clamp(Math.round((CFG.fontSize || 15.5) * 1.12), 16, 24);
-    const lh = Math.round(fs * 1.65);
+  registerSkin({
+    id: 'y2k',
+    label: '🖥️ Y2K Old Tech',
+    brand: '🖥️ Y2K_OLD_TECH.EXE',
+    title: 'Y2K Old Tech (OS/Winamp/CRT)',
+    hasFramedTurns: true,
+    hasVnCastPrompt: false,
+    runText: () => '▸ Gửi',
+    getPromptPlaceholder: () => Y2K_FRAME_PLACEHOLDERS[CFG.y2k.frameMode] || 'Nhập lệnh vào cửa sổ CHAT.EXE... 🖥️',
+    onSwitchIn: () => {
+      const th = Y2K_THEMES.find(t => t.id === CFG.y2k.theme) || Y2K_THEMES[0];
+      if (th.defFont) CFG.bodyFont = th.defFont;
+      if (th.defHead) CFG.headFont = th.defHead;
+      if (th.defCode) CFG.codeFont = th.defCode;
+      CFG.soundType = 'pixel';
+      if (CFG.fxEnabled) CFG.fxList = [getY2kDefFx(CFG.y2k.theme)];
+    },
+    getActiveThemeName: () => CFG.y2k.theme,
+    getBookVars: P => ({
+      bookPage: P.bgCard,
+      bookLine: rgba(P.border, 0.55)
+    }),
+    computePalette: computeY2kPalette,
+    getSVGs: getY2kPixelSVGs,
+    buildCSS: buildY2kMasterCSS,
+    showIntro: showY2kLoadingIntro,
+    drawPiP: drawY2kPiPFrame,
+    syncTurnNoBadge: (t, badge, num) => {
+      const label = 'No.' + (num < 10 ? '0' + num : num);
+      if (!badge) {
+        badge = h('div', { className: 'grim-turn-no', 'data-pico': '1', 'data-skin': 'y2k', 'aria-hidden': 'true' },
+          h('span', { className: 'grim-turn-no-ic' }, makeY2kTurnNoSvg(), h('span', {}, 'MSG')),
+          h('span', { className: 'grim-turn-no-box grim-turn-no-txt' }, label)
+        );
+        t.append(badge);
+      } else {
+        const sp = badge.querySelector('.grim-turn-no-txt');
+        if (sp && sp.textContent !== label) sp.textContent = label;
+      }
+    },
+    styleCodeBlock: blk => {
+      blk.style.setProperty('border', CFG.y2k.bordered ? '2px solid var(--grim-md-bd)' : 'none', 'important');
+      blk.style.setProperty('border-radius', CFG.y2k.rounded ? '10px' : '2px', 'important');
+      blk.style.setProperty('box-shadow', CFG.y2k.shadowed ? '3px 3px 0px rgba(0, 0, 0, 0.35)' : 'none', 'important');
+    },
+    stylePromptBox: box => {
+      box.querySelectorAll(':scope > .cat-prompt-ear').forEach(el => el.remove());
+      box.style.removeProperty('background');
+      box.style.removeProperty('background-color');
+      box.style.removeProperty('background-image');
+      box.style.removeProperty('backdrop-filter');
+      box.style.removeProperty('-webkit-backdrop-filter');
+    },
+    getTurnAvatarOn: () => !!CFG.y2k.showTurnAvatar,
+    toggleTurnAvatar: () => { CFG.y2k.showTurnAvatar = !CFG.y2k.showTurnAvatar; }
+  });
 
-    const probe = document.createElement('canvas').getContext('2d');
-    probe.font = `400 ${fs}px ${fUi}`;
-    const wrapped = [];
-    for (const para of cleanText.split('\n')) {
-      if (!para.trim()) { wrapped.push(''); continue; }
-      const words = para.split(/\s+/);
-      let line = '';
-      for (const w of words) {
-        const cand = line ? line + ' ' + w : w;
-        if (probe.measureText(cand).width > INNER && line) {
-          wrapped.push(line);
-          line = w;
-        } else {
-          line = cand;
+
+  registerSkin({
+    id: 'dreamcore',
+    label: '👁️ Dreamcore',
+    brand: '👁️ DREAMCORE // 333',
+    title: 'Dreamcore (Tận Thế · Thí Nghiệm · Thiên Thần)',
+    hasFramedTurns: true,
+    hasVnCastPrompt: false,
+    runText: P => (P.br && P.br.runText) || '☢️ SOS',
+    getPromptPlaceholder: P => (P.br && P.br.ph) || '🆘 Phát tín hiệu kêu cứu... Có ai nghe thấy không?',
+    getActiveThemeName: () => CFG.dreamcore.branch,
+    getBookVars: P => ({ bookPage: P.bgCard, bookLine: rgba(P.border, 0.58) }),
+    computePalette: computeDreamcorePalette,
+    getSVGs: getDreamcoreSVGs,
+    buildCSS: buildDreamcoreMasterCSS,
+    showIntro: showDreamcoreLoadingIntro,
+    drawPiP: drawDreamcorePiPFrame,
+    onSwitchIn: () => { applyDreamcoreBranchFonts(CFG.dreamcore.branch); CFG.soundType = 'dreamcore'; if (CFG.fxEnabled) CFG.fxList = [getDreamcoreDefFx(CFG.dreamcore.branch)]; },
+    onTurnBadgePass: (t, st) => {
+      const br = DREAMCORE_BRANCHES[CFG.dreamcore.branch] || DREAMCORE_BRANCHES.lab;
+      if (st.isTh) {
+        t.removeAttribute('data-anom-head');
+        t.removeAttribute('data-anom-tag');
+        return;
+      }
+      const vList = st.isUser ? br.userVariants : br.aiVariants;
+      const idx = st.isUser ? st.uNum : st.aiNum;
+      const v = vList[idx % vList.length];
+      if (t.getAttribute('data-anom-head') !== v.head) t.setAttribute('data-anom-head', v.head);
+      if (t.getAttribute('data-anom-tag') !== v.tag) t.setAttribute('data-anom-tag', v.tag);
+      const footHost = t.querySelector('.chat-turn-container') || t.querySelector('.turn-container');
+      if (footHost) {
+        footHost.classList.add('anom-foot-host');
+        if (footHost.getAttribute('data-anom-foot') !== v.foot) footHost.setAttribute('data-anom-foot', v.foot);
+      }
+    },
+    syncTurnNoBadge: (t, badge, num) => {
+      const numStr = num < 10 ? '0' + num : String(num);
+      if (!badge || !badge.querySelector(':scope > .anom-log-box')) {
+        if (badge) badge.remove();
+        badge = h('div', { className: 'grim-turn-no', 'data-pico': '1', 'data-skin': 'dreamcore', 'aria-hidden': 'true' },
+          h('span', { className: 'anom-log-lbl' }, 'log?'),
+          h('span', { className: 'anom-log-box' }, numStr)
+        );
+        t.append(badge);
+      } else {
+        const sp = badge.querySelector('.anom-log-box');
+        if (sp && sp.textContent !== numStr) sp.textContent = numStr;
+      }
+    },
+    styleCodeBlock: blk => {
+      const brId = CFG.dreamcore.branch;
+      blk.style.setProperty('border', brId === 'lab' ? '2px solid var(--grim-md-bd)' : '1.5px solid var(--grim-md-bd)', 'important');
+      blk.style.setProperty('border-radius', brId === 'angel' ? '6px' : (brId === 'lab' ? '0px' : '2px'), 'important');
+      blk.style.setProperty('box-shadow', '3px 3px 0px rgba(0, 0, 0, 0.35)', 'important');
+    },
+    stylePromptBox: box => {
+      box.querySelectorAll(':scope > .cat-prompt-ear').forEach(el => el.remove());
+      box.style.removeProperty('background');
+      box.style.removeProperty('background-color');
+      box.style.removeProperty('background-image');
+      box.style.removeProperty('backdrop-filter');
+      box.style.removeProperty('-webkit-backdrop-filter');
+    },
+    getTurnAvatarOn: () => !!CFG.dreamcore.showTurnAvatar,
+    toggleTurnAvatar: () => { CFG.dreamcore.showTurnAvatar = !CFG.dreamcore.showTurnAvatar; },
+    renderTab1: ({ P, bookPage, bookLine, makeStepperRow, renderPage }) => {
+      const B = P.br || DREAMCORE_BRANCHES.lab;
+      bookPage = bookPage || P.bgCard;
+      bookLine = bookLine || rgba(P.border, 0.58);
+      const bookPageCard = P.bgPanel || bookPage;
+      const demoOuter = h('div', { className: 'grim-live-demo' });
+      const demoBubble = h('div', { className: 'y2k-demo-bubble', style: 'margin-top:16px;' },
+        h('div', { className: 'y2k-demo-bar' }, h('span', {}, B.short), h('span', {}, B.aiVariants[0].tag)),
+        h('div', { style: 'font-size:11px;line-height:1.5;' },
+          h('strong', {}, 'Chữ đậm'), ' · ',
+          h('span', { className: 'pico-quote' }, '“Lời thoại”'), ' · ',
+          h('em', {}, 'Nghiêng'), ' · ',
+          h('code', { className: 'pico-inline-code' }, 'log? 01')
+        )
+      );
+      demoOuter.append(
+        h('div', { style: `font-family:var(--font-code);font-size:9px;font-weight:900;color:${P.muted};` }, `👁️ ${B.name}`),
+        demoBubble
+      );
+
+      const branchCard = h('div', { className: 'grim-card', id: 'grim-sec-theme' },
+        h('div', { className: 'grim-card-title' },
+          h('span', {}, '👁️ 3 PHÂN NHÁNH DREAMCORE & SÁNG/TỐI'),
+          h('button', {
+            className: 'grim-btn', style: 'padding:2px 7px;font-size:10px;', type: 'button',
+            title: 'Khôi phục bộ font chuẩn của phân nhánh hiện tại', textContent: '↺ Font chuẩn',
+            on: { click: () => { applyDreamcoreBranchFonts(CFG.dreamcore.branch); saveCfg(); refreshAll(); renderPage(); showToast('✓ Đã đặt lại font chuẩn cho nhánh ' + B.short); } }
+          })
+        ),
+        h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px;' },
+          Object.values(DREAMCORE_BRANCHES).map(br => h('button', {
+            className: 'grim-btn' + (CFG.dreamcore.branch === br.id ? ' on' : ''), type: 'button', style: 'font-size:10.5px;padding:6px 4px;',
+            textContent: br.short,
+            on: {
+              click: () => {
+                saveLookSnapshot('Đổi nhánh Dreamcore');
+                CFG.dreamcore.branch = br.id;
+                CFG.dreamcore.customBg = '';
+                CFG.dreamcore.customPri = '';
+                CFG.dreamcore.customAlert = '';
+                applyDreamcoreBranchFonts(br.id);
+                if (CFG.fxEnabled && br.defFx) CFG.fxList = [br.defFx];
+                saveCurrentModeColorOverride();
+                saveCfg(); _lastBadgeSig = ''; refreshAll(); scanPage(true); renderPage();
+                showToast('✓ Đã chuyển sang nhánh ' + br.short);
+              }
+            }
+          }))
+        ),
+        h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px;' },
+          [['auto', '🌗 Tự động'], ['light', CFG.dreamcore.branch === 'lab' ? '📜 Sáng (Kem)' : '☀️ Sáng'], ['dark', '🌙 Tối']].map(([m, lbl]) =>
+            h('button', { className: 'grim-btn' + (CFG.mode === m ? ' on' : ''), type: 'button', textContent: lbl, on: { click: () => { switchColorMode(m); renderPage(); } } })
+          )
+        ),
+        h('div', { style: 'font-size:10.5px;opacity:0.84;margin-bottom:6px;line-height:1.4;' }, B.sub),
+        h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px;' },
+          [['off', 'Glitch: Tắt'], ['soft', 'Glitch: Nhẹ'], ['mid', 'Glitch: Mạnh']].map(([g, lbl]) => h('button', {
+            className: 'grim-btn' + (CFG.dreamcore.glitchLvl === g ? ' on' : ''), type: 'button', style: 'font-size:10px;', textContent: lbl,
+            on: { click: () => { CFG.dreamcore.glitchLvl = g; saveCfg(); refreshAll(); renderPage(); } }
+          }))
+        ),
+        h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:6px;' },
+          h('button', { className: 'grim-btn' + (CFG.dreamcore.asymmetric ? ' on' : ''), type: 'button', style: 'font-size:10px;', textContent: CFG.dreamcore.asymmetric ? '⚡ Bất quy tắc: BẬT' : '⬜ Bất quy tắc: TẮT', on: { click: () => { CFG.dreamcore.asymmetric = !CFG.dreamcore.asymmetric; saveCfg(); refreshAll(); renderPage(); } } }),
+          h('button', { className: 'grim-btn' + (CFG.dreamcore.scanlines ? ' on' : ''), type: 'button', style: 'font-size:10px;', textContent: CFG.dreamcore.scanlines ? '📺 Scanlines: BẬT' : '📺 Scanlines: TẮT', on: { click: () => { CFG.dreamcore.scanlines = !CFG.dreamcore.scanlines; saveCfg(); refreshAll(); renderPage(); } } }),
+          h('button', { className: 'grim-btn' + (CFG.dreamcore.tickerBar ? ' on' : ''), type: 'button', style: 'font-size:10px;', textContent: CFG.dreamcore.tickerBar ? '📻 Sóng đỉnh: BẬT' : '📻 Sóng đỉnh: TẮT', on: { click: () => { CFG.dreamcore.tickerBar = !CFG.dreamcore.tickerBar; saveCfg(); refreshAll(); renderPage(); } } }),
+          h('button', { className: 'grim-btn' + (CFG.dreamcore.turnFooter ? ' on' : ''), type: 'button', style: 'font-size:10px;', textContent: CFG.dreamcore.turnFooter ? '📋 Chân khung: BẬT' : '📋 Chân khung: TẮT', on: { click: () => { CFG.dreamcore.turnFooter = !CFG.dreamcore.turnFooter; saveCfg(); refreshAll(); renderPage(); } } })
+        ),
+        demoOuter
+      );
+
+      const bgFileInp = h('input', {
+        type: 'file', accept: 'image/*', style: 'display:none;',
+        on: {
+          change: async e => {
+            if (e.target.files?.[0]) {
+              try {
+                saveLookSnapshot('Đổi ảnh nền');
+                saveBg(await compressBgFile(e.target.files[0]));
+                CFG.useCustomBg = true;
+                if (CFG.dreamcore.opacity > 0.85) CFG.dreamcore.opacity = 0.74;
+                saveCfg(); refreshAll(); renderPage();
+              } catch (err) { showToast('Không đọc được tệp ảnh này.'); }
+            }
+          }
         }
-      }
-      if (line) wrapped.push(line);
+      });
+      const usingCustomBg = !!(CUSTOM_BG && CFG.useCustomBg !== false);
+      const customBgKind = CUSTOM_BG ? (/^https?:\/\//i.test(CUSTOM_BG) ? 'ảnh từ link' : 'ảnh đã tải') : '';
+      const randDreamcoreColors = () => {
+        saveLookSnapshot('Random màu Dreamcore');
+        const dark = isDarkActive();
+        const baseH = Math.floor(Math.random() * 360);
+        const priH = (baseH + 15 + Math.floor(Math.random() * 70)) % 360;
+        const alertH = (priH + 125 + Math.floor(Math.random() * 95)) % 360;
+        CFG.dreamcore.customBg = dark
+          ? hslToHex(baseH, 22 + Math.floor(Math.random() * 26), 6 + Math.floor(Math.random() * 9))
+          : hslToHex(baseH, 24 + Math.floor(Math.random() * 34), 84 + Math.floor(Math.random() * 11));
+        CFG.dreamcore.customPri = dark
+          ? hslToHex(priH, 68 + Math.floor(Math.random() * 24), 54 + Math.floor(Math.random() * 18))
+          : hslToHex(priH, 62 + Math.floor(Math.random() * 24), 34 + Math.floor(Math.random() * 16));
+        CFG.dreamcore.customAlert = dark
+          ? hslToHex(alertH, 76 + Math.floor(Math.random() * 20), 56 + Math.floor(Math.random() * 14))
+          : hslToHex(alertH, 72 + Math.floor(Math.random() * 20), 42 + Math.floor(Math.random() * 12));
+        saveCurrentModeColorOverride();
+        saveCfg(); refreshAll(); renderPage();
+        showToast('🎲 Đã phối ngẫu nhiên 3 màu Dreamcore!');
+      };
+      const mkDcColBox = (lbl, curHex, onPick) => {
+        const hexLbl = h('small', { style: 'font-family:var(--font-code);font-size:8.8px;opacity:0.8;' }, curHex);
+        const inp = h('input', {
+          type: 'color', value: curHex,
+          style: 'width:26px;height:24px;border:1.5px solid #090D16;border-radius:4px;cursor:pointer;padding:0;flex:none;'
+        });
+        inp.addEventListener('input', e => {
+          const v = e.target.value.toUpperCase();
+          hexLbl.textContent = v;
+          onPick(v);
+          saveCurrentModeColorOverride(); saveCfg(); refreshAll();
+        });
+        return h('label', { style: `display:flex;align-items:center;gap:5px;padding:4px 6px;background:${bookPage};border:1.5px solid ${bookLine};border-radius:6px;cursor:pointer;min-width:0;` },
+          inp,
+          h('div', { style: 'display:flex;flex-direction:column;min-width:0;line-height:1.2;' },
+            h('span', { style: 'font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' }, lbl),
+            hexLbl
+          )
+        );
+      };
+      const dcColSection = h('div', { style: `padding:7px;margin-bottom:7px;border:1.5px dashed ${bookLine};border-radius:7px;background:${bookPageCard};` },
+        h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:6px;' },
+          h('span', { style: 'font-size:10px;font-weight:900;font-family:var(--font-code);opacity:0.9;' }, '🎨 MÀU NỀN · CHÍNH · CẢNH BÁO'),
+          h('div', { style: 'display:flex;gap:4px;' },
+            h('button', { className: 'grim-btn on', type: 'button', style: 'padding:2px 8px;font-size:10px;', textContent: '🎲 Random', on: { click: randDreamcoreColors } }),
+            h('button', { className: 'grim-btn', type: 'button', style: 'padding:2px 7px;font-size:10px;', textContent: '↺ Reset', on: { click: () => { saveLookSnapshot('Reset màu Dreamcore'); CFG.dreamcore.customBg = ''; CFG.dreamcore.customPri = ''; CFG.dreamcore.customAlert = ''; saveCurrentModeColorOverride(); saveCfg(); refreshAll(); renderPage(); } } })
+          )
+        ),
+        h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;' },
+          mkDcColBox('Màu nền', CFG.dreamcore.customBg || P.bgMain, v => { CFG.dreamcore.customBg = v; }),
+          mkDcColBox('Màu chính', CFG.dreamcore.customPri || P.pri, v => { CFG.dreamcore.customPri = v; }),
+          mkDcColBox('Cảnh báo', CFG.dreamcore.customAlert || P.alert, v => { CFG.dreamcore.customAlert = v; })
+        )
+      );
+
+      const bgCard = h('div', { className: 'grim-card', id: 'grim-sec-bg' },
+        h('div', { className: 'grim-card-title' },
+          h('span', {}, '🖼️ ẢNH NỀN · MÀU NHẤN · ĐỘ ĐỤC'),
+          h('span', { className: 'grim-badge', style: 'font-size:9px;padding:2px 6px;' }, usingCustomBg ? `✓ ${customBgKind}` : `✓ Nền ${B.short}`)
+        ),
+        CUSTOM_BG ? h('div', { style: 'margin-bottom:6px;' },
+          h('button', {
+            className: 'grim-btn' + (usingCustomBg ? ' on' : ''), type: 'button', style: 'width:100%;font-size:10.5px;',
+            textContent: usingCustomBg ? `✓ Đang bật ${customBgKind} (bấm để dùng nền SVG nhánh)` : `↺ Bật lại ${customBgKind} đã lưu`,
+            on: { click: () => { CFG.useCustomBg = !usingCustomBg; saveCfg(); refreshAll(); renderPage(); } }
+          })
+        ) : null,
+        h('div', { style: 'display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:6px;' },
+          h('button', { className: 'grim-btn on', type: 'button', textContent: '📁 Tải ảnh nền từ máy...', on: { click: () => bgFileInp.click() } }),
+          h('button', { className: 'grim-btn', type: 'button', textContent: '🗑️ Xóa ảnh', on: { click: () => { saveBg(''); CFG.useCustomBg = false; saveCfg(); refreshAll(); renderPage(); showToast('Đã xóa ảnh nền đã lưu.'); } } })
+        ),
+        (() => {
+          const bgUrlInp = h('input', {
+            className: 'grim-input', placeholder: '🔗 Hoặc dán link ảnh nền (URL)...',
+            value: /^https?:\/\//i.test(CUSTOM_BG) ? CUSTOM_BG : '',
+            on: { keydown: e => { if (e.key === 'Enter') applyBgUrl(); } }
+          });
+          const applyBgUrl = () => {
+            const u = normImgUrl(bgUrlInp.value);
+            if (!u) { showToast('⚠️ Link ảnh không hợp lệ (cần https://...)'); return; }
+            saveLookSnapshot('Đổi link nền'); saveBg(u); CFG.useCustomBg = true;
+            if (CFG.dreamcore.opacity > 0.85) CFG.dreamcore.opacity = 0.74;
+            saveCfg(); refreshAll(); renderPage(); showToast('✓ Đã đặt ảnh nền bằng link!');
+          };
+          return h('div', { style: 'display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:7px;' },
+            bgUrlInp, h('button', { className: 'grim-btn on', type: 'button', textContent: '🔗 Áp dụng', on: { click: applyBgUrl } })
+          );
+        })(),
+        dcColSection,
+        makeStepperRow('💧 Độ đục khung chat:', () => Math.round(CFG.dreamcore.opacity * 100), v => { CFG.dreamcore.opacity = v / 100; saveCfg(); refreshAll(); }, 20, 100, 5, v => v + '%'),
+        makeStepperRow('🌒 Làm tối nền:', () => Math.round((typeof CFG.dreamcore.bgDim === 'number' ? CFG.dreamcore.bgDim : 0.12) * 100), v => { CFG.dreamcore.bgDim = v / 100; saveCfg(); refreshAll(); }, 0, 80, 5, v => v + '%'),
+        bgFileInp
+      );
+
+      return [h('div', { className: 'grim-pc-2col' }, branchCard, bgCard)];
     }
-    if (wrapped.length > 90) { wrapped.length = 90; wrapped.push('…'); }
-    const contentH = Math.max(lh * 2, wrapped.length * lh);
-    const cardH = 88 + contentH + 46;
-    const H = cardH + PAD * 2;
-    const dpr = 2;
-    const cv = document.createElement('canvas');
-    cv.width = W * dpr; cv.height = H * dpr;
-    const ctx = cv.getContext('2d');
-    ctx.scale(dpr, dpr);
+  });
 
-    const g = ctx.createLinearGradient(0, 0, W, H);
-    g.addColorStop(0, P.bgMain);
-    g.addColorStop(1, mixHex(P.bgMain, P.pri, P.dark ? 0.16 : 0.14));
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
+  const SKIN_META = SKIN_REGISTRY;
 
-    const cx = PAD, cy = PAD, cw = W - PAD * 2, ch = cardH, rad = 18;
-    const rrect = (x, y, w, hVal, r) => {
-      ctx.beginPath();
-      ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + hVal, r);
-      ctx.arcTo(x + w, y + hVal, x, y + hVal, r); ctx.arcTo(x, y + hVal, x, y, r);
-      ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-    };
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.28)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10;
-    rrect(cx, cy, cw, ch, rad);
-    ctx.fillStyle = isUser ? P.bgUser : P.bgCard;
-    ctx.fill();
-    ctx.restore();
-    rrect(cx, cy, cw, ch, rad);
-    ctx.strokeStyle = P.pri; ctx.lineWidth = 2; ctx.stroke();
-
-    ctx.fillStyle = P.boldCol;
-    ctx.font = `700 18px ${fDisp}`;
-    ctx.fillText(speaker, cx + 22, cy + 40);
-    const turnNoEl = turn.querySelector(':scope > .grim-turn-no');
-    const noTxt = turnNoEl ? ('No.' + (turnNoEl.textContent || '').replace(/\D+/g, '')) : (isUser ? 'USER' : 'STORY');
-    ctx.fillStyle = P.muted;
-    ctx.font = `700 12px ${fMono}`;
-    const noW = ctx.measureText(noTxt).width;
-    ctx.fillText(noTxt, cx + cw - 22 - noW, cy + 38);
-
-    ctx.strokeStyle = rgba(P.pri, 0.35); ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(cx + 22, cy + 56); ctx.lineTo(cx + cw - 22, cy + 56); ctx.stroke();
-
-    ctx.font = `400 ${fs}px ${fUi}`;
-    let ty = cy + 88;
-    for (const ln of wrapped) {
-      if (ln) {
-        ctx.fillStyle = /^[“"«「]/.test(ln.trim()) ? P.quoteCol : P.text;
-        ctx.fillText(ln, cx + 22, ty);
-      }
-      ty += lh;
+  function cleanupSkinArtifacts() {
+    _lastBadgeSig = '';
+    lastChromeTs = 0;
+    document.querySelectorAll('.cat-prompt-ear, .grim-turn-no, .y2k-th-del-top').forEach(el => el.remove());
+    if (CFG.skin !== 'dreamcore') {
+      const s = document.getElementById('anom-scanlines'); if (s) s.remove();
+      const tk = document.getElementById('anom-ticker'); if (tk) tk.remove();
+      document.querySelectorAll('ms-chat-turn[data-anom-head]').forEach(el => { el.removeAttribute('data-anom-head'); el.removeAttribute('data-anom-tag'); });
+      document.querySelectorAll('.anom-foot-host').forEach(el => { el.classList.remove('anom-foot-host'); el.removeAttribute('data-anom-foot'); });
     }
-
-    ctx.fillStyle = P.muted;
-    ctx.font = `700 11px ${fMono}`;
-    const dateStr = new Date().toLocaleDateString('vi-VN');
-    ctx.fillText(`Grimoire VN · ${dateStr}`, cx + 22, cy + ch - 18);
-    return cv;
+    if (!getSkin().hasFramedTurns) {
+      document.querySelectorAll('.pico-turn-av').forEach(el => el.remove());
+    } else {
+      document.querySelectorAll('.grim-turn-speaker, .grim-vn-cast').forEach(el => el.remove());
+    }
+    const brandTxt = document.querySelector('#grim-hub-menu .grim-hub-brand-txt');
+    if (brandTxt) brandTxt.textContent = 'Grimoire';
   }
 
-  function openTurnPngExportModal(turn) {
-    if (!turn) return;
-    const old = document.getElementById('grim-png-modal');
-    if (old) old.remove();
-    const cv = renderTurnPngCanvas(turn);
-    cv.style.cssText = 'max-width:100%;max-height:56vh;height:auto;border-radius:10px;display:block;margin:0 auto;box-shadow:0 6px 20px rgba(0,0,0,0.35);';
-    const box = h('div', { id: 'grim-png-modal', className: 'grim-submodal-backdrop open', 'data-pico': '1' },
-      h('div', { className: 'grim-book-shell', style: 'width:min(520px,95vw);' },
-        h('div', { className: 'grim-book-cover' },
-          h('div', { className: 'grim-book-page' },
-            h('div', { className: 'grim-page-head' },
-              h('span', {}, '🖼️ Xuất ảnh PNG trích đoạn'),
-              h('button', { className: 'grim-close-x', type: 'button', textContent: '×', on: { click: () => box.remove() } })
-            ),
-            h('div', { className: 'grim-page-body' },
-              h('div', { style: 'text-align:center;padding:6px;' }, cv)
-            ),
-            h('div', { className: 'grim-page-foot' },
-              h('button', { className: 'grim-btn', type: 'button', textContent: 'Đóng', on: { click: () => box.remove() } }),
+  function switchSkin(nextSkin, skipSnapshot = false) {
+    if (!SKIN_META[nextSkin]) return;
+    if (!skipSnapshot && CFG.skin !== nextSkin) saveLookSnapshot('Đổi Skin ' + nextSkin);
+    CFG.skin = nextSkin;
+    const nextSk = getSkin(nextSkin);
+    if (nextSk && typeof nextSk.onSwitchIn === 'function') nextSk.onSwitchIn();
+    saveCfg();
+    cleanupSkinArtifacts();
+    refreshAll();
+    const P = getPalette();
+    applyGlassToChrome(P);
+    updateVNPromptCast();
+    safeRun('promptCompact', syncPromptCompactControls);
+    safeRun('launchTrig', syncLaunchTriggers);
+    scanPage(true);
+    setTimeout(() => safeRun('launchTrig', syncLaunchTriggers), 140);
+    if (isPiPActive()) drawPiPFrame();
+    updateHubTileStates();
+  }
+  // ==================== 17. BẢNG ĐIỀU KHIỂN DẠNG CUỐN SỔ TAY PIXEL ====================
+  let styleNode = null;
+  const loadedFonts = new Set();
+
+  function loadGoogleFont(q) {
+    if (!q || loadedFonts.has(q)) return;
+    loadedFonts.add(q);
+    const link = h('link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=' + q + '&display=swap' });
+    (document.head || document.documentElement).append(link);
+  }
+
+  const loadedFontGroups = new Set();
+  function loadFontGroup(group) {
+    if (loadedFontGroups.has(group) || !FONTS[group]) return;
+    loadedFontGroups.add(group);
+    const qs = FONTS[group].map(f => f.q).filter(q => q && !loadedFonts.has(q));
+    if (!qs.length) return;
+    qs.forEach(q => loadedFonts.add(q));
+    // Chia lô tối đa 10 font mỗi link để URL Google Fonts luôn ngắn gọn & tải nhanh
+    for (let i = 0; i < qs.length; i += 10) {
+      const batch = qs.slice(i, i + 10);
+      const link = h('link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=' + batch.join('&family=') + '&display=swap' });
+      (document.head || document.documentElement).append(link);
+    }
+  }
+  function loadAllPreviewFonts() {
+    loadFontGroup('body');
+  }
+
+  function refreshAll() {
+    _cachedPal = computePalette();
+    if (!document.getElementById('grim-bg-layer')) {
+      document.documentElement.prepend(h('div', { id: 'grim-bg-layer', 'data-pico': '1', 'aria-hidden': 'true' }));
+    }
+    loadGoogleFont(getFontObj('body', CFG.bodyFont).q);
+    loadGoogleFont(getFontObj('head', CFG.headFont).q);
+    loadGoogleFont(getFontObj('code', CFG.codeFont).q);
+    if (!styleNode) {
+      styleNode = h('style', { id: 'grim-classic-vn-css' });
+      (document.head || document.documentElement).append(styleNode);
+    }
+    applyPerfAttrs();
+    syncResponsiveState();
+    syncDreamcoreOverlays();
+    if (!GRIM_PAUSED) styleNode.textContent = buildMasterCSS();
+    safeRun('lightGuard', syncMobileLightGuard);
+    if (typeof window.__grimSyncFxLoop === 'function') window.__grimSyncFxLoop();
+    safeRun('promptCompact', syncPromptCompactControls);
+    safeRun('launchTrig', syncLaunchTriggers);
+  }
+
+  function buildGrimoireModal() {
+    let activeTab = 'tab1';
+    const backdrop = h('div', { id: 'grim-modal-backdrop', 'data-pico': '1' });
+    const pageTitle = h('span', {}, '📖 Trang 1 · Ảnh Nền & Bộ Màu');
+    const bodyBox = h('div', { className: 'grim-page-body' });
+
+    const tabMeta = [
+      ['tabTheme', '', 'Theme', '1 · Chọn Skin 4-in-1 & Bố Cục'],
+      ['tab1', '', 'Giao diện', '2 · Bảng Màu, Khung & Ảnh Nền'],
+      ['tab3', '', 'Chữ & Màu', '3 · Font, Cỡ Chữ & Màu Nhấn'],
+      ['tab2', '', 'Hồ sơ', '4 · Tên, Avatar & Thư Viện Hồ Sơ'],
+      ['tabAudio', '', 'Âm thanh', '5 · Âm Báo & Giọng Đọc (TTS)'],
+      ['tabRead', '', 'Tiện ích', '6 · Gọn Luồng, PiP, Bản Nháp & Hiệu Ứng']
+    ];
+    const sideBtns = {};
+    const topTabsBar = h('div', { className: 'grim-top-tabs', role: 'tablist' });
+    tabMeta.forEach(([key, , lbl], idx) => {
+      const b = h('button', {
+        className: 'grim-top-tab' + (key === activeTab ? ' active' : ''),
+        'data-idx': String(idx), type: 'button', role: 'tab', title: lbl,
+        on: { click: () => switchTab(key) }
+      }, lbl);
+      sideBtns[key] = b;
+      topTabsBar.append(b);
+    });
+    topTabsBar.addEventListener('wheel', e => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && topTabsBar.scrollWidth > topTabsBar.clientWidth) {
+        e.preventDefault();
+        topTabsBar.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
+    const topTabsWrap = h('div', { className: 'grim-top-tabs-wrap' },
+      h('button', { className: 'grim-tabs-nav', type: 'button', title: 'Cuộn trái', textContent: '‹', on: { click: () => topTabsBar.scrollBy({ left: -140, behavior: 'smooth' }) } }),
+      topTabsBar,
+      h('button', { className: 'grim-tabs-nav', type: 'button', title: 'Cuộn phải', textContent: '›', on: { click: () => topTabsBar.scrollBy({ left: 140, behavior: 'smooth' }) } })
+    );
+
+    function switchTab(k) {
+      activeTab = k;
+      if (k === 'tab3') loadAllPreviewFonts();
+      const found = tabMeta.find(x => x[0] === k);
+      if (found) pageTitle.textContent = found[3];
+      Object.entries(sideBtns).forEach(([key, b]) => b.classList.toggle('active', key === k));
+      renderPage();
+    }
+
+    function makeStepperRow(label, getVal, setVal, min, max, step, fmt) {
+      const badge = h('span', { className: 'grim-badge' }, fmt(getVal()));
+      const slider = h('input', {
+        type: 'range', min, max, step, value: getVal(),
+        style: 'flex:1;min-width:0;width:100%;margin:0;accent-color:#8B7EC8;',
+        on: { input: e => { setVal(parseFloat(e.target.value)); badge.textContent = fmt(getVal()); } }
+      });
+      const nudge = delta => {
+        const next = clamp(Math.round((getVal() + delta) * 100) / 100, min, max);
+        setVal(next); slider.value = next; badge.textContent = fmt(next);
+      };
+      return h('div', { style: 'display:flex;flex-direction:column;gap:4px;margin-bottom:8px;width:100%;box-sizing:border-box;' },
+        h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;font-weight:700;' },
+          h('span', { style: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' }, label),
+          badge
+        ),
+        h('div', { style: 'display:flex;align-items:center;gap:6px;width:100%;min-width:0;' },
+          h('button', { className: 'grim-step-btn', type: 'button', textContent: '−', on: { click: () => nudge(-step) } }),
+          slider,
+          h('button', { className: 'grim-step-btn', type: 'button', textContent: '+', on: { click: () => nudge(step) } })
+        )
+      );
+    }
+
+    function renderPage() {
+      bodyBox.replaceChildren();
+      const P = computePalette();
+      const { bookPage, bookLine } = getSkin().getBookVars(P);
+
+      try {
+      if (activeTab === 'tab1') {
+        const curSkMeta = SKIN_META[CFG.skin] || SKIN_META.grimoire;
+        const activeSkinBar = h('div', {
+          style: `display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:6px 9px;border-radius:8px;background:${rgba(P.pri, P.dark ? 0.14 : 0.1)};border:1px dashed ${bookLine};font-size:11px;font-weight:700;`
+        },
+          h('span', {}, `Đang chỉnh: ${curSkMeta.label}`),
+          h('div', { style: 'display:flex;gap:4px;' },
+            h('button', {
+              className: 'grim-btn on', style: 'padding:2px 8px;font-size:10px;', type: 'button',
+              textContent: '🎭 Đổi Skin & Bố cục',
+              on: { click: () => switchTab('tabTheme') }
+            }),
+            h('button', {
+              className: 'grim-btn', style: 'padding:2px 7px;font-size:10px;', type: 'button',
+              title: 'Hoàn tác thay đổi giao diện gần nhất', textContent: `↩️${LOOK_UNDO_STACK.length ? ' ' + LOOK_UNDO_STACK.length : ''}`,
+              on: { click: () => { if (undoLastLook()) { cleanupSkinArtifacts(); renderPage(); } } }
+            })
+          )
+        );
+
+        let skinBodyCards = [];
+        const _curSkinObj = getSkin();
+        if (_curSkinObj.renderTab1) {
+          skinBodyCards = _curSkinObj.renderTab1({ P, bookPage, bookLine, activeTab, switchTab, makeStepperRow, renderPage }) || [];
+        } else if (CFG.skin === 'cat') {
+        const curN = getCurrentNames();
+        const codeHdrLabels = {
+          simple: '< > Markdown',
+          y2k: '💻 CODE_VIEW.DAT ── [─][□][✕]',
+          lolita: '📁 PIXEL_FILE.DAT ✦',
+          dreamy: '💌 AIRMAIL STAMP ☁️',
+          ocean: '🫧 AQUA_LOG.DAT',
+          vampire: '☉ ── )) ☽ ● ☾ (( ── ARCANA XIII',
+          cotrang: '📜 CỔ_TỊCH // THƯ_QUYỂN',
+          cyberpunk: '🌐 [BOOT_SEQUENCE_INITIALIZED]',
+          manga: '💥 PHANTOM_CODE //'
+        };
+        const jumpToSetting = (targetTab, selectorId) => {
+          if (targetTab && targetTab !== activeTab) switchTab(targetTab);
+          setTimeout(() => {
+            const el = selectorId ? document.getElementById(selectorId) : null;
+            if (el) {
+              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              el.classList.add('grim-pulse-hl');
+              setTimeout(() => el.classList.remove('grim-pulse-hl'), 1200);
+            }
+          }, 80);
+        };
+
+        const demoOuter = h('div', { className: 'grim-live-demo' });
+        const demoBar = h('div', { className: 'y2k-demo-bar' },
+          h('span', {}, '🐱 ' + curN.a),
+          h('span', {}, CFG.cat.artStyle === 'pixel' ? '👾 PIXEL' : '✒️ VECTOR')
+        );
+        const demoCodeHd = h('div', { className: 'y2k-demo-codehd' }, codeHdrLabels[CFG.cat.codeStyle] || codeHdrLabels.y2k);
+        const demoCodeBlk = h('div', { className: 'y2k-demo-codeblk' },
+          demoCodeHd,
+          h('div', { className: 'y2k-demo-codebd' }, 'const cat = "CAT_THEME_STUDIO";\nconsole.log(cat);')
+        );
+        const demoBubble = h('div', { className: 'y2k-demo-bubble' },
+          demoBar,
+          h('div', {},
+            'Demo: ',
+            h('strong', { className: 'grim-demo-zone', title: 'Chạm để chỉnh Chữ đậm', on: { click: () => jumpToSetting('tab3', 'grim-sec-colors') } }, 'Chữ đậm'),
+            ' · ',
+            h('span', { className: 'pico-quote grim-demo-zone', title: 'Chạm để chỉnh Lời thoại', on: { click: () => jumpToSetting('tab3', 'grim-sec-colors') } }, '“Thoại”'),
+            ' · ',
+            h('em', { className: 'grim-demo-zone', title: 'Chạm để chỉnh Chữ nghiêng', on: { click: () => jumpToSetting('tab3', 'grim-sec-colors') } }, 'Nghiêng'),
+            ' · ',
+            h('code', { className: 'pico-inline-code grim-demo-zone', title: 'Chạm để chỉnh Ô Code', on: { click: () => jumpToSetting('tab3', 'grim-sec-font') } }, 'meow()')
+          ),
+          demoCodeBlk
+        );
+        demoOuter.append(
+          h('div', { style: `font-family:var(--font-code);font-size:9px;font-weight:900;color:${P.muted};` }, '👁️ DEMO TƯƠNG TÁC (Chạm phần tử để nhảy tới cài đặt)'),
+          demoBubble
+        );
+
+        const updateLiveDemo = () => {
+          const np = computeCatPalette();
+          const nast = getCatExactFileAssets(np.dark);
+          const nbg = getCatEffectiveBg(np, nast);
+          const op = clamp(+CFG.cat.opacity || 0.92, 0.15, 1);
+          const cop = clamp(+CFG.cat.codeOpacity || 0.90, 0.15, 1);
+          const isPx = CFG.cat.artStyle === 'pixel';
+          demoOuter.style.backgroundColor = np.bgMain;
+          demoOuter.style.backgroundImage = nbg.img;
+          demoOuter.style.backgroundSize = nbg.size;
+          demoOuter.style.backgroundPosition = nbg.pos;
+          demoBubble.style.background = rgba(np.bgCard, op);
+          demoBubble.style.border = CFG.cat.bordered ? `2px solid ${np.pri}` : 'none';
+          demoBubble.style.borderRadius = isPx ? '6px' : '16px';
+          demoBubble.style.boxShadow = CFG.cat.shadowed ? (isPx ? `3px 4px 0 ${np.dark ? '#000' : rgba(np.pri, 0.4)}` : `0 6px 18px ${rgba(np.pri, 0.25)}`) : 'none';
+          demoBubble.style.color = np.text;
+          demoBar.style.background = np.pri;
+          demoBar.style.color = np.headerText;
+          demoCodeBlk.style.background = rgba(mixHex(np.bgCard, np.bgUser, 0.45), cop);
+          demoCodeBlk.style.border = CFG.cat.bordered ? `1.5px solid ${np.pri}` : 'none';
+          demoCodeBlk.style.borderRadius = isPx ? '4px' : '10px';
+          demoCodeHd.style.background = `linear-gradient(90deg, ${rgba(np.pri, 0.45)}, ${rgba(np.sec, 0.45)})`;
+          demoCodeHd.style.color = np.text;
+          demoCodeHd.textContent = codeHdrLabels[CFG.cat.codeStyle] || codeHdrLabels.y2k;
+        };
+
+        const themeCard = h('div', { className: 'grim-card', id: 'grim-sec-theme' },
+          h('div', { className: 'grim-card-title' },
+            h('span', {}, '🐱 CHẾ ĐỘ & 10 THEME CAT STUDIO'),
+            h('button', { className: 'grim-btn', style: 'padding:2px 7px;font-size:10px;', type: 'button', title: 'Hoàn tác giao diện trước đó', textContent: `↩️ Hoàn tác${LOOK_UNDO_STACK.length ? ' (' + LOOK_UNDO_STACK.length + ')' : ''}`, on: { click: () => { if (undoLastLook()) renderPage(); } } })
+          ),
+          h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:7px;' },
+            [['auto', '🌗 Tự động'], ['light', '☀️ Sáng'], ['dark', '🌙 Tối']].map(([m, lbl]) =>
               h('button', {
-                className: 'grim-save-btn', style: 'flex:1;', type: 'button', textContent: '⬇ Tải ảnh PNG (HD 2x)',
+                className: 'grim-btn' + (CFG.mode === m ? ' on' : ''), type: 'button', textContent: lbl,
+                on: { click: () => { switchColorMode(m); renderPage(); } }
+              })
+            )
+          ),
+          h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:8px;' },
+            Object.values(CAT_THEMES).map(t =>
+              h('button', {
+                className: 'grim-btn' + (CFG.cat.theme === t.id ? ' on' : ''), type: 'button', style: 'font-size:11px;padding:6px 5px;',
+                textContent: t.label,
                 on: {
                   click: () => {
-                    const a = document.createElement('a');
-                    a.download = `grimoire-quote-${Date.now()}.png`;
-                    a.href = cv.toDataURL('image/png');
-                    document.body.append(a); a.click(); a.remove();
-                    showToast('✓ Đã tải ảnh trích đoạn PNG!');
+                    saveLookSnapshot('Đổi theme Cat Studio');
+                    CFG.cat.theme = t.id;
+                    if (t.defBg) CFG.cat.bgStyle = t.defBg;
+                    if (t.defBq) CFG.cat.bqStyle = t.defBq;
+                    if (t.defCode) CFG.cat.codeStyle = t.defCode;
+                    if (t.defArt) CFG.cat.artStyle = t.defArt;
+                    if (t.defFont) CFG.bodyFont = t.defFont;
+                    if (t.defHead) CFG.headFont = t.defHead;
+                    if (t.defCodeFont) CFG.codeFont = t.defCodeFont;
+                    if (CFG.fxEnabled && t.defFx) CFG.fxList = [t.defFx];
+                    saveCfg(); refreshAll(); scanPage(true); renderPage();
                   }
                 }
               })
             )
-          )
-        )
-      )
-    );
-    box.addEventListener('pointerdown', e => { if (e.target === box) box.remove(); });
-    document.body.append(box);
-  }
-
-  // --- 17B.6. LÕI XÓA LƯỢT AN TOÀN, CHUYỂN SINH ĐA NĂNG & NÉN PHIÊN TẠI CHỖ (v3.2.8) ---
-  let _rangeDelBusy = false, _rangeDelStop = false;
-
-  function getStoryTurnsList() {
-    const all = Array.from(document.querySelectorAll('ms-chat-turn'));
-    const story = [];
-    all.forEach((el, domIdx) => {
-      if (isTurnThoughtOnly(el, false)) return;
-      const isU = el.classList.contains('pico-user') || !!el.querySelector('.chat-turn-container.user, [data-turn-role="User"]');
-      story.push({ el, domIdx, storyNo: story.length + 1, isUser: isU, id: el.id || '' });
-    });
-    return { all, story };
-  }
-
-  function collectTurnRangeWithThoughts(fromStoryNo, toStoryNo) {
-    const { all, story } = getStoryTurnsList();
-    if (!story.length) return { list: [], prevId: '', nextId: '', fromNo: 1, toNo: 1 };
-    let aNo = clamp(Math.min(fromStoryNo, toStoryNo), 1, story.length);
-    let bNo = clamp(Math.max(fromStoryNo, toStoryNo), 1, story.length);
-    let startIdx = story[aNo - 1].domIdx;
-    let endIdx = story[bNo - 1].domIdx;
-    // Nếu đầu khoảng là lượt AI mà ngay phía trước có khối Thought rời thì kéo lùi để xóa cùng
-    if (!story[aNo - 1].isUser) {
-      while (startIdx > 0 && isTurnThoughtOnly(all[startIdx - 1], false)) startIdx--;
-    }
-    const list = all.slice(startIdx, endIdx + 1);
-    const prevId = (startIdx > 0 && all[startIdx - 1].id) ? all[startIdx - 1].id : '';
-    const nextId = (endIdx + 1 < all.length && all[endIdx + 1].id) ? all[endIdx + 1].id : '';
-    return { list, prevId, nextId, fromNo: aNo, toNo: bNo };
-  }
-
-  const DEL_BAK_CHAR_LIMIT = 120000;
-  const DEL_BAK_MAX_HISTORY = 5;
-
-  async function preloadTurnsContent(turnList, onProg, isStopped) {
-    const sc = getScrollParent(turnList[0] || document.querySelector(AISTUDIO_SEL.turn));
-    const oldTop = sc ? sc.scrollTop : 0;
-    const prevPaused = antiLagPaused;
-    antiLagPaused = true;
-    applyAntiLag();
-    const items = [];
-    let stopped = false, missingDom = 0, unreadCount = 0, truncatedCount = 0;
-    const counts = { u: 0, m: 0, thBacked: 0, thMissing: 0 };
-    try {
-      for (let i = 0; i < turnList.length; i++) {
-        if (isStopped && isStopped()) { stopped = true; break; }
-        const el = turnList[i];
-        if (!el || !el.isConnected) { missingDom++; continue; }
-        const isTh = isTurnThoughtOnly(el, false);
-        const isU = !isTh && (el.classList.contains('pico-user') || !!el.querySelector(AISTUDIO_SEL.userTurn));
-        let md = '', unread = false, truncated = false, fullLen = 0;
-        if (isTh) {
-          const thRoot = getThoughtRoot(el) || el;
-          let rawTh = (thRoot.textContent || '').replace(/\s+/g, ' ').replace(/^(?:thoughts?(?:\s+for\s+[^a-z]*s(?:econds?)?)?|thinking(?:\s+process)?|suy nghĩ)\s*/i, '').trim();
-          if (!rawTh) {
-            el.scrollIntoView({ block: 'center', behavior: 'auto' });
-            for (let w = 0; w < 8; w++) {
-              await sleep(45);
-              rawTh = ((getThoughtRoot(el) || el).textContent || '').replace(/\s+/g, ' ').replace(/^(?:thoughts?(?:\s+for\s+[^a-z]*s(?:econds?)?)?|thinking(?:\s+process)?|suy nghĩ)\s*/i, '').trim();
-              if (rawTh) break;
-            }
-          }
-          fullLen = rawTh.length;
-          if (fullLen > DEL_BAK_CHAR_LIMIT) { md = rawTh.slice(0, DEL_BAK_CHAR_LIMIT); truncated = true; truncatedCount++; }
-          else md = rawTh;
-          if (md) counts.thBacked++;
-          else counts.thMissing++;
-        } else {
-          md = extractTurnMarkdown(el);
-          if (!md) {
-            el.scrollIntoView({ block: 'center', behavior: 'auto' });
-            for (let w = 0; w < 16; w++) {
-              await sleep(55);
-              md = extractTurnMarkdown(el);
-              if (md) break;
-            }
-          }
-          md = (md || '').trim();
-          fullLen = md.length;
-          if (!md) { unread = true; unreadCount++; }
-          else if (fullLen > DEL_BAK_CHAR_LIMIT) { md = md.slice(0, DEL_BAK_CHAR_LIMIT); truncated = true; truncatedCount++; }
-          if (isU) counts.u++; else counts.m++;
-        }
-        items.push({
-          el, id: el.id || '', role: isTh ? 'th' : (isU ? 'u' : 'm'),
-          text: md, fullLen, unread, truncated, backedUp: !!md
-        });
-        if (onProg) onProg(i + 1, turnList.length);
-      }
-    } finally {
-      if (sc) sc.scrollTop = oldTop;
-      if (!prevPaused) { antiLagPaused = false; applyAntiLag(); }
-    }
-    const completed = !stopped && missingDom === 0 && items.length === turnList.length;
-    return { items, expectedCount: turnList.length, completed, stopped, missingDom, unreadCount, truncatedCount, counts };
-  }
-
-  function getDeletedBackupList() {
-    let list = Store.get('grim_del_bak_list_v2', null);
-    if (Array.isArray(list)) return list.filter(x => x && typeof x === 'object' && Array.isArray(x.items));
-    const legacy = Store.get('grim_del_bak_v1', null);
-    if (legacy && typeof legacy === 'object' && Array.isArray(legacy.items)) {
-      return [Object.assign({ id: 'legacy_' + (legacy.at || Date.now()), op: 'delete', stats: null, incomplete: false }, legacy)];
-    }
-    return [];
-  }
-
-  let _lastEvictedDelBackups = [];
-
-  function readTurnTextForFingerprint(el, role) {
-    if (!el || !el.isConnected) return '';
-    if (role === 'th') {
-      const thRoot = getThoughtRoot(el) || el;
-      return (thRoot.textContent || '').replace(/\s+/g, ' ').replace(/^(?:thoughts?(?:\s+for\s+[^a-z]*s(?:econds?)?)?|thinking(?:\s+process)?|suy nghĩ)\s*/i, '').trim().slice(0, DEL_BAK_CHAR_LIMIT);
-    }
-    return (extractTurnMarkdown(el) || '').trim().slice(0, DEL_BAK_CHAR_LIMIT);
-  }
-
-  function captureTurnRangeSnapshot(rg, loadedItems = null) {
-    const allNow = Array.from(document.querySelectorAll(AISTUDIO_SEL.turn));
-    const entries = rg.list.map((el, i) => {
-      const isTh = isTurnThoughtOnly(el, false);
-      const isU = !isTh && (el.classList.contains('pico-user') || !!el.querySelector(AISTUDIO_SEL.userTurn));
-      const role = isTh ? 'th' : (isU ? 'u' : 'm');
-      const loadedTxt = (loadedItems && loadedItems[i] && typeof loadedItems[i].text === 'string')
-        ? loadedItems[i].text.slice(0, DEL_BAK_CHAR_LIMIT)
-        : readTurnTextForFingerprint(el, role);
-      return {
-        el,
-        id: el.id || '',
-        domIdx: allNow.indexOf(el),
-        role,
-        hasContent: !!loadedTxt,
-        contentLen: loadedTxt.length,
-        contentCs: loadedTxt ? fnv1aHex(loadedTxt) : ''
-      };
-    });
-    return {
-      cid: getChatId(),
-      totalDomTurns: allNow.length,
-      fromNo: rg.fromNo,
-      toNo: rg.toNo,
-      prevId: rg.prevId || '',
-      nextId: rg.nextId || '',
-      entries
-    };
-  }
-
-  function verifyTurnRangeSnapshot(snap) {
-    if (!snap || !Array.isArray(snap.entries) || !snap.entries.length) {
-      return { ok: false, reason: 'Thiếu ảnh chụp danh sách lượt gốc.' };
-    }
-    if (getChatId() !== snap.cid) {
-      return { ok: false, reason: 'Bạn đã chuyển sang phiên trò chuyện khác.' };
-    }
-    const allNow = Array.from(document.querySelectorAll(AISTUDIO_SEL.turn));
-    if (allNow.length !== snap.totalDomTurns) {
-      return { ok: false, reason: `Tổng số lượt trên trang đã thay đổi (${snap.totalDomTurns} → ${allNow.length}).` };
-    }
-    const curRg = collectTurnRangeWithThoughts(snap.fromNo, snap.toNo);
-    if (curRg.prevId !== snap.prevId || curRg.nextId !== snap.nextId) {
-      return { ok: false, reason: 'Ranh giới trước/sau khoảng chọn đã thay đổi.' };
-    }
-    if (curRg.list.length !== snap.entries.length) {
-      return { ok: false, reason: `Số khối trong khoảng đã thay đổi (${snap.entries.length} → ${curRg.list.length}).` };
-    }
-    for (let i = 0; i < snap.entries.length; i++) {
-      const exp = snap.entries[i];
-      const curEl = curRg.list[i];
-      if (!curEl || !curEl.isConnected) return { ok: false, reason: `Khối #${i + 1} không còn trên DOM.` };
-      if (curEl !== exp.el) return { ok: false, reason: `Phần tử DOM ở vị trí #${i + 1} đã thay đổi.` };
-      if (exp.id && curEl.id !== exp.id) return { ok: false, reason: `ID của khối #${i + 1} đã thay đổi.` };
-      if (allNow.indexOf(curEl) !== exp.domIdx) return { ok: false, reason: `Thứ tự DOM của khối #${i + 1} đã thay đổi.` };
-      const isTh = isTurnThoughtOnly(curEl, false);
-      const isU = !isTh && (curEl.classList.contains('pico-user') || !!curEl.querySelector(AISTUDIO_SEL.userTurn));
-      const curRole = isTh ? 'th' : (isU ? 'u' : 'm');
-      if (curRole !== exp.role) return { ok: false, reason: `Vai trò của khối #${i + 1} đã thay đổi (${exp.role} → ${curRole}).` };
-      // Đối chiếu dấu vân tay nội dung từng lượt để bắt trường hợp chỉnh sửa tại chỗ giữ nguyên ID/node
-      if (exp.hasContent && exp.contentCs) {
-        const curTxt = readTurnTextForFingerprint(curEl, curRole);
-        if (curTxt) {
-          if (curTxt.length !== exp.contentLen || fnv1aHex(curTxt) !== exp.contentCs) {
-            return { ok: false, reason: `Nội dung của khối #${i + 1} đã thay đổi sau lúc xem trước.` };
-          }
-        } else if (curRole !== 'th') {
-          return { ok: false, reason: `Khối #${i + 1} bị render lại/mất nội dung trên DOM sau lúc xem trước.` };
-        }
-      }
-    }
-    return { ok: true, els: curRg.list, reason: '' };
-  }
-
-  function verifyDeletedBackupEntryExact(expected, actual) {
-    if (!expected || !actual || typeof actual !== 'object') return { ok: false, reason: 'Không đọc lại được bản ghi trích xuất.' };
-    if (actual.id !== expected.id || actual.cid !== expected.cid || actual.a !== expected.a || actual.b !== expected.b) {
-      return { ok: false, reason: 'Metadata (ID/phiên/khoảng) đọc lại không khớp.' };
-    }
-    if (!Array.isArray(actual.items) || actual.items.length !== expected.items.length) {
-      return { ok: false, reason: `Số lượt đọc lại không khớp (${actual.items ? actual.items.length : 0}/${expected.items.length}).` };
-    }
-    const actualCs = fnv1aHex(JSON.stringify(actual.items));
-    if (actual.checksum !== expected.checksum || actualCs !== expected.checksum) {
-      return { ok: false, reason: 'Checksum nội dung đọc lại không khớp.' };
-    }
-    for (let i = 0; i < expected.items.length; i++) {
-      const e = expected.items[i], a = actual.items[i];
-      if (!a || a.no !== e.no || a.ro !== e.ro || a.fullLen !== e.fullLen || a.backedUp !== e.backedUp || a.unread !== e.unread || a.truncated !== e.truncated || a.text !== e.text) {
-        return { ok: false, reason: `Nội dung hoặc trạng thái lượt #${i + 1} đọc lại không khớp 100%.` };
-      }
-    }
-    return { ok: true, reason: '' };
-  }
-
-  function saveDeletedTurnsBackup(cid, fromNo, toNo, items, meta = {}) {
-    try {
-      if (!Array.isArray(items) || !items.length) {
-        return { ok: false, degraded: false, lsFallback: false, id: '', entry: null, evictedCount: 0, evictedEntries: [], error: 'Danh sách sao lưu trống.' };
-      }
-      const id = 'bak_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-      const stats = {
-        u: items.filter(x => x.role === 'u').length,
-        m: items.filter(x => x.role === 'm').length,
-        thBacked: items.filter(x => x.role === 'th' && x.text).length,
-        thMissing: items.filter(x => x.role === 'th' && !x.text).length,
-        unread: items.filter(x => x.unread).length,
-        truncated: items.filter(x => x.truncated).length
-      };
-      const normItems = items.map((x, idx) => ({
-        no: idx + 1,
-        ro: x.role,
-        backedUp: !!x.text,
-        unread: !!x.unread,
-        truncated: !!x.truncated,
-        fullLen: x.fullLen || (x.text ? x.text.length : 0),
-        text: String(x.text || '').slice(0, DEL_BAK_CHAR_LIMIT)
-      }));
-      const entry = {
-        id,
-        at: Date.now(),
-        cid,
-        op: meta.op || 'delete',
-        a: fromNo,
-        b: toNo,
-        stats,
-        checksum: fnv1aHex(JSON.stringify(normItems)),
-        incomplete: !!(stats.unread > 0 || stats.truncated > 0 || stats.thMissing > 0),
-        items: normItems
-      };
-
-      const existing = getDeletedBackupList();
-      const combined = [entry, ...existing];
-      const evictedEntries = combined.slice(DEL_BAK_MAX_HISTORY);
-      const list = combined.slice(0, DEL_BAK_MAX_HISTORY);
-
-      let writeRes = Store.set('grim_del_bak_list_v2', list, { verify: true });
-      while ((!writeRes || !writeRes.ok) && list.length > 1) {
-        const dropped = list.pop();
-        if (dropped) evictedEntries.unshift(dropped);
-        writeRes = Store.set('grim_del_bak_list_v2', list, { verify: true });
-      }
-      if (!writeRes || !writeRes.ok || !writeRes.verified) {
-        return { ok: false, degraded: !!(writeRes && writeRes.degraded), lsFallback: !!(writeRes && writeRes.lsFallback), id: '', entry, evictedCount: 0, evictedEntries: [], error: (writeRes && writeRes.error) || 'Không thể xác minh bản trích xuất trong bộ nhớ.' };
-      }
-      const verifyRead = getDeletedBackupList();
-      const exactChk = verifyDeletedBackupEntryExact(entry, verifyRead[0]);
-      if (!exactChk.ok) {
-        return { ok: false, degraded: !!writeRes.degraded, lsFallback: !!writeRes.lsFallback, id: '', entry, evictedCount: 0, evictedEntries: [], error: exactChk.reason };
-      }
-      if (evictedEntries.length) _lastEvictedDelBackups = evictedEntries.slice();
-      return { ok: true, degraded: !!writeRes.degraded, lsFallback: !!writeRes.lsFallback, id, entry, evictedCount: evictedEntries.length, evictedEntries, error: '' };
-    } catch (e) {
-      return { ok: false, degraded: false, lsFallback: false, id: '', entry: null, evictedCount: 0, evictedEntries: [], error: e && e.message ? e.message : String(e) };
-    }
-  }
-
-  function formatDeletedBackupText(bak) {
-    if (!bak || !Array.isArray(bak.items) || !bak.items.length) return '';
-    const hdr = [
-      `=== BẢN TRÍCH XUẤT VĂN BẢN TRƯỚC KHI ${bak.op === 'compress' ? 'NÉN PHIÊN' : 'XÓA'} ===`,
-      `Thời gian: ${new Date(bak.at || Date.now()).toLocaleString('vi-VN')} | Phiên: ${bak.cid || 'unknown'} | Khoảng: #${bak.a} → #${bak.b}`,
-      bak.stats ? `Thống kê: ${bak.stats.u} Bạn · ${bak.stats.m} AI · Thoughts (${bak.stats.thBacked} có chữ, ${bak.stats.thMissing} không đọc được) · Lỗi đọc: ${bak.stats.unread} · Bị cắt: ${bak.stats.truncated}` : '',
-      'Lưu ý: Đây là bản trích xuất văn bản (không bao gồm hình ảnh/tệp đính kèm hay Undo của AI Studio).',
-      ''
-    ].filter(Boolean).join('\n');
-    const body = bak.items.map(x => {
-      const roleLbl = x.ro === 'u' ? 'Bạn' : (x.ro === 'm' ? 'AI' : 'Thoughts');
-      const flag = x.unread ? ' [KHÔNG ĐỌC ĐƯỢC]' : (x.truncated ? ' [BỊ CẮT BỚT]' : (!x.backedUp ? ' [KHÔNG CÓ CHỮ]' : ''));
-      return `[${roleLbl} · #${x.no}${flag}]\n${x.text || '(không có nội dung văn bản)'}`;
-    }).join('\n\n────────────────\n\n');
-    return hdr + '\n' + body;
-  }
-
-  function downloadTextFile(content, filename, mime = 'text/plain;charset=utf-8') {
-    const blob = new Blob([content], { type: mime });
-    const u = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = u; a.download = filename;
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(u), 2500);
-  }
-
-  async function deleteOneAnyTurnGGAI(turnEl) {
-    if (!turnEl || !turnEl.isConnected) return { ok: false, status: 'missing_before' };
-    const targetId = turnEl.id || '';
-    if (targetId) {
-      const liveById = document.getElementById(targetId);
-      if (liveById && liveById !== turnEl) return { ok: false, status: 'dom_replaced' };
-    }
-    for (let attempt = 0; attempt < 3 && turnEl.isConnected; attempt++) {
-      if (targetId) {
-        const liveById = document.getElementById(targetId);
-        if (liveById && liveById !== turnEl) return { ok: false, status: 'dom_replaced' };
-      }
-      const beforeCount = document.querySelectorAll(AISTUDIO_SEL.turn).length;
-      turnEl.classList.remove('pico-thought-only', 'pico-pruned', 'grim-collapsed');
-      turnEl.scrollIntoView({ block: 'center', behavior: 'auto' });
-      await sleep(75);
-      const okClick = await triggerTurnMenuAction(turnEl, /\bdelete\b|xóa|xoá|remove/i, '');
-      if (!okClick) { await sleep(180); continue; }
-      await sleep(200);
-      const dlgs = Array.from(document.querySelectorAll(AISTUDIO_SEL.dialog))
-        .filter(d => !d.closest('[data-pico]') && d.offsetParent !== null);
-      const activeDlg = dlgs.length ? dlgs[dlgs.length - 1] : null;
-      if (activeDlg && /\b(delete|remove)\b|xóa|xoá/i.test(activeDlg.textContent || '')) {
-        const dlgBtns = Array.from(activeDlg.querySelectorAll('button'));
-        const cf = dlgBtns.find(b =>
-          /\b(delete|confirm|ok|yes)\b|xóa|xoá|đồng ý/i.test(b.textContent || '') &&
-          !/\b(cancel|no|close)\b|hủy|huỷ|không|đóng/i.test(b.textContent || '')
+          ),
+          h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px;' },
+            h('button', { className: 'grim-btn' + (CFG.cat.bordered ? ' on' : ''), type: 'button', textContent: CFG.cat.bordered ? '🔲 Viền: BẬT' : '⬜ Viền: TẮT', on: { click: () => { saveLookSnapshot('Đổi viền'); CFG.cat.bordered = !CFG.cat.bordered; saveCfg(); refreshAll(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.cat.shadowed ? ' on' : ''), type: 'button', textContent: CFG.cat.shadowed ? '🕶️ Bóng: BẬT' : '🕶️ Bóng: TẮT', on: { click: () => { saveLookSnapshot('Đổi bóng'); CFG.cat.shadowed = !CFG.cat.shadowed; saveCfg(); refreshAll(); renderPage(); } } }),
+            h('button', { className: 'grim-btn on', type: 'button', textContent: CFG.cat.artStyle === 'pixel' ? '👾 Pixel' : '✒️ Vector', on: { click: () => { saveLookSnapshot('Đổi Pixel/Vector'); CFG.cat.artStyle = CFG.cat.artStyle === 'pixel' ? 'vector' : 'pixel'; saveCfg(); refreshAll(); renderPage(); } } })
+          ),
+          h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;cursor:pointer;margin-bottom:4px;' },
+            h('input', { type: 'checkbox', checked: !!CFG.splitModeColors, on: { change: e => { CFG.splitModeColors = e.target.checked; if (CFG.splitModeColors) saveCurrentModeColorOverride(); saveCfg(); renderPage(); } } }),
+            h('span', {}, 'Tách riêng bảng màu cho chế độ Sáng & Tối')
+          ),
+          demoOuter
         );
-        if (cf) cf.click();
-      }
-      for (let w = 0; w < 38; w++) {
-        await sleep(75);
-        const goneEl = !turnEl.isConnected;
-        const goneId = !targetId || !document.getElementById(targetId);
-        const shrunk = document.querySelectorAll(AISTUDIO_SEL.turn).length < beforeCount;
-        if (goneEl && goneId && shrunk) return { ok: true, status: 'deleted' };
-      }
-    }
-    const goneAfter = !turnEl.isConnected && (!targetId || !document.getElementById(targetId));
-    return { ok: goneAfter, status: goneAfter ? 'deleted' : 'failed' };
-  }
 
-  const DEL_INFLIGHT_KEY = 'grim_del_inflight_v1';
-  function verifySingleTurnEntryBeforeDelete(el, entry, displayIdx) {
-    if (!el || !el.isConnected) {
-      return { ok: false, code: 'missing_before', reason: `phát hiện lượt #${displayIdx} đã biến mất bất ngờ khỏi DOM trước khi xóa — đã dừng an toàn` };
-    }
-    if (entry && entry.el && entry.el !== el) {
-      return { ok: false, code: 'dom_replaced', reason: `phát hiện phần tử DOM của lượt #${displayIdx} đã bị AI Studio thay thế — đã dừng an toàn` };
-    }
-    const expId = (entry && entry.id) || el.id || '';
-    if (expId) {
-      if (el.id !== expId) {
-        return { ok: false, code: 'dom_replaced', reason: `ID của lượt #${displayIdx} đã thay đổi bất ngờ — đã dừng an toàn` };
-      }
-      const domById = document.getElementById(expId);
-      if (domById && domById !== el) {
-        return { ok: false, code: 'dom_replaced', reason: `phát hiện AI Studio vừa tái tạo/thay thế node DOM cùng ID ở lượt #${displayIdx} — đã dừng an toàn` };
-      }
-    }
-    if (entry && entry.role) {
-      const isTh = isTurnThoughtOnly(el, false);
-      const isU = !isTh && (el.classList.contains('pico-user') || !!el.querySelector(AISTUDIO_SEL.userTurn));
-      const curRole = isTh ? 'th' : (isU ? 'u' : 'm');
-      if (curRole !== entry.role) {
-        return { ok: false, code: 'modified', reason: `vai trò của lượt #${displayIdx} đã thay đổi (${entry.role} → ${curRole}) — đã dừng an toàn` };
-      }
-      if (entry.hasContent && entry.contentCs) {
-        const curTxt = readTurnTextForFingerprint(el, curRole);
-        if (curTxt) {
-          if (curTxt.length !== entry.contentLen || fnv1aHex(curTxt) !== entry.contentCs) {
-            return { ok: false, code: 'modified', reason: `nội dung của lượt #${displayIdx} đã thay đổi tại chỗ sau lúc xem trước — đã dừng an toàn` };
+        const rand5Colors = () => {
+          saveLookSnapshot('Random 5 màu Cat');
+          const rHex = (sMin, lMin, lMax) => hslToHex(Math.floor(Math.random() * 360), sMin + Math.floor(Math.random() * 25), lMin + Math.floor(Math.random() * (lMax - lMin)));
+          const dark = isDarkActive();
+          CFG.cat.custom = {
+            p: rHex(65, 58, 76),
+            c: dark ? rHex(22, 10, 16) : rHex(30, 96, 99),
+            s: dark ? rHex(26, 15, 22) : rHex(45, 92, 97),
+            b: dark ? rHex(20, 6, 10) : rHex(35, 90, 96),
+            a: rHex(72, 62, 78)
+          };
+          CFG.cat.palette = 'custom';
+          saveCurrentModeColorOverride();
+          saveCfg(); refreshAll(); renderPage();
+        };
+
+        const colorRoles = [
+          ['p', 'Màu chính & Viền'],
+          ['a', 'Màu phụ & Nhấn'],
+          ['c', 'Nền Khung AI'],
+          ['s', 'Nền Khung Bạn'],
+          ['b', 'Màu Nền Trang']
+        ];
+        const palCard = h('div', { className: 'grim-card' },
+          h('div', { className: 'grim-card-title' },
+            h('span', {}, '🎨 BẢNG MÀU PASTEL & TỰ PHỐI 5 MÀU'),
+            h('button', { className: 'grim-btn on', style: 'padding:2px 8px;font-size:10px;', type: 'button', textContent: '🎲 Random 5 màu', on: { click: rand5Colors } })
+          ),
+          h('div', { style: 'margin-bottom:7px;' },
+            h('select', {
+              className: 'grim-select',
+              on: { change: e => { saveLookSnapshot('Đổi bảng màu Pastel'); CFG.cat.palette = e.target.value; saveCurrentModeColorOverride(); saveCfg(); refreshAll(); renderPage(); } }
+            }, ...Object.entries(CAT_PALETTES).map(([k, v]) => h('option', { value: k, selected: CFG.cat.palette === k, textContent: v.label })))
+          ),
+          h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:6px;' },
+            colorRoles.map(([k, desc]) => {
+              const mapKey = { p: 'a1', a: 'a2', c: 'panel', s: 'panel2', b: 'bg' }[k];
+              const curVal = (CFG.cat.palette === 'custom' ? CFG.cat.custom[k] : (P.c[mapKey] || CFG.cat.custom[k])) || '#7CC8EA';
+              const hexLbl = h('small', { style: 'font-family:var(--font-code);font-size:9px;opacity:0.85;' }, curVal);
+              return h('label', { style: `display:flex;align-items:center;gap:6px;padding:4px 6px;background:${bookPage};border:1.5px solid ${bookLine};border-radius:8px;cursor:pointer;` },
+                h('input', {
+                  type: 'color', value: curVal,
+                  style: 'width:26px;height:24px;border:1.5px solid #1E1B4B;border-radius:5px;cursor:pointer;padding:0;flex-shrink:0;',
+                  on: {
+                    input: e => {
+                      const v = e.target.value.toUpperCase();
+                      if (CFG.cat.palette !== 'custom') {
+                        CFG.cat.custom = { p: P.c.a1, a: P.c.a2, c: P.c.panel, s: P.c.panel2, b: P.c.bg };
+                      }
+                      CFG.cat.custom[k] = v;
+                      CFG.cat.palette = 'custom';
+                      hexLbl.textContent = v;
+                      saveCurrentModeColorOverride();
+                      saveCfg(); refreshAll(); updateLiveDemo();
+                    }
+                  }
+                }),
+                h('div', { style: 'display:flex;flex-direction:column;min-width:0;' },
+                  h('span', { style: 'font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' }, desc),
+                  hexLbl
+                )
+              );
+            })
+          )
+        );
+
+        const bgFileInp = h('input', {
+          type: 'file', accept: 'image/*', style: 'display:none;',
+          on: {
+            change: async e => {
+              if (e.target.files?.[0]) {
+                try {
+                  saveLookSnapshot('Đổi ảnh nền');
+                  saveBg(await compressBgFile(e.target.files[0]));
+                  CFG.useCustomBg = true;
+                  if (CFG.cat.opacity > 0.85) { CFG.cat.opacity = 0.72; }
+                  saveCfg(); refreshAll(); renderPage();
+                } catch (err) { showToast('Không đọc được tệp ảnh này.'); }
+              }
+            }
           }
-        } else if (curRole !== 'th') {
-          return { ok: false, code: 'dom_replaced', reason: `lượt #${displayIdx} vừa bị render lại/mất nội dung trên DOM — đã dừng an toàn` };
-        }
-      }
-    }
-    return { ok: true, code: 'ok', reason: '' };
-  }
-
-  async function deleteTurnListSafe(turnEls, opts = {}) {
-    const { prevId = '', nextId = '', cid = getChatId(), onProg = null, isStopped = null, entries = null, snap = null, label = '' } = opts;
-    const snapEntries = Array.isArray(entries) ? entries : (snap && Array.isArray(snap.entries) ? snap.entries : null);
-    const expected = turnEls.length;
-    const prevPaused = antiLagPaused;
-    antiLagPaused = true;
-    applyAntiLag();
-    let deleted = 0, missingBefore = 0, missingUnexpected = 0, modifiedSkipped = 0, failedAt = -1, reason = '';
-    const beforeUnloadGuard = e => {
-      e.preventDefault();
-      e.returnValue = 'Grimoire đang xóa lượt chat — rời trang lúc này sẽ làm gián đoạn thao tác!';
-      return e.returnValue;
-    };
-    const writeInflight = (doneNow) => {
-      try {
-        sessionStorage.setItem(DEL_INFLIGHT_KEY, JSON.stringify({
-          cid, expected, deleted: doneNow, label: label || '', ts: Date.now()
-        }));
-      } catch (e) {}
-    };
-    try {
-      window.addEventListener('beforeunload', beforeUnloadGuard);
-      writeInflight(0);
-      for (let i = turnEls.length - 1; i >= 0; i--) {
-        if (isStopped && isStopped()) { reason = 'bạn đã bấm dừng'; failedAt = i + 1; break; }
-        if (getChatId() !== cid) { reason = 'bạn đã chuyển sang phiên khác'; failedAt = i + 1; break; }
-        let vanishedAhead = -1;
-        for (let j = 0; j < i; j++) {
-          const aheadEl = turnEls[j];
-          const aheadEntry = snapEntries && snapEntries[j];
-          if (!aheadEl || !aheadEl.isConnected || (aheadEntry && aheadEntry.id && document.getElementById(aheadEntry.id) && document.getElementById(aheadEntry.id) !== aheadEl)) {
-            vanishedAhead = j + 1;
-            break;
-          }
-        }
-        if (vanishedAhead > 0) {
-          missingBefore++;
-          missingUnexpected++;
-          failedAt = vanishedAhead;
-          reason = `phát hiện lượt #${vanishedAhead} đã bị trang tự loại bỏ hoặc thay thế trước khi đến lượt xóa — đã dừng an toàn`;
-          break;
-        }
-        const el = turnEls[i];
-        const entry = snapEntries && snapEntries[i];
-        if (onProg) onProg(turnEls.length - i, turnEls.length);
-        const chk = verifySingleTurnEntryBeforeDelete(el, entry, i + 1);
-        if (!chk.ok) {
-          failedAt = i + 1;
-          if (chk.code === 'missing_before') { missingBefore++; missingUnexpected++; }
-          else if (chk.code === 'modified' || chk.code === 'dom_replaced') { modifiedSkipped++; }
-          reason = chk.reason;
-          break;
-        }
-        const one = await deleteOneAnyTurnGGAI(el);
-        if (!one.ok) {
-          failedAt = i + 1;
-          if (one.status === 'missing_before') {
-            missingBefore++;
-            missingUnexpected++;
-            reason = `phát hiện lượt #${i + 1} biến mất bất ngờ — đã dừng an toàn`;
-          } else if (one.status === 'dom_replaced') {
-            modifiedSkipped++;
-            reason = `phát hiện node DOM lượt #${i + 1} bị AI Studio thay thế trong lúc xóa — đã dừng an toàn`;
-          } else {
-            reason = `lượt #${i + 1} xóa thất bại (không thấy nút Delete hoặc AI Studio không phản hồi)`;
-          }
-          break;
-        }
-        deleted++;
-        writeInflight(deleted);
-        if ((prevId && !document.getElementById(prevId)) || (nextId && !document.getElementById(nextId))) {
-          failedAt = i + 1;
-          reason = 'phát hiện xóa chạm ranh giới ngoài khoảng — đã tự dừng an toàn';
-          break;
-        }
-        await sleep(75);
-      }
-    } finally {
-      window.removeEventListener('beforeunload', beforeUnloadGuard);
-      try { sessionStorage.removeItem(DEL_INFLIGHT_KEY); } catch (e) {}
-      if (!prevPaused) { antiLagPaused = false; applyAntiLag(); }
-      try { const bd = document.querySelector('.cdk-overlay-backdrop'); if (bd) bd.click(); } catch (e) {}
-    }
-    const complete = !reason && deleted === expected && missingBefore === 0 && missingUnexpected === 0 && modifiedSkipped === 0;
-    if (!complete && !reason) reason = `số lượt xóa thực tế không khớp dự kiến (${deleted}/${expected})`;
-    return { deleted, total: expected, expected, missingBefore, missingUnexpected, modifiedSkipped, failedAt, complete, reason };
-  }
-
-  function buildRangeDeletePane(pane, closeParentModal) {
-    pane.replaceChildren();
-    const { story } = getStoryTurnsList();
-    const maxN = Math.max(1, story.length);
-    let fromN = Math.max(1, maxN - 1);
-    let toN = maxN;
-    let pvState = null;
-
-    const inpA = h('input', { type: 'number', className: 'grim-input', min: 1, max: maxN, value: fromN });
-    const inpB = h('input', { type: 'number', className: 'grim-input', min: 1, max: maxN, value: toN });
-    const sumBox = h('div', { style: 'padding:7px 10px;border-radius:7px;border:1.5px solid currentColor;border-left:4px solid #EF4444;font-size:11px;font-weight:700;' });
-    const progTxt = h('div', { style: 'font-size:10.5px;opacity:0.86;min-height:14px;line-height:1.4;' });
-    const warnBox = h('div', { style: 'display:none;padding:7px 9px;border-radius:7px;background:rgba(245,158,11,0.16);border:1.5px solid rgba(245,158,11,0.55);font-size:10.5px;line-height:1.45;flex-direction:column;gap:5px;' });
-    const pvList = h('div', { className: 'grim-del-pv-list', style: 'display:none;' });
-    const stopBtn = h('button', { className: 'grim-btn', type: 'button', style: 'display:none;', textContent: '⏹ Dừng', on: { click: () => { _rangeDelStop = true; } } });
-    const delBtn = h('button', { className: 'grim-btn', type: 'button', disabled: true, style: 'border-color:#EF4444;color:#FCA5A5;', textContent: '🗑️ Xóa khoảng này' });
-    const preDlRow = h('div', { style: 'display:none;gap:5px;flex-wrap:wrap;' });
-
-    const bakRow = h('div', { style: 'display:flex;flex-direction:column;gap:5px;' });
-    const refreshBakBtns = () => {
-      const list = getDeletedBackupList();
-      if (!list.length) { bakRow.replaceChildren(); return; }
-      let selIdx = 0;
-      const sel = h('select', { className: 'grim-select', style: 'font-size:10.5px;padding:4px 7px;' },
-        ...list.map((b, idx) => h('option', { value: idx },
-          `#${idx + 1} · ${b.op === 'compress' ? 'Nén' : 'Xóa'} (#${b.a}→#${b.b}) · ${new Date(b.at || 0).toLocaleString('vi-VN')} (${b.items.length} khối${b.incomplete ? ' · thiếu/cắt' : ''})`
-        ))
-      );
-      sel.addEventListener('change', () => { selIdx = parseInt(sel.value, 10) || 0; });
-      bakRow.replaceChildren(
-        h('div', { style: 'font-size:10px;font-weight:800;opacity:0.8;' }, `📂 Bản trích xuất văn bản gần nhất (${list.length}/${DEL_BAK_MAX_HISTORY}):`),
-        sel,
-        h('div', { style: 'display:flex;gap:5px;flex-wrap:wrap;' },
-          h('button', {
-            className: 'grim-btn', type: 'button', style: 'font-size:10px;padding:3px 8px;', textContent: '📋 Copy TXT',
-            on: { click: () => copyTextSafe(formatDeletedBackupText(list[selIdx]), '✓ Đã copy bản trích xuất văn bản!') }
-          }),
-          h('button', {
-            className: 'grim-btn', type: 'button', style: 'font-size:10px;padding:3px 8px;', textContent: '💾 Tải .txt',
-            on: { click: () => downloadTextFile(formatDeletedBackupText(list[selIdx]), `grimoire-extract-${list[selIdx].id}.txt`) }
-          }),
-          h('button', {
-            className: 'grim-btn', type: 'button', style: 'font-size:10px;padding:3px 8px;', textContent: '💾 Tải .json',
-            on: { click: () => downloadJsonFile(list[selIdx], `grimoire-extract-${list[selIdx].id}.json`) }
-          }),
-          _lastEvictedDelBackups.length ? h('button', {
-            className: 'grim-btn', type: 'button', style: 'font-size:10px;padding:3px 8px;border-color:#F59E0B;',
-            textContent: `📦 Tải ${_lastEvictedDelBackups.length} bản cũ vừa dọn`,
-            on: { click: () => { downloadJsonFile({ exportedAt: new Date().toISOString(), evicted: _lastEvictedDelBackups }, `grimoire-evicted-extracts-${Date.now()}.json`); showToast('✓ Đã tải các bản trích xuất cũ vừa bị loại!'); } }
-          }) : null
-        )
-      );
-    };
-
-    const syncSum = () => {
-      const curStory = getStoryTurnsList().story;
-      const mx = Math.max(1, curStory.length);
-      inpA.max = mx; inpB.max = mx;
-      fromN = clamp(parseInt(inpA.value, 10) || 1, 1, mx);
-      toN = clamp(parseInt(inpB.value, 10) || mx, 1, mx);
-      if (!curStory.length) {
-        sumBox.textContent = 'Chưa thấy lượt truyện nào trong phiên này.';
-        delBtn.disabled = true;
-        return;
-      }
-      const rg = collectTurnRangeWithThoughts(fromN, toN);
-      const thCnt = rg.list.filter(el => isTurnThoughtOnly(el, false)).length;
-      const uCnt = rg.list.filter(el => !isTurnThoughtOnly(el, false) && (el.classList.contains('pico-user') || !!el.querySelector(AISTUDIO_SEL.userTurn))).length;
-      const mCnt = rg.list.length - thCnt - uCnt;
-      sumBox.textContent = `Chọn lượt #${rg.fromNo} → #${rg.toNo} · Tổng ${rg.list.length} khối (${uCnt} Bạn, ${mCnt} AI${thCnt ? `, ${thCnt} Thoughts` : ''})`;
-    };
-
-    const resetPv = () => {
-      pvState = null;
-      pvList.style.display = 'none';
-      pvList.replaceChildren();
-      warnBox.style.display = 'none';
-      warnBox.replaceChildren();
-      preDlRow.style.display = 'none';
-      preDlRow.replaceChildren();
-      delBtn.disabled = true;
-      delBtn.textContent = '🗑️ Xóa khoảng này';
-      progTxt.textContent = '';
-      syncSum();
-    };
-    const setRange = (a, b) => { inpA.value = a; inpB.value = b; resetPv(); };
-    inpA.addEventListener('input', resetPv);
-    inpB.addEventListener('input', resetPv);
-
-    const renderPreviewState = (rg, loadRes) => {
-      pvList.replaceChildren(...loadRes.items.map((it, idx) => h('div', { className: 'grim-del-pv-item' + (it.role === 'th' ? ' is-th' : '') },
-        h('div', { className: 'grim-del-pv-hd' },
-          it.role === 'u' ? '👤 Bạn' : (it.role === 'm' ? '✨ AI' : '💭 Thoughts'),
-          h('span', { style: 'opacity:0.65;' }, `#${idx + 1}`),
-          it.unread ? h('span', { style: 'color:#F87171;' }, '⚠️ LỖI ĐỌC') : null,
-          it.truncated ? h('span', { style: 'color:#FBBF24;' }, '✂️ BỊ CẮT') : null,
-          (it.role === 'th' && !it.backedUp) ? h('span', { style: 'color:#FBBF24;' }, 'không có chữ') : null
-        ),
-        h('div', {},
-          it.role === 'th'
-            ? (it.text ? (it.text.length > 140 ? it.text.slice(0, 140) + '…' : it.text) : '(Khối suy nghĩ đóng/ẩn — KHÔNG nằm trong bản trích xuất nếu xóa)')
-            : (it.text ? (it.text.length > 180 ? it.text.slice(0, 180) + '…' : it.text) : '⚠️ KHÔNG ĐỌC ĐƯỢC NỘI DUNG — mặc định chặn xóa để bảo vệ dữ liệu!')
-        )
-      )));
-
-      const chars = loadRes.items.reduce((s, x) => s + x.text.length, 0);
-      const estTok = Math.round(chars / 3.4);
-      const c = loadRes.counts;
-      progTxt.textContent = `Đã đọc đủ ${loadRes.items.length}/${loadRes.expectedCount} khối (${c.u} Bạn · ${c.m} AI · Thoughts: ${c.thBacked} có chữ, ${c.thMissing} không đọc được) · ${chars.toLocaleString('vi-VN')} ký tự (≈ ${estTok.toLocaleString('vi-VN')} token).`;
-
-      const draftBakObj = {
-        id: 'preview_' + Date.now(), at: Date.now(), cid: getChatId(), op: 'delete', a: rg.fromNo, b: rg.toNo,
-        stats: { u: c.u, m: c.m, thBacked: c.thBacked, thMissing: c.thMissing, unread: loadRes.unreadCount, truncated: loadRes.truncatedCount },
-        items: loadRes.items.map((x, idx) => ({ no: idx + 1, ro: x.role, backedUp: !!x.text, unread: !!x.unread, truncated: !!x.truncated, text: x.text }))
-      };
-      preDlRow.style.display = 'flex';
-      preDlRow.replaceChildren(
-        h('button', { className: 'grim-btn', type: 'button', style: 'font-size:10px;padding:3px 8px;', textContent: '💾 Tải .txt trước khi xóa', on: { click: () => downloadTextFile(formatDeletedBackupText(draftBakObj), `grimoire-preview-${rg.fromNo}-${rg.toNo}.txt`) } }),
-        h('button', { className: 'grim-btn', type: 'button', style: 'font-size:10px;padding:3px 8px;', textContent: '💾 Tải .json trước khi xóa', on: { click: () => downloadJsonFile(draftBakObj, `grimoire-preview-${rg.fromNo}-${rg.toNo}.json`) } })
-      );
-
-      pvState = { cid: getChatId(), rg, snap: captureTurnRangeSnapshot(rg, loadRes.items), items: loadRes.items, loadRes, allowUnsafeOverride: false };
-      const hasRisk = loadRes.unreadCount > 0 || loadRes.truncatedCount > 0;
-      if (hasRisk) {
-        warnBox.style.display = 'flex';
-        const riskMsgs = [];
-        if (loadRes.unreadCount > 0) riskMsgs.push(`• Có ${loadRes.unreadCount} lượt Bạn/AI KHÔNG đọc được chữ — mặc định bị CHẶN xóa.`);
-        if (loadRes.truncatedCount > 0) riskMsgs.push(`• Có ${loadRes.truncatedCount} lượt dài >${(DEL_BAK_CHAR_LIMIT / 1000).toFixed(0)}k ký tự sẽ bị cắt bớt trong bản trích xuất.`);
-        if (c.thMissing > 0) riskMsgs.push(`• Có ${c.thMissing} khối Thoughts không trích được nội dung (sẽ không nằm trong bản trích xuất).`);
-        const ovChk = h('input', { type: 'checkbox', checked: false });
-        ovChk.addEventListener('change', () => {
-          if (!pvState) return;
-          pvState.allowUnsafeOverride = !!ovChk.checked;
-          delBtn.disabled = !pvState.allowUnsafeOverride;
         });
-        warnBox.replaceChildren(
-          h('div', { style: 'font-weight:800;' }, '⚠️ Cảnh báo thiếu nội dung trích xuất:'),
-          ...riskMsgs.map(m => h('div', {}, m)),
-          h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px;' },
+        const usingCustomBg = !!(CUSTOM_BG && CFG.useCustomBg !== false);
+        const customBgKind = CUSTOM_BG ? (/^https?:\/\//i.test(CUSTOM_BG) ? 'ảnh từ link' : 'ảnh đã tải') : '';
+        const activeBgLabel = usingCustomBg ? `✓ ${customBgKind}` : `✓ ${CAT_BG_PATTERNS[CFG.cat.bgStyle] || 'Nền Theme'}`;
+
+        const bgCard = h('div', { className: 'grim-card', id: 'grim-sec-bg' },
+          h('div', { className: 'grim-card-title' },
+            h('span', {}, '🖼️ ẢNH NỀN · HỌA TIẾT · ĐỘ ĐỤC'),
+            h('span', { className: 'grim-badge', style: 'font-size:9px;padding:2px 6px;' }, activeBgLabel)
+          ),
+          CUSTOM_BG ? h('div', { style: 'margin-bottom:6px;' },
             h('button', {
-              className: 'grim-btn on', type: 'button', style: 'font-size:10px;padding:3px 8px;', textContent: '🔄 Thử tải lại các lượt lỗi',
-              on: { click: () => previewBtn.click() }
+              className: 'grim-btn' + (usingCustomBg ? ' on' : ''), type: 'button', style: 'width:100%;font-size:10.5px;',
+              textContent: usingCustomBg ? `✓ Đang bật ${customBgKind} (bấm để dùng nền sẵn)` : `↺ Bật lại ${customBgKind} đã lưu`,
+              on: { click: () => { CFG.useCustomBg = !usingCustomBg; saveCfg(); refreshAll(); renderPage(); } }
+            })
+          ) : null,
+          h('div', { style: 'display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:6px;' },
+            h('button', { className: 'grim-btn on', type: 'button', textContent: '📁 Tải ảnh nền từ máy...', on: { click: () => bgFileInp.click() } }),
+            h('button', { className: 'grim-btn', type: 'button', textContent: '🗑️ Xóa ảnh', on: { click: () => { saveBg(''); CFG.useCustomBg = false; saveCfg(); refreshAll(); renderPage(); showToast('Đã xóa ảnh nền đã lưu.'); } } })
+          ),
+          (() => {
+            const bgUrlInp = h('input', {
+              className: 'grim-input',
+              placeholder: '🔗 Hoặc dán link ảnh nền (URL)...',
+              value: /^https?:\/\//i.test(CUSTOM_BG) ? CUSTOM_BG : '',
+              on: { keydown: e => { if (e.key === 'Enter') applyBgUrl(); } }
+            });
+            const applyBgUrl = () => {
+              const u = normImgUrl(bgUrlInp.value);
+              if (!u) { showToast('⚠️ Link ảnh không hợp lệ (cần bắt đầu bằng https://...)'); return; }
+              saveLookSnapshot('Đổi link nền');
+              saveBg(u); CFG.useCustomBg = true;
+              if (CFG.cat.opacity > 0.85) CFG.cat.opacity = 0.72;
+              saveCfg(); refreshAll(); renderPage();
+              showToast('✓ Đã đặt ảnh nền bằng link!');
+            };
+            return h('div', { style: 'display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:7px;' },
+              bgUrlInp,
+              h('button', { className: 'grim-btn on', type: 'button', textContent: '🔗 Áp dụng', on: { click: applyBgUrl } })
+            );
+          })(),
+          h('div', { style: 'margin-bottom:7px;' },
+            h('select', {
+              className: 'grim-select',
+              on: { change: e => { CFG.useCustomBg = false; CFG.cat.bgStyle = e.target.value; saveCfg(); refreshAll(); renderPage(); } }
+            }, ...Object.entries(CAT_BG_PATTERNS).map(([k, v]) => h('option', { value: k, selected: !usingCustomBg && CFG.cat.bgStyle === k, textContent: 'Họa tiết: ' + v })))
+          ),
+          makeStepperRow('💧 Độ đục khung chat (Độ hiện nền):', () => Math.round(CFG.cat.opacity * 100), v => { CFG.cat.opacity = v / 100; saveCfg(); refreshAll(); updateLiveDemo(); }, 15, 100, 5, v => v + '%'),
+          makeStepperRow('🌒 Độ tối của nền (Ảnh & Họa tiết):', () => Math.round((typeof CFG.cat.bgDim === 'number' ? CFG.cat.bgDim : 0.14) * 100), v => { CFG.cat.bgDim = v / 100; saveCfg(); refreshAll(); updateLiveDemo(); }, 0, 80, 5, v => v + '%'),
+          bgFileInp
+        );
+
+        const blockCard = h('div', { className: 'grim-card' },
+          h('div', { className: 'grim-card-title' }, '📦 KHUNG BLOCKQUOTE (>) & BLOCK CODE'),
+          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;' },
+            h('select', {
+              className: 'grim-select',
+              on: { change: e => { saveLookSnapshot('Đổi khung Blockquote'); CFG.cat.bqStyle = e.target.value; saveCfg(); refreshAll(); } }
+            }, ...Object.entries(CAT_BOX_STYLES).map(([k, v]) => h('option', { value: k, selected: CFG.cat.bqStyle === k, textContent: 'Trích dẫn: ' + v }))),
+            h('select', {
+              className: 'grim-select',
+              on: { change: e => { saveLookSnapshot('Đổi khung Block Code'); CFG.cat.codeStyle = e.target.value; saveCfg(); refreshAll(); updateLiveDemo(); } }
+            }, ...Object.entries(CAT_BOX_STYLES).map(([k, v]) => h('option', { value: k, selected: CFG.cat.codeStyle === k, textContent: 'Block Code: ' + v })))
+          ),
+          makeStepperRow('💎 Độ đục Block Code (Trong suốt):', () => Math.round((typeof CFG.cat.codeOpacity === 'number' ? CFG.cat.codeOpacity : 0.90) * 100), v => { CFG.cat.codeOpacity = v / 100; saveCfg(); refreshAll(); updateLiveDemo(); }, 15, 100, 5, v => v + '%')
+        );
+
+          skinBodyCards = [h('div', { className: 'grim-pc-2col' }, themeCard, bgCard), h('div', { className: 'grim-pc-2col' }, palCard, blockCard)];
+        }
+        else if (CFG.skin === 'y2k') {
+        const curN = getCurrentNames();
+        const boxHeadTxt = {
+          os_win: '📁 CODE_VIEW.DAT ── [─][□][✕]',
+          winamp: '🎧 AUDIO_DATA.WAV // 256kbps [EQ]',
+          flip_phone: '📱 SYSTEM_LOG.DAT // MEMORY_CARD',
+          widget: '✦ DATA_WIDGET // VIEWER',
+          picochat: '📟 PICO_TERMINAL // [ENTER ↵]'
+        };
+        const jumpToSetting = (targetTab, selectorId) => {
+          if (targetTab && targetTab !== activeTab) switchTab(targetTab);
+          setTimeout(() => {
+            const el = selectorId ? document.getElementById(selectorId) : null;
+            if (el) {
+              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              el.classList.add('grim-pulse-hl');
+              setTimeout(() => el.classList.remove('grim-pulse-hl'), 1200);
+            }
+          }, 80);
+        };
+
+        const demoOuter = h('div', { className: 'grim-live-demo' });
+        const demoBar = h('div', { className: 'y2k-demo-bar' },
+          h('span', {}, '🖥️ ' + curN.a),
+          h('span', {}, '[─][□][✕]')
+        );
+        const demoCodeHd = h('div', { className: 'y2k-demo-codehd' }, boxHeadTxt[CFG.y2k.boxStyle] || boxHeadTxt.os_win);
+        const demoCodeBlk = h('div', { className: 'y2k-demo-codeblk' },
+          demoCodeHd,
+          h('div', { className: 'y2k-demo-codebd' }, 'const signal = "Y2K_ONLINE";\nconsole.log(signal);')
+        );
+        const demoBubble = h('div', { className: 'y2k-demo-bubble' },
+          demoBar,
+          h('div', {},
+            'Demo: ',
+            h('strong', { className: 'grim-demo-zone', title: 'Chạm để chỉnh Chữ đậm', on: { click: () => jumpToSetting('tab3', 'grim-sec-colors') } }, 'Chữ đậm'),
+            ' · ',
+            h('span', { className: 'pico-quote grim-demo-zone', title: 'Chạm để chỉnh Lời thoại', on: { click: () => jumpToSetting('tab3', 'grim-sec-colors') } }, '“Thoại”'),
+            ' · ',
+            h('em', { className: 'grim-demo-zone', title: 'Chạm để chỉnh Chữ nghiêng', on: { click: () => jumpToSetting('tab3', 'grim-sec-colors') } }, 'Nghiêng'),
+            ' · ',
+            h('code', { className: 'pico-inline-code grim-demo-zone', title: 'Chạm để chỉnh Ô Code', on: { click: () => jumpToSetting('tab3', 'grim-sec-font') } }, 'inline_code()')
+          ),
+          demoCodeBlk
+        );
+        demoOuter.append(
+          h('div', { style: `font-family:var(--font-code);font-size:9px;font-weight:900;color:${P.muted};` }, '👁️ DEMO TƯƠNG TÁC (Chạm phần tử để nhảy tới cài đặt)'),
+          demoBubble
+        );
+
+        const updateLiveDemo = () => {
+          const np = computeY2kPalette();
+          const nsvg = getY2kPixelSVGs(np);
+          const nbg = getY2kEffectiveBg(np, nsvg);
+          const op = clamp(+CFG.y2k.opacity || 0.85, 0.1, 1);
+          demoOuter.style.backgroundColor = np.bgMain;
+          demoOuter.style.backgroundImage = nbg.img;
+          demoOuter.style.backgroundSize = nbg.size;
+          demoOuter.style.backgroundPosition = nbg.pos;
+          demoOuter.style.borderColor = np.border;
+          demoBubble.style.background = rgba(np.bgCard, op);
+          demoBubble.style.borderColor = np.pri;
+          demoBubble.style.color = np.text;
+          demoBar.style.background = np.pri;
+          demoBar.style.color = np.headerText;
+          demoCodeBlk.style.background = rgba(np.bgPanel, op);
+          demoCodeBlk.style.borderColor = np.border;
+          demoCodeHd.style.background = CFG.y2k.boxStyle === 'widget' ? rgba(np.pri, 0.22) : np.pri;
+          demoCodeHd.style.color = CFG.y2k.boxStyle === 'widget' ? np.boldCol : np.headerText;
+          demoCodeHd.textContent = boxHeadTxt[CFG.y2k.boxStyle] || boxHeadTxt.os_win;
+        };
+
+        const themeCard = h('div', { className: 'grim-card', id: 'grim-sec-theme' },
+          h('div', { className: 'grim-card-title' },
+            h('span', {}, '🖥️ CHẾ ĐỘ · KHUNG · BLOCK CODE & 12 THEME Y2K'),
+            h('button', { className: 'grim-btn', style: 'padding:2px 7px;font-size:10px;', type: 'button', title: 'Hoàn tác giao diện trước đó', textContent: `↩️ Hoàn tác${LOOK_UNDO_STACK.length ? ' (' + LOOK_UNDO_STACK.length + ')' : ''}`, on: { click: () => { if (undoLastLook()) renderPage(); } } })
+          ),
+          h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px;' },
+            [['auto', '🌗 Tự động'], ['light', '☀️ Sáng'], ['dark', '🌙 Tối']].map(([m, lbl]) =>
+              h('button', {
+                className: 'grim-btn' + (CFG.mode === m ? ' on' : ''), type: 'button', textContent: lbl,
+                on: { click: () => { switchColorMode(m); renderPage(); } }
+              })
+            )
+          ),
+          h('div', { style: 'margin-bottom:6px;' },
+            h('select', {
+              className: 'grim-select',
+              on: { change: e => { saveLookSnapshot('Đổi theme Y2K'); CFG.y2k.theme = e.target.value; const yt = Y2K_THEMES.find(x => x.id === CFG.y2k.theme); if (yt) { if (yt.defFont) CFG.bodyFont = yt.defFont; if (yt.defHead) CFG.headFont = yt.defHead; if (yt.defCode) CFG.codeFont = yt.defCode; } if (CFG.fxEnabled) CFG.fxList = [getY2kDefFx(CFG.y2k.theme)]; saveCurrentModeColorOverride(); saveCfg(); refreshAll(); scanPage(true); renderPage(); } }
+            }, ...Y2K_THEMES.map(t => h('option', { value: t.id, selected: CFG.y2k.theme === t.id, textContent: `${t.group} · ${t.name}` })))
+          ),
+          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px;' },
+            h('select', {
+              className: 'grim-select',
+              on: { change: e => { saveLookSnapshot('Đổi khung Y2K'); CFG.y2k.frameMode = e.target.value; saveCfg(); refreshAll(); updateLiveDemo(); } }
+            }, ...Object.entries(Y2K_FRAME_MODES).map(([k, v]) => h('option', { value: k, selected: CFG.y2k.frameMode === k, textContent: 'Khung: ' + v }))),
+            h('select', {
+              className: 'grim-select',
+              on: { change: e => { saveLookSnapshot('Đổi Block Code'); CFG.y2k.boxStyle = e.target.value; saveCfg(); refreshAll(); updateLiveDemo(); } }
+            }, ...Object.entries(Y2K_BOX_MODES).map(([k, v]) => h('option', { value: k, selected: CFG.y2k.boxStyle === k, textContent: 'Block Code: ' + v })))
+          ),
+          h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px;' },
+            h('button', { className: 'grim-btn' + (CFG.y2k.bordered ? ' on' : ''), type: 'button', textContent: '🔲 Viền nổi', on: { click: () => { saveLookSnapshot('Đổi viền'); CFG.y2k.bordered = !CFG.y2k.bordered; saveCfg(); refreshAll(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (!CFG.y2k.rounded ? ' on' : ''), type: 'button', textContent: '📐 Góc Y2K', on: { click: () => { saveLookSnapshot('Đổi góc'); CFG.y2k.rounded = !CFG.y2k.rounded; saveCfg(); refreshAll(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.y2k.shadowed ? ' on' : ''), type: 'button', textContent: '🕶️ Bóng 3D', on: { click: () => { saveLookSnapshot('Đổi bóng'); CFG.y2k.shadowed = !CFG.y2k.shadowed; saveCfg(); refreshAll(); renderPage(); } } })
+          ),
+          h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;cursor:pointer;margin-bottom:4px;' },
+            h('input', { type: 'checkbox', checked: !!CFG.splitModeColors, on: { change: e => { CFG.splitModeColors = e.target.checked; if (CFG.splitModeColors) saveCurrentModeColorOverride(); saveCfg(); renderPage(); } } }),
+            h('span', {}, 'Tách riêng màu đã chỉnh cho Sáng & Tối')
+          ),
+          demoOuter
+        );
+
+        const bgFileInp = h('input', {
+          type: 'file', accept: 'image/*', style: 'display:none;',
+          on: {
+            change: async e => {
+              if (e.target.files?.[0]) {
+                try {
+                  saveLookSnapshot('Đổi ảnh nền');
+                  saveBg(await compressBgFile(e.target.files[0]));
+                  CFG.useCustomBg = true;
+                  if (CFG.y2k.opacity > 0.85) CFG.y2k.opacity = 0.72;
+                  saveCfg(); refreshAll(); renderPage();
+                } catch (err) { showToast('Không đọc được tệp ảnh này.'); }
+              }
+            }
+          }
+        });
+
+        const usingCustomBg = !!(CUSTOM_BG && CFG.useCustomBg !== false);
+        const customBgKind = CUSTOM_BG ? (/^https?:\/\//i.test(CUSTOM_BG) ? 'ảnh từ link' : 'ảnh đã tải') : '';
+        const activeBgLabel = usingCustomBg ? `✓ ${customBgKind}` : `✓ ${Y2K_BG_STYLES[CFG.y2k.bgStyle] || 'Lưới Kỹ Thuật'}`;
+
+        const bgCard = h('div', { className: 'grim-card', id: 'grim-sec-bg' },
+          h('div', { className: 'grim-card-title' },
+            h('span', {}, '🖼️ ẢNH NỀN · HỌA TIẾT · ĐỘ ĐỤC'),
+            h('span', { className: 'grim-badge', style: 'font-size:9px;padding:2px 6px;' }, activeBgLabel)
+          ),
+          CUSTOM_BG ? h('div', { style: 'margin-bottom:6px;' },
+            h('button', {
+              className: 'grim-btn' + (usingCustomBg ? ' on' : ''), type: 'button', style: 'width:100%;font-size:10.5px;',
+              textContent: usingCustomBg ? `✓ Đang bật ${customBgKind} (bấm để dùng họa tiết sẵn)` : `↺ Bật lại ${customBgKind} đã lưu`,
+              on: { click: () => { CFG.useCustomBg = !usingCustomBg; saveCfg(); refreshAll(); renderPage(); } }
+            })
+          ) : null,
+          h('div', { style: 'display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:6px;' },
+            h('button', { className: 'grim-btn on', type: 'button', textContent: '📁 Tải ảnh nền từ máy...', on: { click: () => bgFileInp.click() } }),
+            h('button', { className: 'grim-btn', type: 'button', textContent: '🗑️ Xóa ảnh', on: { click: () => { saveBg(''); CFG.useCustomBg = false; saveCfg(); refreshAll(); renderPage(); showToast('Đã xóa ảnh nền đã lưu.'); } } })
+          ),
+          (() => {
+            const bgUrlInp = h('input', {
+              className: 'grim-input',
+              placeholder: '🔗 Hoặc dán link ảnh nền (URL)...',
+              value: /^https?:\/\//i.test(CUSTOM_BG) ? CUSTOM_BG : '',
+              on: { keydown: e => { if (e.key === 'Enter') applyBgUrl(); } }
+            });
+            const applyBgUrl = () => {
+              const u = normImgUrl(bgUrlInp.value);
+              if (!u) { showToast('⚠️ Link ảnh không hợp lệ (cần bắt đầu bằng https://...)'); return; }
+              saveLookSnapshot('Đổi link nền');
+              saveBg(u); CFG.useCustomBg = true;
+              if (CFG.y2k.opacity > 0.85) CFG.y2k.opacity = 0.72;
+              saveCfg(); refreshAll(); renderPage();
+              showToast('✓ Đã đặt ảnh nền bằng link!');
+            };
+            return h('div', { style: 'display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:7px;' },
+              bgUrlInp,
+              h('button', { className: 'grim-btn on', type: 'button', textContent: '🔗 Áp dụng', on: { click: applyBgUrl } })
+            );
+          })(),
+          h('div', { style: 'font-size:10px;font-weight:800;margin-bottom:4px;opacity:0.8;' }, 'HỌA TIẾT NỀN NGOÀI:'),
+          h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:7px;' },
+            Object.entries(Y2K_BG_STYLES).map(([k, lbl]) => {
+              const isAct = !usingCustomBg && CFG.y2k.bgStyle === k;
+              return h('button', {
+                className: 'grim-btn' + (isAct ? ' on' : ''), type: 'button', style: 'font-size:10.5px;padding:5px 6px;',
+                textContent: (isAct ? '● ' : '') + lbl,
+                on: { click: () => { CFG.useCustomBg = false; CFG.y2k.bgStyle = k; saveCfg(); refreshAll(); renderPage(); } }
+              });
             })
           ),
-          h('label', { style: 'display:flex;align-items:flex-start;gap:5px;cursor:pointer;font-weight:700;margin-top:2px;' },
-            ovChk, h('span', {}, 'Tôi hiểu các lượt lỗi đọc/bị cắt sẽ không đầy đủ trong bản trích xuất và vẫn muốn mở khóa nút Xóa')
+          h('div', { style: 'margin-bottom:7px;' },
+            h('select', {
+              className: 'grim-select',
+              on: { change: e => { CFG.y2k.chatBgStyle = e.target.value; saveCfg(); refreshAll(); } }
+            }, ...Object.entries(Y2K_CHAT_BG_STYLES).map(([k, v]) => h('option', { value: k, selected: CFG.y2k.chatBgStyle === k, textContent: v })))
+          ),
+          makeStepperRow('💧 Độ đục Box (Trong suốt):', () => Math.round(CFG.y2k.opacity * 100), v => { CFG.y2k.opacity = v / 100; saveCfg(); refreshAll(); updateLiveDemo(); }, 10, 100, 5, v => v + '%'),
+          makeStepperRow('🌒 Làm tối nền (Ảnh & Họa tiết):', () => Math.round((typeof CFG.y2k.bgDim === 'number' ? CFG.y2k.bgDim : 0.22) * 100), v => { CFG.y2k.bgDim = v / 100; saveCfg(); refreshAll(); updateLiveDemo(); }, 0, 80, 5, v => v + '%'),
+          bgFileInp
+        );
+
+        const rand5Colors = () => {
+          saveLookSnapshot('Random 5 màu Y2K');
+          const rHex = (sMin, lMin, lMax) => {
+            const hVal = Math.floor(Math.random() * 360);
+            const sVal = sMin + Math.floor(Math.random() * 25);
+            const lVal = lMin + Math.floor(Math.random() * (lMax - lMin));
+            return hslToHex(hVal, sVal, lVal);
+          };
+          const dark = isDarkActive();
+          CFG.y2k.custom = {
+            p: rHex(65, 55, 72),
+            c: dark ? rHex(20, 8, 14) : rHex(30, 96, 99),
+            s: dark ? rHex(25, 13, 19) : rHex(45, 90, 95),
+            b: dark ? rHex(20, 4, 8) : rHex(35, 85, 92),
+            a: rHex(70, 50, 68)
+          };
+          CFG.y2k.theme = 'custom';
+          saveCurrentModeColorOverride();
+          saveCfg(); refreshAll(); renderPage();
+        };
+
+        const colorRoles = [
+          ['p', 'Viền & Thanh Tiêu Đề'],
+          ['c', 'Nền Khung Chat AI'],
+          ['s', 'Nền Khung Tin Bạn'],
+          ['b', 'Màu Nền Toàn Trang'],
+          ['a', 'Điểm Nhấn & Huy Hiệu']
+        ];
+        const customColorCard = h('div', { className: 'grim-card' },
+          h('div', { className: 'grim-card-title' },
+            h('span', {}, '🎨 TỰ PHỐI 5 MÀU GIAO DIỆN Y2K'),
+            h('button', { className: 'grim-btn on', style: 'padding:2px 8px;font-size:10px;', type: 'button', textContent: '🎲 Random 5 màu', on: { click: rand5Colors } })
+          ),
+          h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:6px;' },
+            colorRoles.map(([k, desc]) => {
+              const curVal = (CFG.y2k.theme === 'custom' ? CFG.y2k.custom[k] : (Y2K_THEMES.find(t => t.id === CFG.y2k.theme)?.colors?.[k] || CFG.y2k.custom[k])) || '#5B8DEF';
+              const hexLbl = h('small', { style: 'font-family:var(--font-code);font-size:9px;opacity:0.85;' }, curVal);
+              return h('label', { style: `display:flex;align-items:center;gap:6px;padding:4px 6px;background:${P.bgCard};border:1.5px solid ${P.border};border-radius:4px;cursor:pointer;` },
+                h('input', {
+                  type: 'color', value: curVal,
+                  style: 'width:26px;height:24px;border:1.5px solid #090D16;border-radius:3px;cursor:pointer;padding:0;flex-shrink:0;',
+                  on: {
+                    input: e => {
+                      const v = e.target.value.toUpperCase();
+                      if (CFG.y2k.theme !== 'custom') {
+                        const base = Y2K_THEMES.find(t => t.id === CFG.y2k.theme)?.colors || DEFAULT_CFG.y2k.custom;
+                        CFG.y2k.custom = Object.assign({}, base);
+                      }
+                      CFG.y2k.custom[k] = v;
+                      CFG.y2k.theme = 'custom';
+                      hexLbl.textContent = v;
+                      saveCurrentModeColorOverride();
+                      saveCfg(); refreshAll(); updateLiveDemo();
+                    }
+                  }
+                }),
+                h('div', { style: 'display:flex;flex-direction:column;min-width:0;' },
+                  h('span', { style: 'font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' }, desc),
+                  hexLbl
+                )
+              );
+            })
           )
         );
-        delBtn.disabled = true;
-        delBtn.textContent = `🔒 Đang chặn xóa (${loadRes.unreadCount} lỗi đọc)`;
-      } else {
-        if (c.thMissing > 0) {
-          warnBox.style.display = 'flex';
-          warnBox.replaceChildren(h('div', {}, `ℹ️ Lưu ý: Có ${c.thMissing} khối Thoughts ẩn/đóng không đọc được chữ (sẽ bị xóa cùng nhưng không có nội dung trong bản trích xuất).`));
-        } else {
-          warnBox.style.display = 'none';
-          warnBox.replaceChildren();
-        }
-        delBtn.disabled = false;
-        delBtn.textContent = `🗑️ Xóa thật ${loadRes.items.length} khối`;
-      }
-    };
 
-    const previewBtn = h('button', {
-      className: 'grim-btn on', type: 'button', style: 'flex:1;', textContent: '👁️ Xem trước nội dung',
-      on: {
-        click: async () => {
-          if (_rangeDelBusy) return;
-          if (isModelGenerating()) { showToast('AI đang trả lời — đợi xong rồi xem nhé!'); return; }
-          syncSum();
-          const rg = collectTurnRangeWithThoughts(fromN, toN);
-          if (!rg.list.length) { showToast('Không có lượt nào trong khoảng đã chọn.'); return; }
-          _rangeDelBusy = true; _rangeDelStop = false;
-          pvState = null;
-          stopBtn.style.display = ''; previewBtn.disabled = true; delBtn.disabled = true;
-          warnBox.style.display = 'none'; warnBox.replaceChildren();
-          preDlRow.style.display = 'none'; preDlRow.replaceChildren();
-          pvList.style.display = 'flex'; pvList.replaceChildren();
-          progTxt.textContent = 'Đang cuộn tải nội dung…';
-          try {
-            const loadRes = await preloadTurnsContent(rg.list, (c, tot) => { progTxt.textContent = `Đang đọc nội dung… ${c}/${tot}`; }, () => _rangeDelStop);
-            if (!loadRes.completed) {
-              pvState = null;
-              pvList.style.display = 'none'; pvList.replaceChildren();
-              delBtn.disabled = true;
-              delBtn.textContent = '🗑️ Xóa khoảng này';
-              progTxt.textContent = loadRes.stopped
-                ? `⏹ Đã dừng giữa chừng (${loadRes.items.length}/${loadRes.expectedCount} khối) — hủy bản xem trước, KHÔNG cho phép xóa.`
-                : `⚠️ Thiếu ${loadRes.missingDom} phần tử DOM khi tải — hãy bấm Xem trước lại.`;
-              return;
+          skinBodyCards = [h('div', { className: 'grim-pc-2col' }, themeCard, bgCard), customColorCard];
+        }
+        else {
+        const curN = getCurrentNames();
+
+        const jumpToSetting = (targetTab, selectorId) => {
+          if (targetTab && targetTab !== activeTab) switchTab(targetTab);
+          setTimeout(() => {
+            const el = selectorId ? document.getElementById(selectorId) : null;
+            if (el) {
+              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              el.classList.remove('grim-pulse-hl');
+              void el.offsetWidth;
+              el.classList.add('grim-pulse-hl');
             }
-            renderPreviewState(rg, loadRes);
-          } finally {
-            _rangeDelBusy = false; stopBtn.style.display = 'none'; previewBtn.disabled = false;
-          }
-        }
-      }
-    });
-
-    delBtn.addEventListener('click', async () => {
-      if (!pvState || _rangeDelBusy) return;
-      if (pvState.cid !== getChatId()) { showToast('Bạn đã chuyển phiên — hãy Xem trước lại.'); resetPv(); return; }
-      if (isModelGenerating()) { showToast('AI đang trả lời — đợi xong rồi xóa nhé!'); return; }
-      if ((pvState.loadRes.unreadCount > 0 || pvState.loadRes.truncatedCount > 0) && !pvState.allowUnsafeOverride) {
-        showToast('🔒 Đang chặn xóa vì còn lượt chưa đọc được/bị cắt!');
-        return;
-      }
-      const c = pvState.loadRes.counts;
-      const nDel = pvState.items.length;
-      if (!confirm(
-        `⚠️ XÓA THẬT ${nDel} khối (Lượt #${pvState.rg.fromNo} → #${pvState.rg.toNo})?\n` +
-        `• Gồm: ${c.u} Bạn · ${c.m} AI · Thoughts (${c.thBacked} có chữ, ${c.thMissing} không đọc được)\n` +
-        `• AI Studio KHÔNG có Undo. Bản trích xuất văn bản (chỉ chữ, không gồm ảnh/tệp đính kèm) sẽ được lưu & xác minh trước khi xóa.`
-      )) return;
-
-      _rangeDelBusy = true; _rangeDelStop = false;
-      stopBtn.style.display = ''; previewBtn.disabled = true; delBtn.disabled = true;
-      try {
-        progTxt.textContent = 'Đang đối chiếu danh sách lượt trên DOM trước khi xóa…';
-        const domCheck = verifyTurnRangeSnapshot(pvState.snap);
-        if (!domCheck.ok) {
-          progTxt.textContent = `🚫 HỦY XÓA AN TOÀN: DOM đã thay đổi sau lúc xem trước (${domCheck.reason}). Hãy bấm Xem trước lại!`;
-          showToast('⚠️ Hội thoại vừa thay đổi sau lúc Xem trước — đã hủy xóa!', 4200);
-          return;
-        }
-        progTxt.textContent = 'Đang lưu & đối chiếu từng lượt + checksum bản trích xuất…';
-        const bakRes = saveDeletedTurnsBackup(pvState.cid, pvState.rg.fromNo, pvState.rg.toNo, pvState.items, { op: 'delete' });
-        refreshBakBtns();
-        if (!bakRes.ok) {
-          progTxt.textContent = `🚫 DỪNG XÓA AN TOÀN: Không thể xác minh bản trích xuất (${bakRes.error}). Hãy tải file .txt/.json trước!`;
-          showToast('🚫 Đã chặn xóa vì xác minh bản trích xuất thất bại!', 4500);
-          return;
-        }
-        // Kiểm tra DOM lần cuối ngay sau bước ghi backup trước khi bấm Delete
-        const domCheck2 = verifyTurnRangeSnapshot(pvState.snap);
-        if (!domCheck2.ok) {
-          progTxt.textContent = `🚫 HỦY XÓA AN TOÀN: ${domCheck2.reason}`;
-          return;
-        }
-        const r = await deleteTurnListSafe(domCheck2.els, {
-          prevId: pvState.rg.prevId, nextId: pvState.rg.nextId, cid: pvState.cid,
-          snap: pvState.snap, label: `Lượt #${pvState.rg.fromNo}→#${pvState.rg.toNo}`,
-          onProg: (cur, tot) => { progTxt.textContent = `Đang xóa ${cur}/${tot}… (vui lòng không bấm vào chat hay tải lại trang)`; },
-          isStopped: () => _rangeDelStop
+          }, 60);
+        };
+        const demoOuter = h('div', {
+          className: 'grim-live-demo grim-demo-zone', title: 'Chạm vào Nền hoặc từng mục chữ để nhảy nhanh tới chỗ chỉnh',
+          on: { click: e => { if (e.target === demoOuter) jumpToSetting('tab1', 'grim-sec-bg'); } }
         });
-        const degTxt = bakRes.lsFallback ? ' (⚠️ bản trích xuất chỉ lưu trên localStorage)' : '';
-        const evTxt = bakRes.evictedCount ? ` · đã loại ${bakRes.evictedCount} bản cũ hơn (bấm tải bản cũ bên dưới nếu cần)` : '';
-        progTxt.textContent = r.complete ? `✓ Đã xác nhận xóa đủ ${r.deleted}/${r.total} khối!${degTxt}${evTxt}` : `⚠️ Chưa hoàn tất (${r.deleted}/${r.total} khối) · lý do: ${r.reason}${degTxt}${evTxt}`;
-        showToast(r.complete ? `🗑️ Đã xóa đủ ${r.deleted} lượt chat!` : `⚠️ Mới xóa ${r.deleted}/${r.total} khối — dừng an toàn!`);
-      } finally {
-        _rangeDelBusy = false; stopBtn.style.display = 'none'; previewBtn.disabled = false;
-        pvState = null; pvList.style.display = 'none'; pvList.replaceChildren();
-        warnBox.style.display = 'none'; warnBox.replaceChildren();
-        preDlRow.style.display = 'none'; preDlRow.replaceChildren();
-        delBtn.disabled = true; delBtn.textContent = '🗑️ Xóa khoảng này';
-        refreshBakBtns();
-        syncSum();
-        scanPage(true);
-      }
-    });
+        const demoVn = h('div', { className: 'grim-demo-vn' },
+          h('div', { style: 'display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-family:var(--font-display);font-size:11.5px;font-weight:700;' },
+            h('span', { className: 'grim-demo-zone', style: `color:${P.acc}`, title: 'Chạm để sửa Tên & Hồ sơ', on: { click: e => { e.stopPropagation(); jumpToSetting('tab2', 'grim-sec-cast'); } } }, '◈ ' + curN.u),
+            h('span', { className: 'grim-demo-zone', style: `color:${P.pri}`, title: 'Chạm để sửa Tên & Hồ sơ', on: { click: e => { e.stopPropagation(); jumpToSetting('tab2', 'grim-sec-cast'); } } }, curN.a + ' ✦')
+          ),
+          h('div', { style: 'line-height:var(--pico-lh);' },
+            'Chạm thử: ',
+            h('span', { className: 'pico-quote grim-demo-zone', title: 'Chạm để chỉnh Lời thoại', on: { click: e => { e.stopPropagation(); jumpToSetting('tab3', 'grim-sec-colors'); } } }, '“Lời thoại”'), ' · ',
+            h('strong', { className: 'grim-demo-zone', title: 'Chạm để chỉnh Chữ đậm', on: { click: e => { e.stopPropagation(); jumpToSetting('tab3', 'grim-sec-colors'); } } }, 'Chữ đậm'), ' · ',
+            h('em', { className: 'grim-demo-zone', title: 'Chạm để chỉnh Chữ nghiêng', on: { click: e => { e.stopPropagation(); jumpToSetting('tab3', 'grim-sec-colors'); } } }, 'Nghiêng'), ' · ',
+            h('code', { className: 'pico-inline-code grim-demo-zone', title: 'Chạm để chỉnh Font & Code', on: { click: e => { e.stopPropagation(); jumpToSetting('tab3', 'grim-sec-font'); } } }, 'Code')
+          )
+        );
+        demoOuter.append(
+          h('div', { style: `position:absolute;top:5px;left:8px;font-family:var(--font-code);font-size:9px;font-weight:800;color:${P.muted};` }, 'XEM TRƯỚC TƯƠNG TÁC (Chạm từng phần để chỉnh)'),
+          demoVn
+        );
 
-    pane.append(
-      h('p', { style: 'margin:0;font-size:11px;opacity:0.85;line-height:1.45;' },
-        'Chọn khoảng lượt truyện cần xóa (tự xóa kèm khối Thoughts đi cùng). Bắt buộc Xem trước đầy đủ và xác minh lưu Bản trích xuất văn bản trước khi xóa (không có Undo).'),
-      h('div', { style: 'display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end;' },
-        h('label', { style: 'font-size:11px;font-weight:700;' }, h('span', { style: 'display:block;margin-bottom:3px;' }, 'Từ lượt #'), inpA),
-        h('span', { style: 'padding-bottom:7px;font-weight:700;' }, '→'),
-        h('label', { style: 'font-size:11px;font-weight:700;' }, h('span', { style: 'display:block;margin-bottom:3px;' }, 'Đến lượt #'), inpB)
-      ),
-      h('div', { style: 'display:flex;gap:4px;flex-wrap:wrap;' },
-        h('button', { className: 'grim-btn', type: 'button', style: 'font-size:10px;padding:3px 7px;', textContent: 'Tin cuối', on: { click: () => { const m = Math.max(1, getStoryTurnsList().story.length); setRange(m, m); } } }),
-        h('button', { className: 'grim-btn', type: 'button', style: 'font-size:10px;padding:3px 7px;', textContent: '2 tin cuối', on: { click: () => { const m = Math.max(1, getStoryTurnsList().story.length); setRange(Math.max(1, m - 1), m); } } }),
-        h('button', { className: 'grim-btn', type: 'button', style: 'font-size:10px;padding:3px 7px;', textContent: '4 tin cuối', on: { click: () => { const m = Math.max(1, getStoryTurnsList().story.length); setRange(Math.max(1, m - 3), m); } } }),
-        h('button', { className: 'grim-btn', type: 'button', style: 'font-size:10px;padding:3px 7px;', textContent: 'Giữ 8 tin cuối', on: { click: () => { const m = Math.max(1, getStoryTurnsList().story.length); if (m <= 8) { showToast('Phiên chỉ có ≤ 8 tin!'); return; } setRange(1, m - 8); } } })
-      ),
-      sumBox,
-      h('div', { style: 'display:flex;gap:6px;align-items:center;' }, previewBtn, stopBtn, delBtn),
-      progTxt,
-      preDlRow,
-      warnBox,
-      pvList,
-      bakRow
-    );
-    refreshBakBtns();
-    syncSum();
-  }
+        const updateLiveDemo = () => {
+          const np = computePalette();
+          const nsvg = getPixelSVGs(np);
+          const nbg = getEffectiveBg(np, nsvg);
+          demoOuter.style.backgroundColor = np.bgMain;
+          demoOuter.style.backgroundImage = nbg.img;
+          demoOuter.style.backgroundSize = nbg.size;
+          demoOuter.style.backgroundPosition = nbg.pos;
+          demoVn.style.background = rgba(np.bgCard, clamp(CFG.opacity * 0.72, 0.18, 0.88));
+          demoVn.style.borderColor = np.acc;
+          demoVn.style.color = np.text;
+        };
 
-  // --- Trợ giúp đọc/ghi System Instructions an toàn (kể cả khi đang Đóng băng SysPrompt) ---
-  async function openSysPanelIfNeeded() {
-    let ta = findSysPromptTextarea();
-    let opened = false, triggerBtn = null;
-    if (!ta) {
-      triggerBtn = Array.from(document.querySelectorAll('button, [role="button"]')).find(b =>
-        !b.closest('[data-pico]') && /system\s+instruction/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '') + ' ' + (b.textContent || ''))
-      );
-      if (triggerBtn) {
-        triggerBtn.click();
-        opened = true;
-        for (let i = 0; i < 20; i++) {
-          await sleep(140);
-          ta = findSysPromptTextarea();
-          if (ta) break;
-        }
-      }
-    }
-    return { ta, opened, triggerBtn };
-  }
-  async function closeSysPanelIfOpened(handle) {
-    if (!handle || !handle.opened) return;
-    await sleep(140);
-    const bd = Array.from(document.querySelectorAll('.cdk-overlay-backdrop')).pop();
-    if (bd) { bd.click(); await sleep(180); return; }
-    if (handle.triggerBtn && handle.triggerBtn.isConnected) handle.triggerBtn.click();
-  }
-  async function readSysInstructionsSafe() {
-    const prevUnlock = sysTempUnlocked;
-    sysTempUnlocked = true;
-    syncSysPromptFreeze();
-    const hdl = await openSysPanelIfNeeded();
-    const val = hdl.ta ? String(hdl.ta.value || '') : '';
-    await closeSysPanelIfOpened(hdl);
-    sysTempUnlocked = prevUnlock;
-    syncSysPromptFreeze();
-    return val;
-  }
-  async function writeSysInstructionsSafe(newText) {
-    const prevUnlock = sysTempUnlocked;
-    sysTempUnlocked = true;
-    syncSysPromptFreeze();
-    const hdl = await openSysPanelIfNeeded();
-    let ok = false;
-    if (hdl.ta) {
-      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
-      if (setter) setter.call(hdl.ta, newText); else hdl.ta.value = newText;
-      hdl.ta.dispatchEvent(new Event('input', { bubbles: true }));
-      await sleep(120);
-      hdl.ta.dispatchEvent(new Event('change', { bubbles: true }));
-      ok = true;
-    }
-    await closeSysPanelIfOpened(hdl);
-    sysTempUnlocked = prevUnlock;
-    syncSysPromptFreeze();
-    return ok;
-  }
+        const randCombo = () => {
+          const rHex = (sMin, sMax, lMin, lMax) => {
+            const hVal = Math.floor(Math.random() * 360);
+            const sVal = sMin + Math.floor(Math.random() * (sMax - sMin));
+            const lVal = lMin + Math.floor(Math.random() * (lMax - lMin));
+            const l = lVal / 100, a = sVal * Math.min(l, 1 - l) / 100;
+            const f = n => {
+              const k = (n + hVal / 30) % 12;
+              return Math.round(255 * (l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1))).toString(16).padStart(2, '0');
+            };
+            return ('#' + f(0) + f(8) + f(4)).toUpperCase();
+          };
+          const dark = isDarkActive();
+          CFG.custom = {
+            p: rHex(45, 80, 55, 75),
+            c: dark ? rHex(15, 30, 8, 14) : rHex(20, 45, 95, 98),
+            s: dark ? rHex(18, 35, 13, 19) : rHex(25, 50, 89, 94),
+            b: dark ? rHex(15, 30, 4, 9) : rHex(25, 45, 84, 90),
+            a: rHex(50, 85, 55, 78)
+          };
+          CFG.customText = dark ? '#F4F3F8' : '#241F2E';
+          CFG.customBold = dark ? rHex(55, 85, 70, 84) : rHex(55, 85, 32, 46);
+          CFG.customCode = dark ? rHex(55, 85, 68, 82) : rHex(55, 85, 30, 44);
+          CFG.customQuote = dark ? rHex(55, 85, 70, 84) : rHex(55, 85, 34, 48);
+          CFG.customEm = dark ? rHex(55, 85, 70, 84) : rHex(55, 85, 34, 48);
+          CFG.customMdBorder = CFG.custom.a;
+          CFG.theme = 'custom';
+          saveCfg(); refreshAll(); renderPage();
+        };
 
-  // --- Gửi lệnh & chờ AI viết xong + tự nối phần khi quá dài ---
-  function isSummaryIncomplete(txt) {
-    const s = String(txt || '').trim();
-    if (!s) return false;
-    if (/◆\s*HẾT\s+(?:BẢN\s+LƯU|HỒ\s+SƠ)|\[\s*HẾT\s*\]/i.test(s.slice(-260))) return false;
-    if (/【(?:BẢN\s+LƯU|HỒ\s+SƠ)\s+CHƯA\s+XONG|Gõ\s*["“]?Tiếp["”]?|\[\s*CÒN\s*TIẾP\s*\]/i.test(s.slice(-300))) return true;
-    const pm = /phần\s*(\d+)\s*(?:\/|trên|of)\s*(\d+)/i.exec(s.slice(-260));
-    return !!(pm && Number(pm[1]) < Number(pm[2]));
-  }
-  function cleanSummaryPart(txt) {
-    return String(txt || '')
-      .replace(/【(?:BẢN\s+LƯU|HỒ\s+SƠ)\s+CHƯA\s+XONG[^\n】]*】/gi, '')
-      .replace(/^\s*\[?\s*(?:CÒN\s*TIẾP|HẾT)\s*\]?\s*$/gim, '')
-      .replace(/\n{3,}/g, '\n\n')
-      .trim();
-  }
-
-  async function sendPromptAndWaitReply(promptText, onStatus, isStopped) {
-    const ta = findActiveInput();
-    if (!ta) throw new Error('Không thấy ô nhập chat của AI Studio.');
-    if (isModelGenerating()) throw new Error('AI đang trả lời dở — đợi xong rồi thử lại.');
-    const beforeSet = new WeakSet(document.querySelectorAll('ms-chat-turn'));
-    const beforeIds = new Set(Array.from(document.querySelectorAll('ms-chat-turn')).map(el => el.id).filter(Boolean));
-    setInputText(ta, promptText);
-    await sleep(320);
-    const runBtn = document.querySelector('run-button button, ms-run-button button, button.run-button');
-    if (!runBtn || runBtn.disabled) throw new Error('Nút Run đang bị khóa — kiểm tra lại ô nhập.');
-    runBtn.click();
-    if (onStatus) onStatus('Đã gửi lệnh — chờ AI bắt đầu viết…');
-
-    const getNewTurns = () => Array.from(document.querySelectorAll('ms-chat-turn')).filter(el => !beforeSet.has(el) && !(el.id && beforeIds.has(el.id)));
-    const getNewAiTurn = () => {
-      const list = getNewTurns().filter(el => !isTurnThoughtOnly(el, false) && !(el.classList.contains('pico-user') || el.querySelector('.chat-turn-container.user, [data-turn-role="User"]')));
-      return list.length ? list[list.length - 1] : null;
-    };
-
-    const t0 = Date.now();
-    while (!isModelGenerating() && !getNewAiTurn() && Date.now() - t0 < 18000) {
-      if (isStopped && isStopped()) return null;
-      await sleep(300);
-    }
-    const t1 = Date.now();
-    let stableTxt = '', stableTicks = 0, emptyTicks = 0;
-    while (Date.now() - t1 < 360000) {
-      if (isStopped && isStopped()) return null;
-      await sleep(550);
-      const aiTurn = getNewAiTurn();
-      const curTxt = aiTurn ? extractTurnMarkdown(aiTurn) : '';
-      if (isModelGenerating()) {
-        stableTicks = 0; emptyTicks = 0;
-        if (onStatus) onStatus(`AI đang viết… ${curTxt.length.toLocaleString('vi-VN')} ký tự`);
-        continue;
-      }
-      if (!curTxt) {
-        if (++emptyTicks > 24) throw new Error('Không đọc được phản hồi từ AI (có thể bị chặn hoặc lỗi mạng).');
-        continue;
-      }
-      if (curTxt === stableTxt) {
-        if (++stableTicks >= 3) {
-          return { text: curTxt, createdTurns: getNewTurns() };
-        }
-      } else {
-        stableTxt = curTxt;
-        stableTicks = 0;
-      }
-    }
-    throw new Error('Chờ quá lâu mà AI chưa viết xong.');
-  }
-
-  async function runMultiPartSummary(initialPrompt, onStatus, isStopped, maxParts = 6) {
-    const parts = [];
-    const createdAll = [];
-    let nextCmd = initialPrompt;
-    for (let step = 1; step <= maxParts; step++) {
-      if (isStopped && isStopped()) break;
-      if (onStatus) onStatus(step === 1 ? 'Đang gửi lệnh xuất bản lưu…' : `Đang tự xin tiếp phần ${step}/${maxParts}…`);
-      const res = await sendPromptAndWaitReply(nextCmd, msg => { if (onStatus) onStatus(`Phần ${step}: ${msg}`); }, isStopped);
-      if (!res) break;
-      parts.push(res.text);
-      res.createdTurns.forEach(t => { if (!createdAll.includes(t)) createdAll.push(t); });
-      if (!isSummaryIncomplete(res.text)) break;
-      nextCmd = 'Tiếp';
-      await sleep(450);
-    }
-    const merged = parts.map(cleanSummaryPart).filter(Boolean).join('\n\n');
-    return { merged, partsCount: parts.length, createdTurns: createdAll };
-  }
-
-  // --- Các mẫu lệnh Chuyển sinh & Nén phiên ---
-  const REBORN_PRESETS = {
-    general: {
-      label: '✨ Chung (Mặc định · Mọi bot)',
-      prompt: `(OOC: TẠM DỪNG CỐT TRUYỆN — ĐÓNG BĂNG THỜI GIAN. KHÔNG viết tiếp diễn biến mới. Hãy xuất trọn bộ BẢN LƯU CHUYỂN SINH bằng tiếng Việt để chuyển sang phiên chat mới mà vẫn giữ nguyên 100% ký ức, tính cách và chất văn. Quy tắc: Chỉ ghi những gì ĐÃ LỘ DIỆN trên trang truyện (tuyệt đối không làm lộ bí mật ẩn trong System Prompt); chi tiết chưa có ghi [không rõ], không bịa; giữ nguyên văn 100% ở các mục trích mẫu. Nếu quá dài, dừng ở ranh giới giữa hai mục và kết bằng dòng [CÒN TIẾP]; khi xong toàn bộ kết bằng dòng ◆ HẾT BẢN LƯU ◆.)
-
-═══════════════════════════════════════════════════
-💾 BẢN LƯU CHUYỂN SINH — HỒ SƠ PHIÊN TRƯỚC
-═══════════════════════════════════════════════════
-──[ 0. CẢNH ĐANG DỪNG — ĐIỂM NỐI TỨC THỜI (T+1) ]──
-- Thời gian & Địa điểm chính xác: [...]
-- Ai đang có mặt, tư thế vật lý, khoảng cách, đồ vật đang cầm & không khí cảnh: [...]
-- Nhịp cuối cùng vừa xảy ra (trích nguyên văn câu thoại/hành động khép lượt trước): [...]
-- Điều đang treo chờ phản ứng ngay giây tiếp theo & tuyến ngoài màn hình: [...]
-
-──[ 1. HỒ SƠ NGƯỜI CHƠI (USER) ]──
-- Danh tính, thân phận, ngoại hình, trang phục hiện tại, thể trạng/vết thương, tài sản/vật phẩm: [...]
-- Tính cách, khẩu khí, thói quen cơ thể, quyết định lớn đã đưa & bí mật đang giữ: [...]
-
-──[ 2. THẾ GIỚI, CANON ĐÃ CHỐT & BIÊN NIÊN SỬ 3 TẦNG ]──
-- Luật thế giới đã lộ & chi tiết đã thành Canon (địa điểm, quán quen, biệt danh, lời hứa, thiết lập đã đổi so với ban đầu): [...]
-- Biên niên sử 3 tầng (không nén mất bước ngoặt lớn):
-  • Tầng 1 — Chuỗi bước ngoặt & cao trào toàn tuyến (Nguyên nhân → Diễn biến → Hệ quả): [...]
-  • Tầng 2 — Tóm lược các giai đoạn / cụm ngày: [...]
-  • Tầng 3 — Chi tiết 48 giờ gần nhất & 3 lượt cuối: [...]
-
-──[ 3. KHÓA NGÔI XƯNG HAI CHIỀU (CẤM NHẦM) ]──
-- Từng cặp nhân vật: AI/NPC tự xưng "..." — gọi User là "..." | User tự xưng "..." — gọi AI/NPC là "..." (kèm biến thể khi riêng tư / đông người / tức giận & ngôi kể thứ ba).
-
-──[ 4. DANH BẠ NHÂN VẬT (PHÂN TẦNG) & BIẾN CHUYỂN TÂM LÝ ]──
-- Nhân vật chính / trọng tâm: Tạng gốc (bắt buộc giữ, không bẻ OOC) · Trang phục & thể trạng · Mức độ thân mật/hảo cảm hiện tại (cấm reset về Ngày 1) · Biến chuyển thái độ & nội tâm/nỗi sợ/điều chưa nói · Cấm kỵ giọng (2–3 điều tuyệt đối không nói/làm) · Nếp sinh hoạt & đụng chạm đã thành quen.
-- Nhân vật phụ đã gặp (1 dòng/người) & nhân vật ĐÃ CHẾT / ĐÃ RỜI ĐI (tách rõ, cấm tự hồi sinh).
-
-──[ 5. KHÓA TRI THỨC, VIỆC ĐANG TREO & LỜI CẦN GIỮ ]──
-- Ai biết bí mật nào / ai CHƯA biết (nạp bản lưu không làm lộ bí mật giữa các nhân vật): [...]
-- Lời hứa, lịch hẹn, rắc rối đang treo & lịch sử nhắc sửa OOC (nếu có): [...]
-- Lời cần giữ nguyên văn (lời hứa, ranh giới, câu cột mốc): [...]
-
-──[ 6. MẪU THOẠI, ĐỐI ĐÁP & VĂN XUÔI NGUYÊN VĂN (ĐẶT ĐÁY CÙNG ĐỂ NEO GIỌNG VĂN) ]──
-- Nhịp văn & thói quen viết (độ dài, tỷ lệ tả/thoại, các tật xấu chat này không mắc): [...]
-- Mẫu thoại nguyên văn (không sửa chữ): 3–4 câu tiêu biểu của Nhân vật chính + 2–3 câu của User + 2–3 câu văn kể.
-- 1 đoạn đối đáp ngắn nguyên văn (6–10 dòng thoại xen hành động).
-- 2 đoạn văn xuôi nguyên văn từ trong chat (mỗi đoạn 150–250 từ: 1 cảnh đời thường/đối thoại + 1 cảnh cao trào/nội tâm) để phiên mới sao chép đúng 100% nhịp thở và chất văn.
-═══════════════════════════════════════════════════
-◆ HẾT BẢN LƯU ◆
-═══════════════════════════════════════════════════`
-    },
-    ow_v932: {
-      label: '🌍 Thế giới mở (Khung v9.3.2)',
-      prompt: `(OOC: TẠM DỪNG CỐT TRUYỆN — UTILITY FREEZE. Không viết tiếp diễn biến, không cộng giờ. Hãy quét gộp toàn bộ biên bản /tomtat (nếu có) cùng diễn biến trong phiên và xuất trọn bộ BẢN LƯU TRỮ & CHUYỂN GIAO THẾ GIỚI MỞ (v9.3.2) đủ 8 mục từ Mục 0 đến Mục 7 theo đúng chuẩn:
-- Đầu mục: Tên Bot/Nhánh, Đời Chat (GEN), Turn, ⏳ Y/20, 🎲 Z/15, 🎬 OW/1v1, Tags & Trục Chất Văn, Vùng Cấm, Trạng thái Plugin (/pov, /phone, Đạn mạc, Tiểu kịch trường, #MONG-XX).
-- Mục 0: Điểm nối tức thời T+1 (Snapshot thời gian/địa điểm, ai có mặt & tư thế vật lý, kênh từ xa > , LAST_BEAT nguyên văn, HANGING, PENDING_USER_INPUT, tuyến off-screen).
-- Mục 1: Hồ sơ User, Aesthetic Core + 4–7 món đang mặc, thể trạng, tài sản/chỉ số, 🧭 Drift User & bản đồ đồng diễn.
-- Mục 2: Thế giới, 🔒 Ngăn Khóa Canon, ⚓ Sổ Mỏ Neo, Bản đồ (đã tới / chưa tới / cứ điểm), Phe phái/Tin đồn, Liên minh NPC phụ & Biên niên sử 3 tầng.
-- Mục 3: Khóa ngôi xưng hai chiều (riêng tư / đông người / tức giận + ngôi kể).
-- Mục 4: Danh bạ NPC 4 tầng (Tầng 1 đủ Tạng gốc, Bảng 8 Bậc Hảo Cảm Base %, 🧭 Drift ≤6 chữ + diễn giải, Phổ cảm xúc & NEVER DOES, Đã Thành Quen, Vân tay ngôn ngữ; Tầng 2–3; Tầng 4 tách rõ Chết vs Rời đi).
-- Mục 5: Khóa tri thức thực thể (Knowledge Gate), Lịch sử sửa lỗi OOC & Mẫu HUD viền ╒═══✰° gần nhất.
-- Mục 6: Lời cần giữ nguyên văn (Quotes to Keep, kèm nhãn [HIỂN]/[LỜI KỂ]/[CHƯA CHẮC]).
-- Mục 7 (Đặt đáy cùng): Tonal Anchors, VOICE_SAMPLE nguyên văn 2 chiều, CHEMISTRY SAMPLE (6–10 dòng nguyên văn) và 2 đoạn PROSE_SAMPLE nguyên văn (150–250 từ/đoạn).
-Nếu tràn độ dài dừng giữa 2 mục và ghi 【BẢN LƯU CHƯA XONG — Gõ "Tiếp" để xuất từ mục X】. Khi xong toàn bộ kết bằng dòng ◆ HẾT BẢN LƯU ◆.)`
-    },
-    s1v1_v932: {
-      label: '💞 Bot 1 nhân vật (Khung 1v1 v9.3.2)',
-      prompt: `(OOC: TẠM DỪNG CỐT TRUYỆN — UTILITY FREEZE. Không viết tiếp diễn biến, không cộng giờ. Hãy quét gộp toàn bộ biên bản /tomtat (nếu có) cùng diễn biến trong phiên và xuất trọn bộ HỒ SƠ LƯU TRỮ & CHUYỂN SINH — BOT 1 NHÂN VẬT (v9.3.2) đủ 9 mục từ Mục 0 đến Mục 8:
-- Đầu mục: Tên Bot/Nhánh, GEN, Turn, ⏳ Y/20, 🎲 Z/15, 🎬 1v1, Tags & Trục Chất Văn, Vùng Cấm, Trạng thái Plugin (/pov, /phone, Đạn mạc, Tiểu kịch trường, #MONG-XX).
-- Mục 0: Cảnh đang dừng T+1 (Snapshot, không gian & kênh từ xa, tư thế/khoảng cách, LAST_BEAT nguyên văn, HANGING, PENDING_USER_INPUT).
-- Mục 1: Bối cảnh, 🔒 Ngăn Khóa Canon, ⚓ Sổ Mỏ Neo & Canon ứng biến.
-- Mục 2: Khóa ngôi xưng đa tình huống (lịch sử đổi, đông người/riêng tư/tức giận, ngôi kể & NPC phụ).
-- Mục 3: Hồ sơ User (Aesthetic Core + 4–7 món đang mặc, thể trạng, tài sản/chỉ số, 🧭 Drift User & đồng diễn).
-- Mục 4: Hồ sơ tâm lý sâu của Char (Tạng gốc, Hảo cảm 8 Bậc Base %, 🧭 Drift ≤6 chữ + diễn giải, Phổ phản ứng & NEVER DOES, nội tâm/nỗi sợ/điều nghẹn chưa nói, Sổ Gõ Cửa ≤8 NPC phụ & tách rõ Chết vs Rời đi).
-- Mục 5: Đã Thành Quen & Ký ức vặt (Implicit Continuity — đụng chạm, khoảng cách, nếp sinh hoạt, 3–5 ám hiệu/inside jokes kèm nguồn).
-- Mục 6: Biên niên sử 3 tầng, Khóa tri thức thực thể & Việc đang treo.
-- Mục 7: Lời cần giữ nguyên văn (Quotes to Keep).
-- Mục 8 (Đặt đáy cùng): Tonal Anchors, Lịch sử sửa lỗi, Restoration Note (bí mật ẩn chưa lộ), VOICE_SAMPLE nguyên văn 2 chiều, CHEMISTRY SAMPLE (6–10 dòng nguyên văn) và 2 đoạn PROSE_SAMPLE nguyên văn (150–250 từ/đoạn).
-Nếu tràn độ dài dừng giữa 2 mục và ghi 【HỒ SƠ CHƯA XONG — Gõ "Tiếp" để xuất từ mục X】. Khi xong toàn bộ kết bằng dòng ◆ HẾT HỒ SƠ ◆.)`
-    },
-    slash_save: {
-      label: '⚡ Gửi thẳng /save (Bot đã cài sẵn khung)',
-      prompt: '/save'
-    }
-  };
-
-  function buildCompressMemoryPrompt(fromNo, toNo) {
-    return `(OOC: TẠM DỪNG CỐT TRUYỆN — ĐÓNG BĂNG THỜI GIAN. KHÔNG viết tiếp cảnh mới.
-Tôi sắp xóa các lượt cũ từ Lượt #${fromNo} đến Lượt #${toNo} để giảm token nhưng vẫn GIỮ NGUYÊN các lượt mới nhất ngay sau đó để giữ đúng giọng văn hiện tại.
-Hãy xuất một BẢN KÝ ỨC NÉN ngắn gọn, chính xác 100% cho chặng Lượt #${fromNo} → #${toNo} gồm đúng các mục sau (chỉ ghi những gì đã lộ, không bịa, KHÔNG cần chép mẫu văn xuôi vì các lượt mới vẫn còn nguyên):
-1. 🔒 Dữ kiện & Canon đã chốt (sự thật cố định, thiết lập đã đổi, địa điểm, vật phẩm/tài sản quan trọng).
-2. 🗣️ Khóa ngôi xưng hai chiều (ai xưng gì — gọi gì khi bình thường / riêng tư / căng thẳng).
-3. 👤 Hồ sơ User & các NPC xuất hiện trong chặng này (tạng gốc, mốc tình cảm/hảo cảm hiện tại, biến chuyển thái độ, cấm kỵ giọng, nếp sinh hoạt đã thành quen; tách rõ ai đã chết vs rời đi).
-4. 📜 Biên niên sử nhân quả của chặng #${fromNo} → #${toNo} (mọi bước ngoặt, mâu thuẫn, hòa giải, quyết định lớn theo thứ tự thời gian).
-5. 🔐 Khóa tri thức (ai biết bí mật nào / ai chưa biết) & các lời hứa, lịch hẹn, rắc rối đang treo.
-6. 💬 Lời cần giữ nguyên văn (chỉ giữ 2–5 câu cột mốc/lời hứa quan trọng nhất nếu có).
-Nếu quá dài kết bằng [CÒN TIẾP]; khi xong kết bằng dòng ◆ HẾT KÝ ỨC NÉN ◆.)`;
-  }
-
-  function validateRebornText(txt, presetId) {
-    const s = String(txt || '').trim();
-    if (!s) return { ok: false, msg: 'Chưa có nội dung Bản Lưu.' };
-    const warns = [];
-    const hasEnd = /◆\s*HẾT\s+(?:BẢN\s+LƯU|HỒ\s+SƠ)|\[\s*HẾT\s*\]/i.test(s);
-    if (!hasEnd && isSummaryIncomplete(s)) warns.push('có vẻ bị cắt dở (chưa hết)');
-    if (s.length < 350) warns.push('hơi ngắn (' + s.length + ' ký tự)');
-    if (presetId === 'ow_v932' || presetId === 's1v1_v932' || presetId === 'general') {
-      if (!/PROSE_SAMPLE|MẪU\s+VĂN\s+XUÔI|ĐOẠN\s+MẪU/i.test(s)) warns.push('chưa thấy mẫu văn xuôi nguyên văn ở cuối');
-      if (!/NGÔI\s+XƯNG|XƯNG\s+HÔ|PRONOUN/i.test(s)) warns.push('chưa thấy mục khóa xưng hô');
-    }
-    if (!warns.length) return { ok: true, msg: `✅ Đủ cấu trúc (${s.length.toLocaleString('vi-VN')} ký tự)` };
-    return { ok: false, msg: '⚠️ Lưu ý: ' + warns.join(' · ') };
-  }
-
-  // --- Thanh nổi Tự dán Bản Chuyển Sinh khi mở chat mới (Cross-Tab Handoff) ---
-  let _rbDockEl = null;
-  function getPendingRebornPkg() {
-    const p = Store.get('grim_reborn_pend_v1', null);
-    if (!p || typeof p !== 'object' || !p.text) return null;
-    if (Date.now() - (p.at || 0) > 60 * 60 * 1000) {
-      Store.set('grim_reborn_pend_v1', null);
-      return null;
-    }
-    return p;
-  }
-  function removeRebornDock() {
-    if (_rbDockEl) { _rbDockEl.remove(); _rbDockEl = null; }
-  }
-  async function applyPendingRebornPkg(pkg) {
-    if (!pkg) return;
-    if (pkg.names) {
-      if (pkg.names.u) setSessionName('u', pkg.names.u);
-      if (pkg.names.a) setSessionName('a', pkg.names.a);
-    }
-    if (pkg.av) {
-      if (pkg.av.u) setSessionAvatar('u', pkg.av.u);
-      if (pkg.av.a) setSessionAvatar('a', pkg.av.a);
-    }
-    let siOk = false;
-    if (pkg.si && pkg.si.trim()) {
-      siOk = await writeSysInstructionsSafe(pkg.si);
-    }
-    const ta = findActiveInput();
-    if (ta) {
-      setInputText(ta, pkg.text);
-      Store.set('grim_reborn_pend_v1', null);
-      removeRebornDock();
-      if (pkg.si && !siOk) {
-        await copyTextSafe(pkg.si, '');
-        showToast('✓ Đã dán Bản Lưu vào ô chat! System Prompt đã copy vào clipboard để bạn dán tay.', 4200);
-      } else {
-        showToast(pkg.si ? '✓ Đã dán trọn bộ System Instructions & Bản Lưu! Kiểm tra rồi bấm Gửi nhé.' : '✓ Đã dán Bản Lưu vào ô chat! Kiểm tra rồi bấm Gửi nhé.', 3600);
-      }
-      if (pkg.autoSend) {
-        await sleep(500);
-        const runBtn = document.querySelector('run-button button, ms-run-button button, button.run-button');
-        if (runBtn && !runBtn.disabled) runBtn.click();
-      }
-    } else {
-      await copyTextSafe(pkg.text, '⚠️ Chưa thấy ô nhập — đã copy Bản Lưu vào clipboard!');
-    }
-  }
-  function checkPendingRebornDock() {
-    const pkg = getPendingRebornPkg();
-    const cid = getChatId();
-    const isFreshNewChat = (cid === 'root' || cid === 'new_chat') && document.querySelectorAll('ms-chat-turn').length === 0;
-    if (!pkg || !isFreshNewChat || !findActiveInput()) {
-      if (!pkg) removeRebornDock();
-      return;
-    }
-    if (_rbDockEl && _rbDockEl.isConnected) return;
-    _rbDockEl = h('div', { id: 'grim-rb-dock', 'data-pico': '1', role: 'status' },
-      h('span', { style: 'font-weight:800;flex:1;min-width:140px;' }, `🌱 Bản chuyển sinh đang chờ (${pkg.title || 'Phiên trước'})`),
-      h('button', { className: 'grim-btn on', type: 'button', style: 'padding:4px 10px;font-size:10.5px;', textContent: '✨ Dán ngay', on: { click: () => applyPendingRebornPkg(pkg) } }),
-      h('button', { className: 'grim-btn', type: 'button', style: 'padding:4px 8px;font-size:10.5px;', textContent: '📋 Copy', on: { click: () => copyTextSafe(pkg.text, '✓ Đã copy Bản Lưu!') } }),
-      h('button', { className: 'grim-btn', type: 'button', style: 'padding:4px 7px;font-size:10.5px;', textContent: '✕', on: { click: () => { Store.set('grim_reborn_pend_v1', null); removeRebornDock(); } } })
-    );
-    document.body.append(_rbDockEl);
-  }
-
-  // --- Modal 2 Tab: 🌱 Chuyển sinh sang phiên mới & 📦 Nén phiên tại chỗ ---
-  function openRecapRebornModal(initialTab = 'reborn') {
-    const old = document.getElementById('grim-recap-modal');
-    if (old) old.remove();
-    let activeSub = initialTab === 'compress' ? 'compress' : 'reborn';
-    let rbBusy = false, rbStop = false;
-    let lastRebornTempTurns = [];
-
-    const savedPref = Object.assign({
-      preset: 'general', customCmd: '', keepExtra: 0, loadMode: 'A',
-      carrySi: true, carryCast: true, cleanTemp: true,
-      compKeepPairs: 4, compTarget: 'turn1'
-    }, Store.get('grim_reborn_pref_v1', {}) || {});
-    const savePref = () => Store.set('grim_reborn_pref_v1', savedPref);
-
-    // ===== TAB 1: CHUYỂN SINH =====
-    const presetSel = h('select', { className: 'grim-select', style: 'font-size:11px;' },
-      ...Object.entries(REBORN_PRESETS).map(([k, v]) => h('option', { value: k, selected: savedPref.preset === k }, v.label)),
-      h('option', { value: 'custom', selected: savedPref.preset === 'custom' }, '✎ Lệnh tự chỉnh của bạn')
-    );
-    const customCmdTa = h('textarea', {
-      className: 'grim-input', rows: 3, placeholder: 'Nhập mẫu lệnh xuất bản lưu riêng của bạn…',
-      style: `font-size:11px;margin-top:5px;display:${savedPref.preset === 'custom' ? 'block' : 'none'};`
-    });
-    customCmdTa.value = savedPref.customCmd || '';
-    customCmdTa.addEventListener('input', () => { savedPref.customCmd = customCmdTa.value; savePref(); });
-    presetSel.addEventListener('change', () => {
-      savedPref.preset = presetSel.value;
-      customCmdTa.style.display = savedPref.preset === 'custom' ? 'block' : 'none';
-      savePref();
-      updateRbValidation();
-    });
-
-    const getChosenRebornPrompt = () => {
-      if (savedPref.preset === 'custom') return (customCmdTa.value || '').trim() || REBORN_PRESETS.general.prompt;
-      return (REBORN_PRESETS[savedPref.preset] || REBORN_PRESETS.general).prompt;
-    };
-
-    const rbStatus = h('div', { style: 'font-size:10.5px;opacity:0.86;min-height:14px;' });
-    const rbValidBadge = h('div', { style: 'font-size:10px;font-weight:800;margin-top:3px;' });
-    const rbOutTa = h('textarea', {
-      className: 'grim-input', rows: 8, placeholder: 'Bấm “✨ Tự động xuất Bản Lưu” hoặc “📥 Lấy từ phản hồi cuối” để nạp Bản Lưu vào đây…',
-      style: 'font-family:var(--font-ui);font-size:11px;line-height:1.48;resize:vertical;'
-    });
-    const updateRbValidation = () => {
-      const v = validateRebornText(rbOutTa.value, savedPref.preset);
-      rbValidBadge.textContent = v.msg;
-      rbValidBadge.style.color = v.ok ? '#34D399' : '#FBBF24';
-    };
-    rbOutTa.addEventListener('input', updateRbValidation);
-
-    const rbStopBtn = h('button', { className: 'grim-btn', type: 'button', style: 'display:none;', textContent: '⏹ Dừng', on: { click: () => { rbStop = true; } } });
-    const rbActionInp = h('input', {
-      className: 'grim-input', type: 'text', placeholder: 'Hành động nối tiếp (để trống = gửi "Tiếp tục")…',
-      style: `font-size:11px;margin-top:5px;display:${savedPref.loadMode === 'B' ? 'block' : 'none'};`
-    });
-
-    const buildFinalHandoffText = () => {
-      const core = (rbOutTa.value || '').trim();
-      if (!core) return '';
-      const parts = [];
-      const isV932 = savedPref.preset === 'ow_v932' || savedPref.preset === 's1v1_v932' || savedPref.preset === 'slash_save' || /UNIVERSAL SAVE STATE|HỒ SƠ LƯU TRỮ & CHUYỂN SINH/i.test(core);
-      if (isV932) {
-        parts.push('/load\n' + core);
-      } else {
-        parts.push('Đây là BẢN LƯU CHUYỂN SINH từ phiên chat trước. Hãy đọc kỹ toàn bộ dữ liệu (bối cảnh, Canon đã chốt, khóa xưng hô 2 chiều, tính cách/tâm lý, tri thức từng nhân vật và sao chép đúng 100% chất văn ở Mục 6). Tuyệt đối không tóm tắt lại chuyện cũ hay ép nhân vật hồi tưởng:\n\n' + core);
-      }
-      const extraN = parseInt(savedPref.keepExtra, 10) || 0;
-      if (extraN > 0) {
-        const { story } = getStoryTurnsList();
-        const names = getCurrentNames();
-        const filtered = story.filter(s => !lastRebornTempTurns.includes(s.el)).slice(-extraN);
-        if (filtered.length) {
-          parts.push('\n──[ TRÍCH NGUYÊN VĂN ' + filtered.length + ' LƯỢT CUỐI PHIÊN TRƯỚC ĐỂ NỐI NHỊP ]──');
-          filtered.forEach(s => {
-            let md = extractTurnMarkdown(s.el);
-            if (s.isUser) md = stripOocDirectives(md).out;
-            if (md) parts.push(`${s.isUser ? names.u : names.a}:\n${md}`);
-          });
-        }
-      }
-      if (savedPref.loadMode === 'B') {
-        const act = (rbActionInp.value || '').trim() || 'Tiếp tục';
-        parts.push('\n' + act);
-      } else if (!isV932) {
-        parts.push('\n(OOC: Hãy xác nhận ngắn gọn đã đồng bộ xong điểm nối, ngôi xưng và trạng thái nhân vật rồi dừng chờ hành động tiếp theo của tôi.)');
-      }
-      return parts.join('\n\n').trim();
-    };
-
-    const rbAutoBtn = h('button', {
-      className: 'grim-btn on', type: 'button', style: 'flex:1;font-size:11px;', textContent: '✨ Tự động xuất Bản Lưu',
-      on: {
-        click: async () => {
-          if (rbBusy) return;
-          if (isModelGenerating()) { showToast('AI đang trả lời — đợi xong rồi chạy nhé!'); return; }
-          rbBusy = true; rbStop = false;
-          rbAutoBtn.disabled = true; rbStopBtn.style.display = '';
-          try {
-            const r = await runMultiPartSummary(getChosenRebornPrompt(), m => { rbStatus.textContent = m; }, () => rbStop, 6);
-            lastRebornTempTurns = r.createdTurns || [];
-            if (r.merged) {
-              rbOutTa.value = r.merged;
-              updateRbValidation();
-              rbStatus.textContent = `✓ Đã gom xong (${r.partsCount} phần · ${r.merged.length.toLocaleString('vi-VN')} ký tự).`;
-              if (savedPref.cleanTemp && lastRebornTempTurns.length) {
-                rbStatus.textContent += ' Đang dọn lượt lệnh tạm ở cuối phiên cũ…';
-                const rTempClean = await deleteTurnListSafe(lastRebornTempTurns, { cid: getChatId(), isStopped: () => rbStop, label: 'Dọn lệnh tạm chuyển sinh' });
-                lastRebornTempTurns = [];
-                rbStatus.textContent = rTempClean.complete
-                  ? `✓ Xong! Đã gom Bản Lưu (${r.partsCount} phần) & dọn sạch ${rTempClean.deleted}/${rTempClean.expected} lệnh tạm ở phiên cũ.`
-                  : `⚠️ Đã gom Bản Lưu (${r.partsCount} phần), nhưng dọn lệnh tạm chưa hoàn tất (${rTempClean.deleted}/${rTempClean.expected}: ${rTempClean.reason}).`;
+        const bgFileInp = h('input', {
+          type: 'file', accept: 'image/*', style: 'display:none;',
+          on: {
+            change: async e => {
+              if (e.target.files?.[0]) {
+                try { saveBg(await compressBgFile(e.target.files[0])); CFG.useCustomBg = true; saveCfg(); refreshAll(); renderPage(); }
+                catch (err) { alert('Không đọc được tệp ảnh này.'); }
               }
-            } else {
-              rbStatus.textContent = 'Đã dừng hoặc chưa nhận được nội dung.';
             }
-          } catch (err) {
-            rbStatus.textContent = '⚠️ ' + (err && err.message ? err.message : err);
-          } finally {
-            rbBusy = false; rbAutoBtn.disabled = false; rbStopBtn.style.display = 'none';
           }
-        }
-      }
-    });
+        });
 
-    const rbPane = h('div', { style: 'display:flex;flex-direction:column;gap:8px;' },
-      h('div', { className: 'grim-card' },
-        h('div', { className: 'grim-card-title' }, '1 · CHỌN MẪU LỆNH & XUẤT BẢN LƯU'),
-        presetSel,
-        customCmdTa,
-        h('div', { style: 'display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;' },
-          rbAutoBtn,
-          rbStopBtn,
-          h('button', {
-            className: 'grim-btn', type: 'button', style: 'font-size:10.5px;', title: 'Chỉ dán lệnh vào ô chat để tự gửi', textContent: '📝 Chèn lệnh',
+        const usingCustomBg = !!(CUSTOM_BG && CFG.useCustomBg !== false);
+        const customBgKind = CUSTOM_BG ? (/^https?:\/\//i.test(CUSTOM_BG) ? 'ảnh từ link' : 'ảnh đã tải') : '';
+
+        const bgCard = h('div', { className: 'grim-card' },
+          h('div', { className: 'grim-card-title' },
+            h('span', {}, 'NỀN DỰNG SẴN, TẢI ẢNH & ĐỘ TRONG SUỐT'),
+            h('span', { style: 'font-size:9px;opacity:0.8;' }, usingCustomBg ? (customBgKind === 'ảnh từ link' ? 'Ảnh từ link' : 'Ảnh từ máy') : 'Nền có sẵn')
+          ),
+          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px;' },
+            Object.entries(PRESET_BGS).map(([k, obj]) =>
+              h('button', {
+                className: 'grim-btn' + (!usingCustomBg && CFG.bgPreset === k ? ' on' : ''),
+                style: 'font-size:10.5px;padding:5px 6px;', textContent: obj.name,
+                on: { click: () => { CFG.useCustomBg = false; CFG.bgPreset = k; saveCfg(); refreshAll(); renderPage(); } }
+              })
+            )
+          ),
+          CUSTOM_BG ? h('div', { style: 'margin-bottom:6px;' },
+            h('button', {
+              className: 'grim-btn' + (usingCustomBg ? ' on' : ''), type: 'button', style: 'width:100%;font-size:10.5px;',
+              textContent: usingCustomBg ? `✓ Đang bật ${customBgKind} (bấm để dùng nền sẵn)` : `↺ Bật lại ${customBgKind} đã lưu`,
+              on: { click: () => { CFG.useCustomBg = !usingCustomBg; saveCfg(); refreshAll(); renderPage(); } }
+            })
+          ) : null,
+          h('div', { style: 'display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:6px;' },
+            h('button', { className: 'grim-btn on', textContent: 'Tải ảnh nền từ máy...', on: { click: () => bgFileInp.click() } }),
+            h('button', { className: 'grim-btn', textContent: 'Xóa ảnh', on: { click: () => { saveBg(''); CFG.useCustomBg = false; saveCfg(); refreshAll(); renderPage(); showToast('Đã xóa ảnh nền đã lưu.'); } } })
+          ),
+          (() => {
+            const bgUrlInp = h('input', {
+              className: 'grim-input',
+              placeholder: 'Hoặc dán link ảnh nền (URL)...',
+              value: /^https?:\/\//i.test(CUSTOM_BG) ? CUSTOM_BG : '',
+              on: {
+                keydown: e => { if (e.key === 'Enter') applyBgUrl(); }
+              }
+            });
+            const applyBgUrl = () => {
+              const u = normImgUrl(bgUrlInp.value);
+              if (!u) { showToast('Link ảnh không hợp lệ (cần bắt đầu bằng https://...)'); return; }
+              saveBg(u); CFG.useCustomBg = true; saveCfg(); refreshAll(); renderPage();
+              showToast('✓ Đã đặt ảnh nền bằng link!');
+            };
+            return h('div', { style: 'display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:8px;' },
+              bgUrlInp,
+              h('button', { className: 'grim-btn on', type: 'button', textContent: 'Áp dụng', on: { click: applyBgUrl } })
+            );
+          })(),
+          !usingCustomBg && CFG.bgPreset === 'none' ? h('div', { style: 'margin-bottom:7px;' },
+            h('select', {
+              className: 'grim-select',
+              on: { change: e => { CFG.bgPattern = e.target.value; saveCfg(); refreshAll(); updateLiveDemo(); } }
+            }, ...Object.entries(BG_PATTERNS).map(([k, v]) => h('option', { value: k, selected: CFG.bgPattern === k, textContent: 'Họa tiết: ' + v })))
+          ) : null,
+          makeStepperRow('💧 Độ đục Box:', () => Math.round(CFG.opacity * 100), v => { CFG.opacity = v / 100; saveCfg(); refreshAll(); updateLiveDemo(); }, 0, 100, 5, v => v + '%'),
+          makeStepperRow('🌫️ Độ hiện nền:', () => Math.round(CFG.bgOpacity * 100), v => { CFG.bgOpacity = v / 100; saveCfg(); refreshAll(); updateLiveDemo(); }, 0, 100, 5, v => v + '%'),
+          makeStepperRow('🌒 Làm tối ảnh:', () => Math.round(CFG.bgDim * 100), v => { CFG.bgDim = v / 100; saveCfg(); refreshAll(); updateLiveDemo(); }, 0, 80, 5, v => v + '%'),
+          makeStepperRow('🫧 Làm mờ nền:', () => Math.round(CFG.bgBlur || 0), v => { CFG.bgBlur = v; saveCfg(); refreshAll(); updateLiveDemo(); }, 0, 20, 1, v => v + 'px'),
+          bgFileInp
+        );
+
+        bgCard.id = 'grim-sec-bg';
+
+        const themeCard = h('div', { className: 'grim-card', id: 'grim-sec-theme' },
+          demoOuter,
+          h('div', { className: 'grim-card-title', style: 'margin-top:9px;' },
+            h('span', {}, '🕯️ BẢNG MÀU & CHẾ ĐỘ SÁNG / TỐI ĐỘC LẬP'),
+            h('div', { style: 'display:flex;gap:4px;' },
+              h('button', { className: 'grim-btn', style: 'padding:2px 7px;font-size:10px;', title: 'Hoàn tác giao diện trước đó', textContent: `↩️ Hoàn tác${LOOK_UNDO_STACK.length ? ' (' + LOOK_UNDO_STACK.length + ')' : ''}`, on: { click: () => { if (undoLastLook()) renderPage(); } } }),
+              h('button', { className: 'grim-btn on', style: 'padding:2px 8px;font-size:10px;', textContent: '🎲 Random', on: { click: () => { saveLookSnapshot('Random màu'); randCombo(); } } })
+            )
+          ),
+          h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px;' },
+            [['auto', '🌗 Tự động'], ['light', '☀️ Sáng'], ['dark', '🌙 Tối']].map(([m, lbl]) =>
+              h('button', {
+                className: 'grim-btn' + (CFG.mode === m ? ' on' : ''), textContent: lbl,
+                on: { click: () => { switchColorMode(m); renderPage(); } }
+              })
+            )
+          ),
+          h('select', {
+            className: 'grim-select',
             on: {
-              click: () => {
-                const ta = findActiveInput();
-                const cmd = getChosenRebornPrompt();
-                if (ta) { setInputText(ta, cmd); box.remove(); showToast('✓ Đã chèn lệnh xuất bản lưu vào ô chat!'); }
-                else copyTextSafe(cmd, '✓ Đã copy lệnh xuất bản lưu!');
+              change: e => {
+                saveLookSnapshot('Đổi bảng màu');
+                CFG.theme = e.target.value;
+                if (CFG.theme !== 'custom') {
+                  CFG.customText = ''; CFG.customBold = ''; CFG.customCode = '';
+                  CFG.customQuote = ''; CFG.customEm = ''; CFG.customMdBorder = '';
+                }
+                const gth = THEMES.find(x => x.id === CFG.theme);
+                if (gth) {
+                  if (gth.defFont) CFG.bodyFont = gth.defFont;
+                  if (gth.defHead) CFG.headFont = gth.defHead;
+                  if (gth.defCode) CFG.codeFont = gth.defCode;
+                }
+                if (CFG.fxEnabled) CFG.fxList = [getGrimDefFx(CFG.theme)];
+                saveCurrentModeColorOverride();
+                saveCfg(); refreshAll(); scanPage(true); renderPage();
               }
             }
-          }),
-          h('button', {
-            className: 'grim-btn', type: 'button', style: 'font-size:10.5px;', title: 'Lấy phản hồi AI cuối cùng làm Bản Lưu', textContent: '📥 Lấy tin cuối',
-            on: {
-              click: () => {
-                const { story } = getStoryTurnsList();
-                const lastAi = [...story].reverse().find(x => !x.isUser);
-                if (!lastAi) { showToast('Chưa thấy phản hồi AI nào.'); return; }
-                rbOutTa.value = cleanSummaryPart(extractTurnMarkdown(lastAi.el));
-                updateRbValidation();
-                rbStatus.textContent = '✓ Đã nạp phản hồi AI cuối cùng.';
-              }
-            }
-          })
-        ),
-        rbStatus
-      ),
-      h('div', { className: 'grim-card' },
-        h('div', { className: 'grim-card-title' },
-          h('span', {}, '2 · XEM TRƯỚC & SANG PHIÊN MỚI'),
-          h('div', { style: 'display:flex;gap:3px;align-items:center;' },
-            h('span', { style: 'font-size:9.5px;opacity:0.75;' }, 'Kèm thêm:'),
-            ...[0, 2, 4].map(n => h('button', {
-              className: 'grim-btn' + (savedPref.keepExtra === n ? ' on' : ''), type: 'button', style: 'padding:1px 6px;font-size:9.5px;', textContent: n ? `+${n} tin` : '0',
-              on: { click: e => { savedPref.keepExtra = n; savePref(); Array.from(e.currentTarget.parentElement.querySelectorAll('button')).forEach(b => b.classList.remove('on')); e.currentTarget.classList.add('on'); } }
+          }, ...THEMES.map(t => h('option', { value: t.id, selected: CFG.theme === t.id, textContent: t.name }))),
+          h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;cursor:pointer;margin-top:7px;' },
+            h('input', { type: 'checkbox', checked: !!CFG.splitModeColors, on: { change: e => { CFG.splitModeColors = e.target.checked; if (CFG.splitModeColors) saveCurrentModeColorOverride(); saveCfg(); renderPage(); } } }),
+            h('span', {}, 'Tách riêng màu đã chỉnh cho chế độ Sáng & Tối (tự cân bằng tương phản)')
+          )
+        );
+
+          skinBodyCards = [h('div', { className: 'grim-pc-2col' }, themeCard, bgCard)];
+        }
+        bodyBox.append(activeSkinBar, ...skinBodyCards);
+      }
+
+      if (activeTab === 'tabTheme') {
+        const skinCard = h('div', { className: 'grim-card', id: 'grim-sec-skin' },
+          h('div', { className: 'grim-card-title' },
+            h('span', {}, '🎭 CHỌN PHONG CÁCH SKIN (4 TRONG 1 · GỐC GRIMOIRE)'),
+            h('div', { style: 'display:flex;gap:4px;' },
+              h('button', {
+                className: 'grim-btn', style: 'padding:2px 7px;font-size:10px;', type: 'button',
+                title: 'Hoàn tác thay đổi giao diện gần nhất', textContent: `↩️${LOOK_UNDO_STACK.length ? ' ' + LOOK_UNDO_STACK.length : ''}`,
+                on: { click: () => { if (undoLastLook()) { cleanupSkinArtifacts(); renderPage(); } } }
+              })
+            )
+          ),
+          h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:6px;' },
+            Object.entries(SKIN_META).map(([skId, meta]) =>
+              h('button', {
+                className: 'grim-btn' + (CFG.skin === skId ? ' on' : ''), type: 'button',
+                style: 'padding:7px 4px;font-size:11px;', textContent: meta.label, title: meta.title,
+                on: { click: () => { if (CFG.skin !== skId) { switchSkin(skId); renderPage(); showToast('✓ Đã chuyển sang ' + meta.label); } } }
+              })
+            )
+          ),
+          h('div', { style: 'display:flex;justify-content:flex-end;margin-top:7px;' },
+            h('button', {
+              className: 'grim-btn', style: 'padding:4px 10px;font-size:10.5px;', type: 'button',
+              textContent: '🎨 Tùy chỉnh Màu, Khung & Ảnh nền của Skin này →',
+              on: { click: () => switchTab('tab1') }
+            })
+          )
+        );
+
+        const mkSegRow = (title, curVal, opts, onPick) => h('div', { style: 'margin-bottom:7px;' },
+          h('div', { style: 'font-size:10px;font-weight:800;opacity:0.82;margin-bottom:4px;' }, title),
+          h('div', { style: `display:grid;grid-template-columns:repeat(${opts.length},1fr);gap:4px;` },
+            opts.map(([v, lbl]) => h('button', {
+              className: 'grim-btn' + (curVal === v ? ' on' : ''), type: 'button', style: 'padding:4px 5px;font-size:10.5px;',
+              textContent: lbl, on: { click: () => { onPick(v); saveCfg(); refreshAll(); renderPage(); } }
             }))
           )
-        ),
-        rbOutTa,
-        rbValidBadge,
-        h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px;' },
-          h('button', {
-            className: 'grim-btn' + (savedPref.loadMode === 'A' ? ' on' : ''), type: 'button', style: 'font-size:10px;', textContent: 'Chế độ A: Kiểm tra trước',
-            on: { click: e => { savedPref.loadMode = 'A'; savePref(); rbActionInp.style.display = 'none'; e.currentTarget.classList.add('on'); e.currentTarget.nextElementSibling.classList.remove('on'); } }
-          }),
-          h('button', {
-            className: 'grim-btn' + (savedPref.loadMode === 'B' ? ' on' : ''), type: 'button', style: 'font-size:10px;', textContent: 'Chế độ B: Viết tiếp ngay',
-            on: { click: e => { savedPref.loadMode = 'B'; savePref(); rbActionInp.style.display = 'block'; e.currentTarget.classList.add('on'); e.currentTarget.previousElementSibling.classList.remove('on'); } }
-          })
-        ),
-        rbActionInp,
-        h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;font-size:10.5px;' },
-          h('label', { style: 'display:inline-flex;align-items:center;gap:4px;cursor:pointer;' },
-            h('input', { type: 'checkbox', checked: !!savedPref.carrySi, on: { change: e => { savedPref.carrySi = e.target.checked; savePref(); } } }), 'Mang System Prompt'
+        );
+
+        const layoutCard = h('div', { className: 'grim-card', id: 'grim-sec-layout' },
+          h('div', { className: 'grim-card-title' },
+            h('span', {}, `📱 BỐ CỤC PC / MOBILE (Đang dùng: ${getEffectiveLayout().toUpperCase()})`)
           ),
-          h('label', { style: 'display:inline-flex;align-items:center;gap:4px;cursor:pointer;' },
-            h('input', { type: 'checkbox', checked: !!savedPref.carryCast, on: { change: e => { savedPref.carryCast = e.target.checked; savePref(); } } }), 'Mang Tên & Avatar'
-          ),
-          h('label', { style: 'display:inline-flex;align-items:center;gap:4px;cursor:pointer;' },
-            h('input', { type: 'checkbox', checked: !!savedPref.cleanTemp, on: { change: e => { savedPref.cleanTemp = e.target.checked; savePref(); } } }), 'Dọn lệnh tạm phiên cũ'
+          mkSegRow('Chế độ giao diện:', CFG.uiMode, [['auto', 'Tự động'], ['pc', '🖥️ PC'], ['mobile', '📱 Mobile']], v => { CFG.uiMode = v; }),
+          mkSegRow('Mật độ điều khiển:', CFG.density, [['minimal', 'Tối giản'], ['standard', 'Tiêu chuẩn'], ['full', 'Đầy đủ']], v => { CFG.density = v; }),
+          mkSegRow('Cỡ nút thao tác:', CFG.ctrlSize, [['standard', 'Tiêu chuẩn'], ['large', 'Lớn (dễ chạm)']], v => { CFG.ctrlSize = v; }),
+          mkSegRow('Mức hiệu ứng:', CFG.fxMode, [['auto', 'Tự động'], ['full', 'Đầy đủ'], ['reduced', 'Tiết kiệm pin']], v => { CFG.fxMode = v; }),
+          mkSegRow('Tô màu lời thoại (“...”):', CFG.dialogueHighlight, [['always', 'Luôn tô'], ['zen', 'Chỉ khi Zen'], ['off', 'Tắt']], v => { CFG.dialogueHighlight = v; }),
+          mkSegRow('Vị trí nút thao tác tin:', CFG.turnActPos || 'tap', [['tap', 'Chạm hiện'], ['top', 'Trên đầu'], ['bottom', 'Ở cuối'], ['both', 'Đầu & cuối']], v => { CFG.turnActPos = v; hideTapTurnBar(); }),
+          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:4px;' },
+            h('button', { className: 'grim-btn' + (CFG.showTurnActions !== false ? ' on' : ''), type: 'button', style: 'font-size:10.5px;', textContent: CFG.showTurnActions !== false ? 'Nút thao tác tin: BẬT' : 'Nút thao tác tin: TẮT', on: { click: () => { CFG.showTurnActions = CFG.showTurnActions === false; saveCfg(); syncResponsiveState(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.turnActHover ? ' on' : ''), type: 'button', style: 'font-size:10.5px;', textContent: 'PC: Hover hiện nút', on: { click: () => { CFG.turnActHover = !CFG.turnActHover; saveCfg(); syncResponsiveState(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.readingProgress ? ' on' : ''), type: 'button', style: 'font-size:10.5px;', textContent: 'Thanh tiến độ 2px', on: { click: () => { CFG.readingProgress = !CFG.readingProgress; saveCfg(); syncResponsiveState(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.readingStats ? ' on' : ''), type: 'button', style: 'font-size:10.5px;', textContent: 'Đếm từ & phút đọc', on: { click: () => { CFG.readingStats = !CFG.readingStats; saveCfg(); updateReadingStatsUI(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.compactPrompt ? ' on' : ''), type: 'button', style: 'font-size:10.5px;', textContent: CFG.compactPrompt ? '▬ Thu gọn ô nhập: BẬT' : '▬ Thu gọn ô nhập: TẮT', on: { click: () => { toggleCompactPrompt(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.kaoQuickBtn ? ' on' : ''), type: 'button', style: 'font-size:10.5px;', textContent: CFG.kaoQuickBtn ? 'Nút Shortcut/Kao: BẬT' : 'Nút Shortcut/Kao: TẮT', on: { click: () => { CFG.kaoQuickBtn = !CFG.kaoQuickBtn; saveCfg(); syncKaoQuickBtn(); renderPage(); } } })
           )
-        ),
-        h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;' },
-          h('button', {
-            className: 'grim-btn', type: 'button', textContent: '📋 Copy gói chuyển sinh',
+        );
+
+        bodyBox.append(skinCard, layoutCard);
+      }
+
+      if (activeTab === 'tab2') {
+        const curN = getCurrentNames();
+        const curA = getCurrentAvatars();
+        const isDefName = (curN.u === NAMES_DEF.u && curN.a === NAMES_DEF.a);
+
+        const inpU = h('input', { className: 'grim-input', placeholder: NAMES_DEF.u, value: curN.rawU, on: { input: e => setSessionName('u', e.target.value) } });
+        const inpA = h('input', { className: 'grim-input', placeholder: NAMES_DEF.a, value: curN.rawA, on: { input: e => setSessionName('a', e.target.value) } });
+        const chkDefName = h('input', {
+          type: 'checkbox', checked: isDefName,
+          on: { change: e => { if (e.target.checked) { const n = getCurrentNames(); NAMES_DEF = { u: n.u, a: n.a }; Store.set('picoY2K_names_def', NAMES_DEF); refreshAll(); updateVNPromptCast(); } } }
+        });
+
+        const makeAvCell = (role, label) => {
+          const effUrl = role === 'u' ? curA.u : curA.a;
+          const isDefAv = Boolean(effUrl && effUrl === AV_DEF[role]);
+          const circle = h('div', { className: 'grim-av-circle' + (effUrl ? '' : ' is-empty'), style: effUrl ? `background-image:url("${effUrl}")` : '' });
+          const fileInp = h('input', {
+            type: 'file', accept: 'image/*', style: 'display:none;',
+            on: { change: async e => { if (e.target.files?.[0]) { setSessionAvatar(role, await compressAvatarFile(e.target.files[0])); renderPage(); } } }
+          });
+          const chkDefAv = h('input', {
+            type: 'checkbox', checked: isDefAv,
+            on: { change: e => { const latest = getCurrentAvatars()[role]; AV_DEF[role] = (e.target.checked && latest) ? latest : ''; Store.set('picoY2K_av_def', AV_DEF); refreshAll(); updateVNPromptCast(); renderPage(); } }
+          });
+          return h('div', { className: 'grim-av-box' },
+            circle,
+            h('div', { style: 'font-family:var(--font-code);font-size:10.5px;font-weight:700;' }, label),
+            h('div', { style: 'display:flex;gap:4px;flex-wrap:wrap;justify-content:center;' },
+              h('button', { className: 'grim-btn', style: 'padding:5px 7px;font-size:10.5px;', textContent: 'Chọn ảnh', on: { click: () => fileInp.click() } }),
+              h('button', {
+                className: 'grim-btn', style: 'padding:5px 7px;font-size:10.5px;', textContent: '🔗 Link',
+                on: {
+                  click: () => {
+                    const cur = /^https?:\/\//i.test(effUrl || '') ? effUrl : '';
+                    const raw = prompt(`Dán link ảnh cho ${label} (URL https://...):`, cur);
+                    if (raw === null) return;
+                    const u = normImgUrl(raw);
+                    if (!u) { showToast('⚠️ Link ảnh không hợp lệ!'); return; }
+                    setSessionAvatar(role, u);
+                    renderPage();
+                    showToast(`✓ Đã cập nhật ${label} bằng link!`);
+                  }
+                }
+              }),
+              h('button', { className: 'grim-btn', style: 'padding:5px 7px;font-size:10.5px;', textContent: 'Xóa', on: { click: () => { setSessionAvatar(role, ''); if (AV_DEF[role]) { AV_DEF[role] = ''; Store.set('picoY2K_av_def', AV_DEF); } refreshAll(); updateVNPromptCast(); renderPage(); } } })
+            ),
+            h('label', { style: 'display:flex;align-items:center;gap:4px;font-size:10.5px;cursor:pointer;' }, chkDefAv, h('span', {}, 'Làm mặc định')),
+            fileInp
+          );
+        };
+
+        const castCard = h('div', { className: 'grim-card', id: 'grim-sec-cast' },
+          h('div', { className: 'grim-card-title' }, '🪪 TÊN & AVATAR HỘP THOẠI VISUAL NOVEL'),
+          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px;' },
+            h('label', { style: 'font-size:11px;font-weight:700;' }, h('span', { style: 'display:block;margin-bottom:3px;' }, 'Tên của bạn (User)'), inpU),
+            h('label', { style: 'font-size:11px;font-weight:700;' }, h('span', { style: 'display:block;margin-bottom:3px;' }, 'Tên nhân vật (AI)'), inpA)
+          ),
+          h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;cursor:pointer;margin-bottom:8px;' },
+            chkDefName, h('span', {}, 'Dùng tên này làm mặc định cho mọi cuộc trò chuyện')
+          ),
+          h('div', { className: 'grim-av-grid' }, makeAvCell('u', 'Avatar User'), makeAvCell('a', 'Avatar AI')),
+          h('div', { style: 'margin-top:10px;' },
+            h('div', { style: 'font-size:10.5px;font-weight:800;margin-bottom:5px;opacity:0.85;' }, '📍 VỊ TRÍ HIỂN THỊ AVATAR & TÊN CHAT:'),
+            h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;' },
+              [['topbar', '📌 Thanh trên'], ['prompt', '💬 Ô nhập VN'], ['none', '🙈 Ẩn gọn']].map(([posId, lbl]) =>
+                h('button', {
+                  className: 'grim-btn' + (CFG.castPos === posId ? ' on' : ''), type: 'button', textContent: lbl,
+                  on: { click: () => { CFG.castPos = posId; saveCfg(); refreshAll(); updateVNPromptCast(); renderPage(); } }
+                })
+              )
+            )
+          ),
+          !getSkin().hasFramedTurns ? h('div', { style: 'margin-top:8px;' },
+            h('button', {
+              className: 'grim-btn' + (CFG.showTurnSpeakers ? ' on' : ''), style: 'width:100%;',
+              textContent: CFG.showTurnSpeakers ? '👁️ Đang HIỆN nhãn tên nhỏ trên mỗi lượt truyện' : '🙈 Đang ẨN nhãn tên trên mỗi lượt truyện (chỉ giữ chữ thuần)',
+              on: { click: () => { CFG.showTurnSpeakers = !CFG.showTurnSpeakers; saveCfg(); refreshAll(); renderPage(); } }
+            })
+          ) : (getSkin().toggleTurnAvatar ? h('div', { style: 'margin-top:8px;' },
+            h('button', {
+              className: 'grim-btn' + (getSkin().getTurnAvatarOn() ? ' on' : ''), style: 'width:100%;', type: 'button',
+              textContent: getSkin().getTurnAvatarOn() ? '👁️ Avatar khung chat: Đang BẬT' : '🙈 Avatar khung chat: Đang TẮT',
+              on: { click: () => { getSkin().toggleTurnAvatar(); saveCfg(); refreshAll(); renderPage(); } }
+            })
+          ) : null)
+        );
+
+        const profList = h('div', { style: 'display:flex;flex-direction:column;gap:5px;max-height:175px;overflow-y:auto;' });
+        const fillProfiles = () => {
+          profList.replaceChildren();
+          if (!PROFILES.length) {
+            profList.append(h('div', { style: 'font-size:11px;opacity:0.72;text-align:center;padding:8px 0;' }, 'Chưa lưu bộ hồ sơ nào — bấm “+ Lưu bộ hiện tại” để đổi 1 chạm khi chuyển truyện!'));
+            return;
+          }
+          PROFILES.forEach((pf, idx) => {
+            const avMini = h('span', {
+              style: `width:26px;height:26px;border-radius:6px;flex:none;background-color:${bookPage};border:1.5px solid ${P.acc};background-size:cover;background-position:center;` + (pf.avA ? `background-image:url("${pf.avA}");` : '')
+            });
+            profList.append(h('div', {
+              style: `display:flex;align-items:center;gap:7px;padding:6px 7px;border-radius:7px;border:1px solid ${bookLine};background:${bookPage};`
+            },
+              avMini,
+              h('div', { style: 'flex:1;min-width:0;' },
+                h('div', { style: 'font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' }, pf.title),
+                h('div', { style: 'font-size:9.5px;opacity:0.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' }, `${pf.u} ↔ ${pf.a}`)
+              ),
+              h('button', {
+                className: 'grim-btn on', style: 'padding:3px 8px;font-size:10px;flex:none;', type: 'button', textContent: 'Dùng',
+                on: {
+                  click: () => {
+                    const id = getChatId();
+                    NAMES_MAP[id] = { u: pf.u || '', a: pf.a || '' };
+                    AV_MAP[id] = { u: pf.avU || '', a: pf.avA || '' };
+                    Store.set('picoY2K_names_map', NAMES_MAP);
+                    Store.set('picoY2K_av_map', AV_MAP);
+                    refreshAll(); updateVNPromptCast(); renderPage();
+                    showToast(`✓ Đã áp dụng hồ sơ: ${pf.title}`);
+                  }
+                }
+              }),
+              h('button', {
+                className: 'grim-btn', style: 'padding:3px 6px;font-size:10px;flex:none;', type: 'button', textContent: '✕',
+                on: {
+                  click: () => {
+                    PROFILES.splice(idx, 1);
+                    saveProfiles(); fillProfiles();
+                  }
+                }
+              })
+            ));
+          });
+        };
+        fillProfiles();
+
+        const profileCard = h('div', { className: 'grim-card' },
+          h('div', { className: 'grim-card-title' },
+            h('span', {}, `📚 THƯ VIỆN HỒ SƠ (${PROFILES.length})`),
+            h('button', {
+              className: 'grim-btn on', style: 'padding:2px 8px;font-size:10px;', type: 'button', textContent: '+ Lưu bộ hiện tại',
+              on: {
+                click: () => {
+                  const n = getCurrentNames();
+                  const a = getCurrentAvatars();
+                  const defTitle = `${n.a} & ${n.u}`;
+                  const title = prompt('Đặt tên cho bộ hồ sơ này:', defTitle);
+                  if (!title || !title.trim()) return;
+                  PROFILES.unshift({ id: 'p' + Date.now(), title: title.trim().slice(0, 48), u: n.u, a: n.a, avU: a.u || '', avA: a.a || '' });
+                  if (PROFILES.length > 24) PROFILES.length = 24;
+                  saveProfiles(); renderPage();
+                  showToast(`✓ Đã lưu hồ sơ: ${title.trim()}`);
+                }
+              }
+            })
+          ),
+          h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;cursor:pointer;margin-bottom:7px;' },
+            h('input', { type: 'checkbox', checked: !!CFG.autoSaveProfile, on: { change: e => { CFG.autoSaveProfile = e.target.checked; saveCfg(); } } }),
+            'Tự lưu hồ sơ khi đổi cặp Tên + Avatar mới (không ghi đè hồ sơ trùng tên)'
+          ),
+          profList
+        );
+
+        bodyBox.append(castCard, profileCard);
+      }
+
+      if (activeTab === 'tab3') {
+        let openFontMenu = '';
+        let activePartTab = 'quote';
+
+        const makeFontDropdown = (group, label, cfgKey) => {
+          const curObj = getFontObj(group, CFG[cfgKey]);
+          const wrap = h('div', { className: 'grim-fdd' });
+          const chev = h('span', {}, '⌄');
+          const curNameEl = h('span', { className: 'grim-fdd-name', style: `font-family:${curObj.stack} !important;` }, curObj.name);
+          const curKindEl = h('span', {}, curObj.kind || '');
+          const listEl = h('div', { className: 'grim-fdd-list' });
+
+          const fillOpts = () => {
+            listEl.replaceChildren(...FONTS[group].map(f => {
+              const isSel = CFG[cfgKey] === f.id;
+              return h('button', {
+                className: 'grim-fdd-opt' + (isSel ? ' is-on' : ''), type: 'button',
+                on: {
+                  click: () => {
+                    CFG[cfgKey] = f.id;
+                    if (group === 'body') CFG.cat.userPickedFont = true;
+                    else if (group === 'head') CFG.cat.userPickedHeadFont = true;
+                    else if (group === 'code') CFG.cat.userPickedCodeFont = true;
+                    saveCfg(); refreshAll();
+                    curNameEl.textContent = f.name;
+                    curNameEl.setAttribute('style', `font-family:${f.stack} !important;`);
+                    curKindEl.textContent = f.kind || '';
+                    wrap.classList.remove('is-open');
+                    chev.textContent = '⌄';
+                    openFontMenu = '';
+                    fillOpts();
+                  }
+                }
+              },
+                h('span', { style: `font-family:${f.stack} !important;font-size:13.5px;` }, (isSel ? '♥ ' : '') + f.name),
+                f.kind ? h('small', {}, f.kind) : null
+              );
+            }));
+          };
+
+          const trig = h('button', {
+            className: 'grim-fdd-trig', type: 'button',
             on: {
               click: () => {
-                const txt = buildFinalHandoffText();
-                if (!txt) { showToast('Chưa có nội dung Bản Lưu để copy.'); return; }
-                copyTextSafe(txt, '✓ Đã copy trọn gói chuyển sinh!');
+                const willOpen = !wrap.classList.contains('is-open');
+                bodyBox.querySelectorAll('.grim-fdd.is-open').forEach(x => {
+                  x.classList.remove('is-open');
+                  const c = x.querySelector('.grim-fdd-chev');
+                  if (c) c.textContent = '⌄';
+                });
+                if (willOpen) {
+                  loadFontGroup(group);
+                  fillOpts();
+                  wrap.classList.add('is-open');
+                  chev.textContent = '⌃';
+                  openFontMenu = group;
+                } else {
+                  openFontMenu = '';
+                }
               }
             }
-          }),
-          h('button', {
-            className: 'grim-btn on', type: 'button', textContent: '🚀 Mở chat mới & Tự dán',
+          },
+            curNameEl,
+            h('span', { className: 'grim-fdd-meta' }, curKindEl, h('span', { className: 'grim-fdd-chev' }, chev))
+          );
+
+          wrap.append(h('span', { className: 'grim-fdd-lbl' }, label), trig, listEl);
+          return wrap;
+        };
+
+        const previewBox = h('div', { className: 'grim-preview' },
+          h('h4', { style: `margin:0 0 6px 0;font-family:var(--font-display);color:${P.boldCol};` }, 'Chương I · Dưới Ánh Trăng Bạc'),
+          h('p', { style: 'margin:0 0 6px 0;' },
+            'Cô gấp sách lại: ',
+            h('span', { className: 'pico-quote' }, '“Đi dạo một chút nhé?”'), ' ',
+            h('strong', {}, 'Điểm nhấn quan trọng.'), ' ',
+            h('em', {}, 'Gió đêm khẽ lay trang sách.')
+          ),
+          h('p', { style: 'margin:0;' }, 'Tiếng Việt: ắ ằ ẳ ẵ ặ ơ ư đ · ', h('code', { className: 'pico-inline-code' }, 'status = "READY"'))
+        );
+
+        const emphQuickList = [
+          ['none', 'Không'],
+          ['simple', 'Đơn giản'],
+          ['pill', 'Bo tròn'],
+          ['strip', 'Dạ quang'],
+          ['pencil', 'Bút chì'],
+          ['bracket', 'Ngoặc [ ]'],
+          ['underline_dots', 'Gạch chấm'],
+          ['doodle_box', 'Nét đứt'],
+          ['double_box', 'Viền đôi'],
+          ['flag', 'Dải cờ']
+        ];
+
+        const fontCard = h('div', { className: 'grim-card', id: 'grim-sec-font' },
+          h('div', { className: 'grim-card-title' }, 'FONT CHỮ & KIỂU NHẤN MẠNH'),
+          makeFontDropdown('body', 'Nội dung (body)', 'bodyFont'),
+          makeFontDropdown('head', 'Tiêu đề (heading)', 'headFont'),
+          makeFontDropdown('code', 'Ô Code & Nút nhỏ (code)', 'codeFont'),
+          h('div', { style: 'margin-top:8px;' },
+            makeStepperRow('Cỡ chữ:', () => CFG.fontSize, v => { CFG.fontSize = v; saveCfg(); refreshAll(); }, 11, 22, 0.5, v => v + 'px'),
+            makeStepperRow('Cỡ chữ ô Code:', () => Math.round((typeof CFG.codeFontScale === 'number' ? CFG.codeFontScale : 0.80) * 100), v => { CFG.codeFontScale = clamp(v / 100, 0.65, 1); saveCfg(); refreshAll(); }, 65, 100, 5, v => `${v}% (${Math.round(CFG.fontSize * v / 10) / 10}px)`),
+            makeStepperRow('Giãn dòng:', () => CFG.lineHeight, v => { CFG.lineHeight = v; saveCfg(); refreshAll(); }, 1.3, 2.3, 0.05, v => v.toFixed(2)),
+            makeStepperRow('Khoảng chữ:', () => CFG.letterSpacing || 0, v => { CFG.letterSpacing = v; saveCfg(); refreshAll(); }, -0.5, 2.5, 0.1, v => v.toFixed(1) + 'px')
+          ),
+          h('div', { style: 'margin-top:8px;' },
+            h('div', { className: 'grim-fdd-lbl' }, 'Kiểu nhấn mạnh chung:'),
+            h('div', { className: 'grim-pill-grid' },
+              ...emphQuickList.map(([ek, elbl]) => h('button', {
+                className: 'grim-pill-opt' + (CFG.emphStyle === ek ? ' is-on' : ''), type: 'button', textContent: elbl,
+                on: { click: () => { CFG.emphStyle = ek; saveCfg(); refreshAll(); renderPage(); } }
+              }))
+            )
+          ),
+          previewBox
+        );
+
+        const DARK_SWATCHES = [
+          '#FFFBFF', '#F1EDF7', '#E8FDFF', '#FFF7D6', '#F1DABF', '#F6E0B6',
+          '#FFF2B2', '#FFE08A', '#E7CB9C', '#E0C58F', '#D9CBC2', '#A8C6E7',
+          '#70C6E2', '#A6BCC9', '#BBCFFF', '#B9C0FF', '#C8B6FF', '#C6B6DD',
+          '#E7C6FF', '#FFD6FF', '#F9B4CE', '#F28B82', '#E06C68', '#6EE7B7'
+        ];
+        const LIGHT_SWATCHES = [
+          '#1E202C', '#362417', '#2A123F', '#3D1534', '#112250', '#3E4B8E',
+          '#3C5070', '#364958', '#0F766E', '#2E6B52', '#5A7538', '#7F1D1A',
+          '#9E3A5A', '#8C4F79', '#4B1F6F', '#5B459E', '#2D6A8E', '#745C4E',
+          '#8A5A1E', '#9A4A2E', '#A63A66', '#6D559E', '#6B5E58', '#2C3533'
+        ];
+
+        function openSimpleColorPicker(cfgKeyOrFn, curHex, labelTxt, onReset, previewOpts = null) {
+          const oldCp = document.getElementById('grim-cp-modal');
+          if (oldCp) oldCp.remove();
+          const setVal = typeof cfgKeyOrFn === 'function' ? cfgKeyOrFn : (v => { CFG[cfgKeyOrFn] = v; });
+          const darkNow = isDarkActive();
+          const pMode = (previewOpts && previewOpts.mode) || 'text';
+          const swatches = darkNow ? DARK_SWATCHES : LIGHT_SWATCHES;
+          let [curH, curS, curL] = hexToHsl(curHex || (darkNow ? '#F1EDF7' : '#241F2E'));
+          const lMin = pMode === 'part_bg' ? (darkNow ? 34 : 26) : (darkNow ? 58 : 22);
+          const lMax = pMode === 'part_bg' ? (darkNow ? 88 : 82) : (darkNow ? 91 : 52);
+          let tonePct = clamp(Math.round(((curL - lMin) / Math.max(1, lMax - lMin)) * 100), 0, 100);
+          let activeHex = (curHex || '#F1EDF7').toUpperCase();
+
+          const sampleTextStr = (previewOpts && previewOpts.sampleText) || '“Cậu vẫn ổn chứ?”';
+          const sampleSpan = h('span', {}, sampleTextStr);
+          const prevSample = h('div', {
+            style: `padding:11px 12px;border-radius:8px;text-align:center;font-size:14px;line-height:1.6;background:${P.bgCard || (darkNow ? '#141320' : '#FAF6EE')};border:1.5px solid ${bookLine};color:${P.text};`
+          },
+            h('span', { style: 'font-size:11.5px;opacity:0.75;margin-right:6px;' }, 'Xem thử:'),
+            sampleSpan
+          );
+
+          function renderPickerPreview(hex) {
+            sampleSpan.style.cssText = '';
+            if (pMode === 'part_bg' || pMode === 'part_fg') {
+              const effSt = (previewOpts && previewOpts.effStyle) || 'pill';
+              const partK = (previewOpts && previewOpts.partKey) || 'quote';
+              const cMode = (previewOpts && previewOpts.colorMode) || 'both';
+              const fgCol = pMode === 'part_fg' ? hex : (cMode === 'bg' ? P.text : ((previewOpts && previewOpts.fgHex) || P.text));
+              const bgCol = pMode === 'part_bg' ? hex : ((previewOpts && previewOpts.bgHex) || hex);
+              const alpha = clamp(((previewOpts && previewOpts.bgAlpha) || (partK === 'em' ? 18 : 22)) / 100, 0.06, 0.72);
+              const hlCol = rgba(bgCol, alpha);
+              const hlSoft = rgba(bgCol, clamp(alpha * 0.55, 0.08, 0.44));
+              sampleSpan.style.color = fgCol;
+              sampleSpan.style.fontWeight = partK === 'bold' ? '700' : (partK === 'quote' ? String((previewOpts && previewOpts.weight) || 600) : '400');
+              sampleSpan.style.fontStyle = partK === 'em' ? 'italic' : 'normal';
+              if (effSt === 'pill') {
+                sampleSpan.style.background = hlCol;
+                sampleSpan.style.padding = '2px 9px';
+                sampleSpan.style.borderRadius = '999px';
+              } else if (effSt === 'strip') {
+                const top = partK === 'bold' ? '18%' : (partK === 'quote' ? '54%' : '60%');
+                const bot = partK === 'bold' ? '88%' : '94%';
+                sampleSpan.style.background = `linear-gradient(transparent ${top}, ${hlCol} ${top} ${bot}, transparent ${bot})`;
+                sampleSpan.style.padding = '1px 6px';
+                sampleSpan.style.borderRadius = '4px';
+              } else if (effSt === 'pencil') {
+                if (partK === 'bold') {
+                  sampleSpan.style.padding = '1px 8px';
+                  sampleSpan.style.border = `1.7px solid ${rgba(bgCol, 0.88)}`;
+                  sampleSpan.style.borderRadius = '255px 22px 225px 22px / 22px 225px 22px 255px';
+                  sampleSpan.style.background = hlSoft;
+                } else if (partK === 'quote') {
+                  sampleSpan.style.padding = '0 3px 3px 3px';
+                  sampleSpan.style.backgroundImage = `linear-gradient(178.5deg, transparent 36%, ${rgba(bgCol, 0.88)} 40%, ${rgba(bgCol, 0.88)} 56%, transparent 60%), linear-gradient(181.5deg, transparent 58%, ${rgba(bgCol, 0.48)} 62%, ${rgba(bgCol, 0.48)} 76%, transparent 80%)`;
+                  sampleSpan.style.backgroundRepeat = 'no-repeat';
+                  sampleSpan.style.backgroundSize = '100% 6px, 94% 6px';
+                  sampleSpan.style.backgroundPosition = '0 100%, 40% 100%';
+                } else {
+                  sampleSpan.style.textDecoration = `underline wavy ${rgba(bgCol, 0.9)} 1.5px`;
+                  sampleSpan.style.textUnderlineOffset = '4px';
+                }
+              } else if (effSt === 'bracket') {
+                const bw = partK === 'bold' ? '2.2px solid' : (partK === 'quote' ? '1.6px solid' : '1.4px dashed');
+                sampleSpan.style.padding = '1px 7px';
+                sampleSpan.style.borderLeft = `${bw} ${rgba(bgCol, 0.88)}`;
+                sampleSpan.style.borderRight = `${bw} ${rgba(bgCol, 0.88)}`;
+                sampleSpan.style.borderRadius = '3px';
+                sampleSpan.style.background = hlSoft;
+              } else if (effSt === 'underline_dots') {
+                sampleSpan.style.padding = '0 3px 2px';
+                sampleSpan.style.borderBottom = partK === 'bold' ? `1.8px solid ${rgba(bgCol, 0.9)}` : (partK === 'quote' ? `1.6px dotted ${rgba(bgCol, 0.88)}` : `1.4px dashed ${rgba(bgCol, 0.82)}`);
+              } else if (effSt === 'doodle_box') {
+                sampleSpan.style.background = hlCol;
+                sampleSpan.style.padding = '2px 7px';
+                sampleSpan.style.border = `1.3px ${partK === 'em' ? 'dotted' : 'dashed'} ${rgba(bgCol, 0.88)}`;
+                sampleSpan.style.borderRadius = '6px';
+              } else if (effSt === 'double_box') {
+                if (partK === 'bold') {
+                  sampleSpan.style.padding = '1px 7px';
+                  sampleSpan.style.border = `3px double ${rgba(bgCol, 0.9)}`;
+                  sampleSpan.style.borderRadius = '3px';
+                  sampleSpan.style.background = hlSoft;
+                } else {
+                  sampleSpan.style.padding = '0 5px';
+                  sampleSpan.style.borderBottom = `3px double ${rgba(bgCol, 0.85)}`;
+                }
+              } else if (effSt === 'flag') {
+                const lw = partK === 'bold' ? '4px' : (partK === 'quote' ? '3px' : '2.5px');
+                sampleSpan.style.padding = '2px 8px 2px 6px';
+                sampleSpan.style.background = hlCol;
+                sampleSpan.style.borderLeft = `${lw} solid ${rgba(bgCol, 0.9)}`;
+                sampleSpan.style.borderRadius = '2px 6px 6px 2px';
+              }
+            } else if (pMode === 'code') {
+              sampleSpan.style.fontFamily = 'var(--font-code)';
+              sampleSpan.style.fontSize = '12.5px';
+              sampleSpan.style.fontWeight = '700';
+              sampleSpan.style.color = hex;
+              sampleSpan.style.background = rgba(hex, darkNow ? 0.16 : 0.11);
+              sampleSpan.style.border = `1.3px solid ${rgba(hex, 0.58)}`;
+              sampleSpan.style.borderRadius = '5px';
+              sampleSpan.style.padding = '2px 8px';
+            } else if (pMode === 'border') {
+              sampleSpan.style.color = P.text;
+              sampleSpan.style.border = `2px solid ${hex}`;
+              sampleSpan.style.borderRadius = '6px';
+              sampleSpan.style.padding = '3px 10px';
+              sampleSpan.style.display = 'inline-block';
+            } else {
+              sampleSpan.style.color = hex;
+              sampleSpan.style.fontWeight = '700';
+            }
+          }
+          renderPickerPreview(activeHex);
+
+          const hexInp = h('input', {
+            className: 'grim-input', value: activeHex, maxLength: 7, style: 'font-family:var(--font-code);text-transform:uppercase;text-align:center;',
             on: {
-              click: async () => {
-                const txt = buildFinalHandoffText();
-                if (!txt) { showToast('Hãy xuất hoặc dán Bản Lưu vào khung trước nhé!'); return; }
-                rbStatus.textContent = 'Đang đóng gói dữ liệu sang chat mới…';
-                const si = savedPref.carrySi ? await readSysInstructionsSafe() : '';
-                const curN = getCurrentNames();
-                const curA = getCurrentAvatars();
-                const pkg = {
-                  at: Date.now(),
-                  title: readLivePromptTitle() || curN.a || 'Phiên trước',
-                  text: txt,
-                  si,
-                  names: savedPref.carryCast ? { u: curN.rawU || curN.u, a: curN.rawA || curN.a } : null,
-                  av: savedPref.carryCast ? { u: curA.rawU || curA.u, a: curA.rawA || curA.a } : null,
-                  autoSend: false
-                };
-                Store.set('grim_reborn_pend_v1', pkg);
-                await copyTextSafe(txt, '');
-                const u = detectGmailAccountIdx();
-                const newUrl = location.origin + '/app' + (u !== '0' ? '/u/' + u : '') + '/prompts/new_chat';
-                showToast('🚀 Đang mở chat mới — bấm “✨ Dán ngay” ở thanh nổi bên đó!');
-                window.open(newUrl, '_blank', 'noopener') || (location.href = newUrl);
+              input: e => {
+                const v = e.target.value.trim();
+                if (/^#[0-9A-Fa-f]{6}$/.test(v)) {
+                  activeHex = v.toUpperCase();
+                  const [nh, , nl] = hexToHsl(activeHex);
+                  curH = nh; hueRng.value = curH;
+                  tonePct = clamp(Math.round(((nl - lMin) / Math.max(1, lMax - lMin)) * 100), 0, 100);
+                  toneRng.value = tonePct;
+                  applyPicked(activeHex, false);
+                }
               }
             }
-          })
+          });
+
+          const hueRng = h('input', {
+            type: 'range', className: 'grim-cp-hue', min: 0, max: 359, value: curH,
+            on: { input: e => { curH = parseInt(e.target.value, 10) || 0; computeFromSliders(); } }
+          });
+
+          const toneRng = h('input', {
+            type: 'range', className: 'grim-cp-tone', min: 0, max: 100, value: tonePct,
+            on: { input: e => { tonePct = parseInt(e.target.value, 10) || 0; computeFromSliders(); } }
+          });
+
+          const toneLabel = h('span', { style: 'font-family:var(--font-code);font-size:10px;opacity:0.85;' }, tonePct + '%');
+          const swBtns = [];
+
+          function updateToneTrack() {
+            const cDeep = hslToHex(curH, darkNow ? 84 : 78, lMin);
+            const cPastel = hslToHex(curH, darkNow ? 48 : 44, lMax);
+            toneRng.style.setProperty('background', `linear-gradient(90deg, ${cDeep} 0%, ${cPastel} 100%)`, 'important');
+          }
+
+          function applyPicked(hex, syncInp = true) {
+            activeHex = hex.toUpperCase();
+            setVal(activeHex);
+            saveCfg();
+            refreshAll();
+            renderPickerPreview(activeHex);
+            if (syncInp) hexInp.value = activeHex;
+            toneLabel.textContent = tonePct + '%';
+            updateToneTrack();
+            swBtns.forEach(b => b.classList.toggle('is-on', b.dataset.hex === activeHex));
+          }
+
+          function computeFromSliders() {
+            const t = tonePct / 100;
+            const sat = Math.round(darkNow ? (84 - t * 36) : (78 - t * 34));
+            const lit = Math.round(lMin + t * (lMax - lMin));
+            applyPicked(hslToHex(curH, sat, lit), true);
+          }
+
+          const swGrid = h('div', { className: 'grim-cp-swatches' },
+            ...swatches.map(col => {
+              const btn = h('button', {
+                className: 'grim-cp-sw' + (col.toUpperCase() === activeHex ? ' is-on' : ''),
+                type: 'button', title: col, 'data-hex': col.toUpperCase(),
+                style: `background:${col} !important;`,
+                on: {
+                  click: () => {
+                    const [nh, , nl] = hexToHsl(col);
+                    curH = nh; hueRng.value = curH;
+                    tonePct = clamp(Math.round(((nl - lMin) / Math.max(1, lMax - lMin)) * 100), 0, 100);
+                    toneRng.value = tonePct;
+                    applyPicked(col, true);
+                  }
+                }
+              });
+              swBtns.push(btn);
+              return btn;
+            })
+          );
+
+          updateToneTrack();
+
+          const cpModal = h('div', { id: 'grim-cp-modal', className: 'grim-submodal-backdrop open', 'data-pico': '1' },
+            h('div', { className: 'grim-book-shell', style: 'width:min(380px,94vw);' },
+              h('div', { className: 'grim-book-cover' },
+                h('div', { className: 'grim-book-page' },
+                  h('div', { className: 'grim-page-head' },
+                    h('span', {}, `Chọn màu: ${labelTxt} (${darkNow ? 'Nền tối' : 'Nền sáng'})`),
+                    h('button', { className: 'grim-close-x', textContent: '×', on: { click: () => { cpModal.remove(); renderPage(); } } })
+                  ),
+                  h('div', { className: 'grim-page-body' },
+                    prevSample,
+                    h('div', { style: 'font-size:10.5px;font-weight:800;opacity:0.85;' }, `CHỌN NHANH 1 CHẠM (${darkNow ? 'Nền tối' : 'Nền sáng'}):`),
+                    swGrid,
+                    h('div', { className: 'grim-card', style: 'display:flex;flex-direction:column;gap:8px;' },
+                      h('div', { style: 'display:flex;flex-direction:column;gap:4px;' },
+                        h('span', { style: 'font-size:11px;font-weight:700;' }, 'Tông màu'),
+                        hueRng
+                      ),
+                      h('div', { style: 'display:flex;flex-direction:column;gap:4px;' },
+                        h('div', { style: 'display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;' },
+                          h('span', {}, 'Đậm ↔ Nhạt (Pastel)'),
+                          toneLabel
+                        ),
+                        toneRng
+                      ),
+                      h('div', { style: 'display:flex;gap:6px;align-items:center;' },
+                        h('span', { style: 'font-size:11px;font-weight:700;flex:none;' }, 'Mã #HEX:'),
+                        hexInp,
+                        h('button', {
+                          className: 'grim-btn', style: 'flex:none;', type: 'button', textContent: 'Mặc định',
+                          on: { click: () => { if (onReset) onReset(); else setVal(''); saveCfg(); refreshAll(); cpModal.remove(); renderPage(); } }
+                        })
+                      )
+                    )
+                  ),
+                  h('div', { className: 'grim-page-foot' },
+                    h('button', { className: 'grim-save-btn', type: 'button', textContent: '✓ Xong', on: { click: () => { cpModal.remove(); renderPage(); } } })
+                  )
+                )
+              )
+            )
+          );
+          cpModal.addEventListener('pointerdown', e => { if (e.target === cpModal) { cpModal.remove(); renderPage(); } });
+          document.body.append(cpModal);
+        }
+
+        // Khu vực tinh chỉnh màu & kiểu nhấn mạnh riêng từng phần (giống ô Kiểu nhấn mạnh chung + Chỉ tô nền / Tô cả hai)
+        const ps = CFG.partStyle || (CFG.partStyle = JSON.parse(JSON.stringify(DEFAULT_CFG.partStyle)));
+        const partBody = h('div', { style: 'display:flex;flex-direction:column;gap:7px;margin-top:6px;' });
+        const partTabs = {};
+
+        const renderPartEditor = () => {
+          Object.entries(partTabs).forEach(([k, btn]) => btn.classList.toggle('on', k === activePartTab));
+          partBody.replaceChildren();
+          const curP = ps[activePartTab];
+          const isQ = activePartTab === 'quote';
+          const fgKey = isQ ? 'customQuote' : (activePartTab === 'bold' ? 'customBold' : 'customEm');
+          const fgVal = isQ ? P.quoteCol : (activePartTab === 'bold' ? P.boldCol : P.emCol);
+          const partLbl = isQ ? 'Lời thoại "..."' : (activePartTab === 'bold' ? 'Chữ đậm **' : 'Chữ nghiêng *');
+          const bgVal = curP.bg || fgVal;
+          const curStyleVal = curP.style || 'inherit';
+          const effStyle = curStyleVal === 'inherit' ? (CFG.emphStyle || 'simple') : curStyleVal;
+          const isTwoColor = effStyle !== 'none' && effStyle !== 'simple';
+          const cMode = curP.colorMode === 'bg' ? 'bg' : 'both';
+
+          const partStyleOpts = [['inherit', 'Theo kiểu chung'], ...emphQuickList];
+
+          partBody.append(
+            h('div', { className: 'grim-pill-grid' },
+              ...partStyleOpts.map(([sk, slbl]) => h('button', {
+                className: 'grim-pill-opt' + (curStyleVal === sk ? ' is-on' : ''), type: 'button', textContent: slbl,
+                on: { click: () => { curP.style = sk; saveCfg(); refreshAll(); renderPartEditor(); } }
+              }))
+            )
+          );
+
+          if (effStyle === 'none') {
+            partBody.append(h('div', { style: 'font-size:10.5px;opacity:0.74;' }, 'Đang để chế độ Không (giữ nguyên màu nội dung, không tô nhấn mạnh).'));
+          } else if (effStyle === 'simple') {
+            partBody.append(
+              h('button', {
+                className: 'grim-cp-chip', type: 'button',
+                on: { click: () => openSimpleColorPicker(fgKey, fgVal, `Màu chữ · ${partLbl}`, null, { mode: 'part_fg', partKey: activePartTab, effStyle: 'simple', colorMode: 'both', fgHex: fgVal, bgHex: bgVal, bgAlpha: curP.bgAlpha, weight: curP.weight, sampleText: isQ ? '“Cậu vẫn ổn chứ?”' : (activePartTab === 'bold' ? 'Khoảnh khắc định mệnh' : 'Tiếng thở dài khẽ vang lên.') }) }
+              },
+                h('span', { className: 'grim-cp-dot', style: `background:${fgVal} !important;` }),
+                h('span', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' }, `Màu chữ (${partLbl})`)
+              )
+            );
+          } else if (isTwoColor) {
+            partBody.append(
+              h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;' },
+                h('button', {
+                  className: 'grim-btn' + (cMode === 'bg' ? ' on' : ''), type: 'button', style: 'padding:4px 6px;font-size:10.5px;',
+                  textContent: 'Chỉ tô nền (chữ gốc)',
+                  on: { click: () => { curP.colorMode = 'bg'; saveCfg(); refreshAll(); renderPartEditor(); } }
+                }),
+                h('button', {
+                  className: 'grim-btn' + (cMode === 'both' ? ' on' : ''), type: 'button', style: 'padding:4px 6px;font-size:10.5px;',
+                  textContent: 'Tô cả hai (chữ + nền)',
+                  on: { click: () => { curP.colorMode = 'both'; saveCfg(); refreshAll(); renderPartEditor(); } }
+                })
+              )
+            );
+
+            const bgLabel = (effStyle === 'underline_dots' || (effStyle === 'pencil' && activePartTab !== 'bold')) ? 'Màu gạch / viền' : 'Màu nền / viền';
+            const colRow = h('div', { style: `display:grid;grid-template-columns:${cMode === 'both' ? '1fr 1fr' : '1fr'};gap:6px;` });
+            if (cMode === 'both') {
+              colRow.append(h('button', {
+                className: 'grim-cp-chip', type: 'button',
+                on: { click: () => openSimpleColorPicker(fgKey, fgVal, `Màu chữ · ${partLbl}`, null, { mode: 'part_fg', partKey: activePartTab, effStyle, colorMode: cMode, fgHex: fgVal, bgHex: bgVal, bgAlpha: curP.bgAlpha, weight: curP.weight, sampleText: isQ ? '“Cậu vẫn ổn chứ?”' : (activePartTab === 'bold' ? 'Khoảnh khắc định mệnh' : 'Tiếng thở dài khẽ vang lên.') }) }
+              },
+                h('span', { className: 'grim-cp-dot', style: `background:${fgVal} !important;` }),
+                h('span', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' }, 'Màu chữ')
+              ));
+            }
+            colRow.append(h('button', {
+              className: 'grim-cp-chip', type: 'button',
+              on: { click: () => openSimpleColorPicker(v => { curP.bg = v; }, bgVal, `${bgLabel} · ${partLbl}`, () => { curP.bg = ''; }, { mode: 'part_bg', partKey: activePartTab, effStyle, colorMode: cMode, fgHex: fgVal, bgHex: bgVal, bgAlpha: curP.bgAlpha, weight: curP.weight, sampleText: isQ ? '“Cậu vẫn ổn chứ?”' : (activePartTab === 'bold' ? 'Khoảnh khắc định mệnh' : 'Tiếng thở dài khẽ vang lên.') }) }
+            },
+              h('span', { className: 'grim-cp-dot', style: `background:${bgVal} !important;` }),
+              h('span', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' }, bgLabel)
+            ));
+            partBody.append(colRow);
+
+            if (!['underline_dots'].includes(effStyle) && !(effStyle === 'pencil' && activePartTab !== 'bold')) {
+              partBody.append(makeStepperRow('Độ đậm nền:', () => curP.bgAlpha || 22, v => { curP.bgAlpha = v; saveCfg(); refreshAll(); }, 8, 60, 4, v => v + '%'));
+            }
+          }
+
+          if (isQ) {
+            const wOpts = [[400, 'Thường'], [500, 'Vừa'], [600, 'Hơi đậm'], [700, 'In đậm']];
+            partBody.append(
+              h('div', {},
+                h('div', { className: 'grim-fdd-lbl' }, 'In đậm cho lời thoại "...":'),
+                h('div', { style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;' },
+                  ...wOpts.map(([wv, wlbl]) => h('button', {
+                    className: 'grim-btn' + ((curP.weight || 600) === wv ? ' on' : ''), type: 'button', style: 'padding:4px 4px;font-size:10px;',
+                    textContent: wlbl,
+                    on: { click: () => { curP.weight = wv; saveCfg(); refreshAll(); renderPartEditor(); } }
+                  }))
+                )
+              )
+            );
+          }
+        };
+
+        [['quote', 'Lời thoại "..."'], ['bold', 'Chữ đậm **'], ['em', 'Chữ nghiêng *']].forEach(([pk, plbl]) => {
+          partTabs[pk] = h('button', {
+            className: 'grim-btn' + (pk === activePartTab ? ' on' : ''), type: 'button', style: 'padding:4px 5px;font-size:10.5px;',
+            textContent: plbl,
+            on: { click: () => { activePartTab = pk; renderPartEditor(); } }
+          });
+        });
+        renderPartEditor();
+
+        const textColorCard = h('div', { className: 'grim-card', id: 'grim-sec-colors' },
+          h('div', { className: 'grim-card-title' },
+            h('span', {}, `MÀU & KIỂU TỪNG PHẦN (${P.dark ? 'Nền tối' : 'Nền sáng'})`),
+            h('div', { style: 'display:flex;gap:4px;' },
+              h('button', {
+                className: 'grim-btn', type: 'button', style: 'padding:2px 6px;font-size:9.5px;', textContent: 'Theo chung',
+                on: {
+                  click: () => {
+                    for (const pk of ['quote', 'bold', 'em']) {
+                      ps[pk].style = 'inherit';
+                      ps[pk].colorMode = 'both';
+                      ps[pk].bg = '';
+                    }
+                    saveCfg(); refreshAll(); renderPage();
+                  }
+                }
+              }),
+              h('button', {
+                className: 'grim-btn', type: 'button', style: 'padding:2px 6px;font-size:9.5px;', textContent: 'Mặc định',
+                on: {
+                  click: () => {
+                    CFG.emphStyle = 'simple';
+                    CFG.customText = ''; CFG.customBold = ''; CFG.customCode = ''; CFG.customQuote = ''; CFG.customEm = ''; CFG.customMdBorder = '';
+                    CFG.partStyle = JSON.parse(JSON.stringify(DEFAULT_CFG.partStyle));
+                    saveCfg(); refreshAll(); renderPage();
+                  }
+                }
+              })
+            )
+          ),
+          h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px;' }, partTabs.quote, partTabs.bold, partTabs.em),
+          partBody,
+          h('div', { style: `margin-top:8px;padding-top:7px;border-top:1px dashed ${bookLine};` },
+            h('div', { className: 'grim-fdd-lbl' }, 'Màu chung khác:'),
+            h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;' },
+              [
+                ['customText', P.text, 'Nội dung'],
+                ['customCode', P.codeCol, 'Ô `Code`'],
+                ['customMdBorder', P.mdBorder, 'Viền MD']
+              ].map(([cfgKey, curCol, lbl]) =>
+                h('button', {
+                  className: 'grim-cp-chip', type: 'button',
+                  on: { click: () => openSimpleColorPicker(cfgKey, curCol, lbl, null, cfgKey === 'customCode' ? { mode: 'code', sampleText: 'HP: 95/100' } : (cfgKey === 'customMdBorder' ? { mode: 'border', sampleText: 'Khung Markdown' } : { mode: 'text', sampleText: '“Cậu vẫn ổn chứ?”' })) }
+                },
+                  h('span', { className: 'grim-cp-dot', style: `background:${curCol} !important;` }),
+                  h('span', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' }, lbl)
+                )
+              )
+            )
+          )
+        );
+
+        bodyBox.append(fontCard, textColorCard);
+      }
+
+      if (activeTab === 'tabAudio') {
+        const soundCard = h('div', { className: 'grim-card' },
+          h('div', { className: 'grim-card-title' },
+            h('span', {}, '🔔 ÂM BÁO 3 GIAI ĐOẠN'),
+            h('button', {
+              className: 'grim-btn' + (CFG.soundOn ? ' on' : ''), style: 'padding:2px 8px;font-size:10px;', 'data-grim-nosnd': '1',
+              textContent: CFG.soundOn ? 'Đang BẬT' : 'Đang TẮT',
+              on: { click: () => { CFG.soundOn = !CFG.soundOn; if (CFG.soundOn) playSound('ui'); saveCfg(); renderPage(); } }
+            })
+          ),
+          h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:8px;' },
+            Object.entries(SOUND_ITEMS).map(([k, lbl], idx, arr) =>
+              h('button', {
+                className: 'grim-btn' + (CFG.soundType === k ? ' on' : ''),
+                style: 'font-size:10.5px;' + (arr.length % 2 === 1 && idx === arr.length - 1 ? 'grid-column:1/-1;' : ''),
+                'data-grim-nosnd': '1', textContent: lbl,
+                on: { click: () => { CFG.soundType = k; CFG.soundOn = true; playSound('ui'); setTimeout(() => playSound('finish'), 170); saveCfg(); renderPage(); } }
+              })
+            )
+          ),
+          makeStepperRow('🔊 Âm lượng chuông:', () => Math.round((typeof CFG.soundVol === 'number' ? CFG.soundVol : 0.85) * 100), v => { CFG.soundVol = v / 100; saveCfg(); }, 0, 100, 5, v => v + '%'),
+          h('div', { style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px;' },
+            h('button', { className: 'grim-btn', type: 'button', 'data-grim-nosnd': '1', textContent: '▶ Phím', on: { click: () => { CFG.soundOn = true; playSound('ui'); } } }),
+            h('button', { className: 'grim-btn', type: 'button', 'data-grim-nosnd': '1', textContent: '▶ Gửi', on: { click: () => { CFG.soundOn = true; playSound('send'); } } }),
+            h('button', { className: 'grim-btn', type: 'button', 'data-grim-nosnd': '1', textContent: '▶ Nghĩ', on: { click: () => { CFG.soundOn = true; playSound('think'); } } }),
+            h('button', { className: 'grim-btn', type: 'button', 'data-grim-nosnd': '1', textContent: '▶ Xong', on: { click: () => { CFG.soundOn = true; playSound('finish'); } } })
+          )
+        );
+
+        const voices = getSortedTtsVoices();
+        const voiceSel = h('select', {
+          className: 'grim-select', style: 'margin-bottom:8px;',
+          on: { change: e => { CFG.ttsVoice = e.target.value; saveCfg(); } }
+        },
+          h('option', { value: '', selected: !CFG.ttsVoice, textContent: 'Giọng đọc: Tự động (ưu tiên Tiếng Việt)' }),
+          ...voices.slice(0, 40).map(v => h('option', { value: v.name, selected: CFG.ttsVoice === v.name, textContent: `${v.name} (${v.lang})` }))
+        );
+
+        const ttsCard = h('div', { className: 'grim-card' },
+          h('div', { className: 'grim-card-title' },
+            h('span', {}, '🗣️ ĐỌC GIỌNG NÓI (TTS · 0 TOKEN)'),
+            h('button', {
+              className: 'grim-btn' + (CFG.ttsEnabled ? ' on' : ''), style: 'padding:2px 8px;font-size:10px;',
+              textContent: CFG.ttsEnabled ? 'Đang HIỆN nút' : 'Đang ẨN nút',
+              on: { click: () => { CFG.ttsEnabled = !CFG.ttsEnabled; saveCfg(); scanPage(true); renderPage(); } }
+            })
+          ),
+          TTS_API ? h('div', {},
+            voiceSel,
+            makeStepperRow('🔊 Âm lượng đọc:', () => Math.round((typeof CFG.ttsVol === 'number' ? CFG.ttsVol : 1) * 100), v => { CFG.ttsVol = v / 100; saveCfg(); }, 0, 100, 5, v => v + '%'),
+            makeStepperRow('⏩ Tốc độ đọc:', () => CFG.ttsRate || 1.0, v => { CFG.ttsRate = v; saveCfg(); }, 0.75, 2.0, 0.05, v => v.toFixed(2) + 'x'),
+            makeStepperRow('🎵 Cao độ giọng:', () => CFG.ttsPitch || 1.0, v => { CFG.ttsPitch = v; saveCfg(); }, 0.6, 1.6, 0.05, v => v.toFixed(2)),
+            h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:6px;' },
+              h('button', { className: 'grim-btn on', type: 'button', textContent: '▶ Đọc thử', on: { click: () => speakTextChunks('Xin chào, đây là giọng đọc truyện của Grimoire.', null) } }),
+              h('button', { className: 'grim-btn', type: 'button', textContent: '⏹ Dừng đọc', on: { click: () => stopTts() } })
+            ),
+            h('div', { style: 'font-size:10px;opacity:0.75;margin-top:6px;' }, 'Chạm vào khung phản hồi → bấm nút “Đọc” ở góc dưới để nghe đọc trực tiếp.')
+          ) : h('div', { style: 'font-size:11px;opacity:0.78;' }, 'Trình duyệt này chưa hỗ trợ Web Speech TTS.')
+        );
+
+        bodyBox.append(soundCard, ttsCard);
+      }
+
+      if (activeTab === 'tabRead') {
+        const curDraftsArr = Array.isArray(DRAFTS_MAP[getChatId()]) ? DRAFTS_MAP[getChatId()] : [];
+        const utilCard = h('div', { className: 'grim-card' },
+          h('div', { className: 'grim-card-title' }, 'TIỆN ÍCH & HIỂN THỊ'),
+          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px;' },
+            h('button', { className: 'grim-btn' + (CFG.kaoQuickBtn ? ' on' : ''), type: 'button', textContent: CFG.kaoQuickBtn ? 'Nút Shortcut/Kao: BẬT' : 'Nút Shortcut/Kao: TẮT', on: { click: () => { CFG.kaoQuickBtn = !CFG.kaoQuickBtn; saveCfg(); syncKaoQuickBtn(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.compactPrompt ? ' on' : ''), type: 'button', textContent: CFG.compactPrompt ? 'Ô nhập gọn: BẬT' : 'Thu gọn ô nhập', on: { click: () => { toggleCompactPrompt(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.showTurnNo ? ' on' : ''), type: 'button', textContent: CFG.showTurnNo ? 'Bộ đếm phản hồi: BẬT' : 'Bộ đếm phản hồi: TẮT', on: { click: () => { CFG.showTurnNo = !CFG.showTurnNo; saveCfg(); refreshAll(); scanPage(true); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.scrubberMode !== 'off' ? ' on' : ''), type: 'button', textContent: `Thanh trượt: ${CFG.scrubberMode === 'both' ? 'PC+MB' : (CFG.scrubberMode === 'mobile' ? 'Mobile' : 'Tắt')}`, on: { click: () => { const seq = ['off', 'mobile', 'both']; CFG.scrubberMode = seq[(seq.indexOf(CFG.scrubberMode) + 1) % 3]; CFG.showMobileScrubber = CFG.scrubberMode !== 'off'; saveCfg(); ensureMobileScrubber(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.introOn ? ' on' : ''), type: 'button', textContent: CFG.introOn ? 'Loading mở sách: BẬT' : 'Loading mở sách: TẮT', on: { click: () => { CFG.introOn = !CFG.introOn; saveCfg(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (isLowEndMode() ? ' on' : ''), type: 'button', textContent: isLowEndMode() ? 'Máy yếu: ĐANG BẬT' : 'Tắt loading & hiệu ứng', on: { click: () => { toggleLowEndMode(); renderPage(); } } })
+          ),
+          h('div', { style: 'padding-top:7px;border-top:1px dashed currentColor;margin-bottom:8px;' },
+            h('div', { style: 'display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;' },
+              h('span', { style: 'font-size:10px;font-weight:800;opacity:0.86;' }, 'CỬA SỔ MÈO PiP (GIỮ PHIÊN CHẠY NỀN):'),
+              h('button', { className: 'grim-btn' + (isPiPActive() ? ' on' : ''), type: 'button', style: 'padding:2px 8px;font-size:10px;', textContent: isPiPActive() ? 'Đang chạy' : 'Bật PiP', on: { click: () => { togglePiP(); renderPage(); } } })
+            ),
+            h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;' },
+              ...[['slim', 'Mỏng gọn'], ['mini', 'Vuông 1:1'], ['standard', 'Chuẩn 16:9']].map(([szId, szLbl]) => h('button', {
+                className: 'grim-btn' + ((CFG.pipSize || 'slim') === szId ? ' on' : ''), type: 'button', style: 'padding:4px 4px;font-size:10px;', textContent: szLbl,
+                on: { click: () => { CFG.pipSize = szId; saveCfg(); syncPiPCanvasSize(); renderPage(); showToast(isPiPActive() ? '✓ Đã đổi cỡ PiP — tắt & bật lại PiP để áp dụng khung mới.' : `✓ Đã chọn PiP: ${szLbl}`); } }
+              }))
+            )
+          ),
+          h('div', { style: 'padding-top:7px;border-top:1px dashed currentColor;display:grid;grid-template-columns:1fr 1fr;gap:5px;' },
+            h('button', {
+              className: 'grim-btn', type: 'button', style: 'font-size:10.5px;', textContent: 'Mở Drive để Share link',
+              on: {
+                click: () => {
+                  const cid = getChatId();
+                  if (!cid || cid === 'root' || cid === 'new_chat') { showToast('Prompt này chưa lưu lên Drive — hãy bấm Lưu trước.'); return; }
+                  window.open(`https://drive.google.com/file/d/${encodeURIComponent(cid)}/view`, '_blank', 'noopener,noreferrer');
+                }
+              }
+            }),
+            h('button', { className: 'grim-btn', type: 'button', style: 'font-size:10.5px;', textContent: 'Kiểm tra bản mới', on: { click: () => { backdrop.classList.remove('open'); checkGrimUpdate(false); } } })
+          )
+        );
+
+        const draftsCard = h('div', { className: 'grim-card' },
+          h('div', { className: 'grim-card-title' },
+            h('span', {}, `BẢN NHÁP (${curDraftsArr.length} phiên này · ${countAllDrafts()} tổng)`),
+            h('div', { style: 'display:flex;gap:4px;' },
+              h('button', { className: 'grim-btn' + (CFG.draftRecovery ? ' on' : ''), type: 'button', style: 'padding:2px 7px;font-size:10px;', textContent: CFG.draftRecovery ? 'Tự lưu: BẬT' : 'Tự lưu: TẮT', on: { click: () => { CFG.draftRecovery = !CFG.draftRecovery; saveCfg(); renderPage(); } } }),
+              h('button', { className: 'grim-btn on', type: 'button', style: 'padding:2px 8px;font-size:10px;', textContent: 'Mở kho nháp', on: { click: () => { backdrop.classList.remove('open'); openDraftsModal(); } } })
+            )
+          ),
+          h('div', { style: 'font-size:10.5px;opacity:0.78;' }, 'Tự động lưu nháp khi bạn gõ trong ô nhập và khôi phục 1 chạm nếu bị tải lại trang.')
+        );
+
+        const perfCard = h('div', { className: 'grim-card' },
+          h('div', { className: 'grim-card-title' },
+            h('span', {}, 'GỌN LUỒNG CHỐNG LAG'),
+            h('button', {
+              className: 'grim-btn' + ((CFG.antiLag || antiLagSessionAuto) ? ' on' : ''), style: 'padding:2px 8px;font-size:10px;', type: 'button',
+              textContent: (CFG.antiLag || antiLagSessionAuto) ? 'Đang BẬT' : 'Đang TẮT',
+              on: {
+                click: () => {
+                  const next = !(CFG.antiLag || antiLagSessionAuto);
+                  CFG.antiLag = next; antiLagSessionAuto = false; antiLagUserDisabled = !next; antiLagExtra = 0; antiLagTempAll = false;
+                  saveCfg(); applyAntiLag(); updateHubTileStates(); renderPage();
+                }
+              }
+            })
+          ),
+          makeStepperRow('Giữ mở X tin mới nhất:', () => CFG.antiLagKeep || 8, v => { CFG.antiLagKeep = Math.round(v); antiLagExtra = 0; saveCfg(); applyAntiLag(); }, 2, 100, 2, v => v + ' tin'),
+          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;' },
+            h('button', { className: 'grim-btn' + (CFG.turboRender ? ' on' : ''), type: 'button', textContent: 'Turbo Render', on: { click: () => { CFG.turboRender = !CFG.turboRender; saveCfg(); applyTurboMode(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.freezeSys ? ' on' : ''), type: 'button', textContent: 'Đóng băng SysPrompt', on: { click: () => { CFG.freezeSys = !CFG.freezeSys; saveCfg(); syncSysPromptFreeze(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.antiLagAuto ? ' on' : ''), type: 'button', textContent: 'Tự gọn khi >18 tin', on: { click: () => { CFG.antiLagAuto = !CFG.antiLagAuto; saveCfg(); applyAntiLag(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.antiLagAutoFold ? ' on' : ''), type: 'button', textContent: 'Tự gọn khi cuộn xuống', on: { click: () => { CFG.antiLagAutoFold = !CFG.antiLagAutoFold; saveCfg(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.bgKeepAlive ? ' on' : ''), type: 'button', textContent: 'Giữ tab chạy nền', on: { click: () => { CFG.bgKeepAlive = !CFG.bgKeepAlive; saveCfg(); syncBgKeepAlive(); renderPage(); } } }),
+            h('button', { className: 'grim-btn' + (CFG.idleSleep ? ' on' : ''), type: 'button', textContent: 'Ngủ đông khi đọc yên', on: { click: () => { CFG.idleSleep = !CFG.idleSleep; saveCfg(); renderPage(); } } })
+          )
+        );
+
+        const fxCard = h('div', { className: 'grim-card' },
+          h('div', { className: 'grim-card-title' },
+            h('span', {}, 'HIỆU ỨNG PIXEL NHẸ (30 FPS)'),
+            h('button', {
+              className: 'grim-btn' + (CFG.fxEnabled ? ' on' : ''), style: 'padding:2px 8px;font-size:10px;', type: 'button',
+              textContent: CFG.fxEnabled ? 'Đang BẬT' : 'Đang TẮT',
+              on: { click: () => { CFG.fxEnabled = !CFG.fxEnabled; if (CFG.fxEnabled) { if (!CFG.fxList.length) CFG.fxList = getSkinDefaultFx(); if (CFG.fxMode === 'reduced') CFG.fxMode = 'full'; } saveCfg(); refreshAll(); renderPage(); } }
+            })
+          ),
+          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px;' },
+            Object.entries(FX_ITEMS).map(([k, lbl]) =>
+              h('button', {
+                className: 'grim-btn' + (CFG.fxList.includes(k) ? ' on' : ''), type: 'button', textContent: lbl,
+                on: {
+                  click: () => {
+                    const idx = CFG.fxList.indexOf(k);
+                    if (idx >= 0) CFG.fxList.splice(idx, 1); else CFG.fxList.push(k);
+                    CFG.fxEnabled = true;
+                    if (CFG.fxMode === 'reduced') CFG.fxMode = 'full';
+                    saveCfg(); refreshAll(); renderPage();
+                  }
+                }
+              })
+            )
+          ),
+          makeStepperRow('Mật độ hạt:', () => Math.round(CFG.fxDensity * 100), v => { CFG.fxDensity = v / 100; saveCfg(); }, 25, 175, 25, v => v + '%'),
+          h('button', { className: 'grim-btn on', type: 'button', style: 'width:100%;margin-top:4px;', textContent: 'Xem Loading Mở Sách', on: { click: () => showLoadingIntro(true) } })
+        );
+
+        bodyBox.append(utilCard, draftsCard, perfCard, fxCard);
+      }
+      } catch (err) {
+        bodyBox.append(h('div', { className: 'grim-card', style: 'color:#FCA5A5;font-size:11.5px;' }, '⚠️ Lỗi hiển thị tab: ' + (err && err.message ? err.message : err)));
+      }
+    }
+
+    const shell = h('div', { className: 'grim-book-shell' },
+      h('div', { className: 'grim-book-cover' },
+        h('div', { className: 'grim-book-page' },
+          h('div', { className: 'grim-page-head' },
+            pageTitle,
+            h('button', { className: 'grim-close-x', 'aria-label': 'Đóng cài đặt', textContent: '✕', on: { click: () => backdrop.classList.remove('open') } })
+          ),
+          topTabsWrap,
+          bodyBox,
+          h('div', { className: 'grim-page-foot' },
+            h('button', {
+              className: 'grim-save-btn', textContent: '← Lưu & Quay lại Sổ Tay',
+              on: { click: () => { saveCfg(); backdrop.classList.remove('open'); openHub(); } }
+            })
+          )
         )
       )
     );
 
-    // ===== TAB 2: NÉN PHIÊN TẠI CHỖ (TÓM TẮT & XÓA LƯỢT CŨ, GIỮ GIỌNG VĂN) =====
-    let compTempTurns = [];
-    const compInfoBox = h('div', { style: 'padding:7px 9px;border-radius:7px;border:1px dashed currentColor;font-size:11px;line-height:1.45;' });
-    const compStatus = h('div', { style: 'font-size:10.5px;opacity:0.86;min-height:14px;' });
-    const compTa = h('textarea', {
-      className: 'grim-input', rows: 8, placeholder: 'Bấm “✨ Bước 1: Nhờ AI tóm tắt chặng cũ” để tạo bản ký ức nén tại đây…',
-      style: 'font-family:var(--font-ui);font-size:11px;line-height:1.48;resize:vertical;'
-    });
-    const compStopBtn = h('button', { className: 'grim-btn', type: 'button', style: 'display:none;', textContent: '⏹ Dừng', on: { click: () => { rbStop = true; } } });
+    backdrop.append(shell);
+    backdrop.addEventListener('pointerdown', e => { if (e.target === backdrop) backdrop.classList.remove('open'); });
+    let _lastUiSndTs = 0;
+    document.addEventListener('pointerdown', e => {
+      if (!CFG.soundOn || GRIM_PAUSED) return;
+      const ctl = e.target && e.target.closest ? e.target.closest('#grim-modal-backdrop button, #grim-modal-backdrop summary, #grim-modal-backdrop select, #grim-modal-backdrop input[type="checkbox"], .grim-submodal-backdrop button, #grim-hub-menu button, .grim-turn-head button, .grim-turn-foot button, #grim-tap-act button, #grim-zen-bar button, #grim-fab') : null;
+      if (!ctl || ctl.disabled || ctl.hasAttribute('data-grim-nosnd')) return;
+      const now = Date.now();
+      if (now - _lastUiSndTs < 65) return;
+      _lastUiSndTs = now;
+      playSound('ui');
+    }, { capture: true, passive: true });
+    document.body.append(backdrop);
 
-    const getCompressPlan = () => {
-      const { story } = getStoryTurnsList();
-      const baseStory = story.filter(s => !compTempTurns.includes(s.el));
-      const keepTurns = (parseInt(savedPref.compKeepPairs, 10) || 4) * 2;
-      const compressEnd = Math.max(0, baseStory.length - keepTurns);
-      return { baseStory, keepTurns, compressEnd };
-    };
-    const refreshCompInfo = () => {
-      const p = getCompressPlan();
-      if (p.compressEnd < 2) {
-        compInfoBox.textContent = `Phiên hiện có ${p.baseStory.length} lượt truyện (≤ ${p.keepTurns} lượt giữ lại) — chưa cần nén thêm.`;
-      } else {
-        compInfoBox.textContent = `Sẽ nén Lượt #1 → #${p.compressEnd} (${p.compressEnd} lượt cũ) · Giữ nguyên ${p.baseStory.length - p.compressEnd} lượt mới nhất ở cuối để giữ 100% giọng văn hiện tại.`;
-      }
+    const openModal = tabKey => {
+      if (tabKey) switchTab(tabKey);
+      else renderPage();
+      backdrop.classList.add('open');
     };
 
-    const compStep1Btn = h('button', {
-      className: 'grim-btn on', type: 'button', style: 'flex:1;font-size:11px;', textContent: '✨ Bước 1: Nhờ AI tóm tắt chặng cũ',
-      on: {
-        click: async () => {
-          if (rbBusy) return;
-          if (isModelGenerating()) { showToast('AI đang trả lời — đợi xong rồi chạy nhé!'); return; }
-          const p = getCompressPlan();
-          if (p.compressEnd < 2) { showToast('Phiên còn ít lượt, chưa cần nén!'); return; }
-          rbBusy = true; rbStop = false;
-          compStep1Btn.disabled = true; compStopBtn.style.display = '';
-          try {
-            const cmd = buildCompressMemoryPrompt(1, p.compressEnd);
-            const r = await runMultiPartSummary(cmd, m => { compStatus.textContent = m; }, () => rbStop, 5);
-            compTempTurns = r.createdTurns || [];
-            if (r.merged) {
-              compTa.value = r.merged;
-              compStatus.textContent = `✓ Đã tạo ký ức nén (${r.merged.length.toLocaleString('vi-VN')} ký tự). Đọc/chỉnh xong bấm Bước 2!`;
-            } else {
-              compStatus.textContent = 'Đã dừng hoặc chưa đọc được phản hồi.';
-            }
-          } catch (err) {
-            compStatus.textContent = '⚠️ ' + (err && err.message ? err.message : err);
-          } finally {
-            rbBusy = false; compStep1Btn.disabled = false; compStopBtn.style.display = 'none';
-            refreshCompInfo();
-          }
-        }
+    const makeHubSvg = name => {
+      const NS = 'http://www.w3.org/2000/svg';
+      const s = document.createElementNS(NS, 'svg');
+      s.setAttribute('viewBox', '0 0 24 24');
+      const add = (tag, attrs) => {
+        const n = document.createElementNS(NS, tag);
+        for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+        s.appendChild(n);
+      };
+      if (name === 'layers') {
+        add('polygon', { points: '12 3 3 8 12 13 21 8 12 3' });
+        add('polyline', { points: '3 13 12 18 21 13' });
+        add('polyline', { points: '3 17.5 12 22 21 17.5' });
+      } else if (name === 'palette') {
+        add('circle', { cx: '12', cy: '12', r: '9' });
+        add('circle', { cx: '9', cy: '10', r: '1.2' });
+        add('circle', { cx: '12', cy: '7.5', r: '1.2' });
+        add('circle', { cx: '15.5', cy: '10', r: '1.2' });
+        add('circle', { cx: '14.5', cy: '14.5', r: '1.5' });
+      } else if (name === 'font') {
+        add('path', { d: 'M4 7V5h16v2M12 5v14M9 19h6' });
+      } else if (name === 'cast') {
+        add('rect', { x: '3', y: '5', width: '18', height: '14', rx: '2' });
+        add('circle', { cx: '9', cy: '11', r: '2' });
+        add('path', { d: 'M6 16c.8-1.5 2-2 3-2s2.2.5 3 2M14 10h4M14 14h4' });
+      } else if (name === 'audio') {
+        add('path', { d: 'M11 5L6 9H2v6h4l5 4V5z' });
+        add('path', { d: 'M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12' });
+      } else if (name === 'lag') {
+        add('path', { d: 'M4 12h16M8 6l4 4 4-4M8 18l4-4 4 4' });
+      } else if (name === 'pip') {
+        add('rect', { x: '3', y: '5', width: '18', height: '14', rx: '2' });
+        add('rect', { x: '12', y: '11', width: '7', height: '5', rx: '1' });
+      } else if (name === 'drafts') {
+        add('path', { d: 'M6 3h9l4 4v14H6V3z' });
+        add('path', { d: 'M14 3v5h5M9 12h6M9 16h4' });
+      } else if (name === 'shareLink') {
+        add('path', { d: 'M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1.5 1.5' });
+        add('path', { d: 'M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1.5-1.5' });
+      } else if (name === 'tools') {
+        add('path', { d: 'M4 7h16M4 17h16' });
+        add('circle', { cx: '9', cy: '7', r: '2' });
+        add('circle', { cx: '15', cy: '17', r: '2' });
+      } else if (name === 'upd') {
+        add('path', { d: 'M21 12a9 9 0 1 1-2.64-6.36' });
+        add('path', { d: 'M21 3v6h-6' });
+      } else if (name === 'search') {
+        add('circle', { cx: '11', cy: '11', r: '7' });
+        add('line', { x1: '20', y1: '20', x2: '16.65', y2: '16.65' });
+      } else if (name === 'up') {
+        add('line', { x1: '12', y1: '19', x2: '12', y2: '5' });
+        add('polyline', { points: '6 11 12 5 18 11' });
+      } else if (name === 'down') {
+        add('line', { x1: '12', y1: '5', x2: '12', y2: '19' });
+        add('polyline', { points: '6 13 12 19 18 13' });
+      } else if (name === 'close') {
+        add('line', { x1: '6', y1: '6', x2: '18', y2: '18' });
+        add('line', { x1: '18', y1: '6', x2: '6', y2: '18' });
+      } else if (name === 'bolt') {
+        add('polygon', { points: '13 2 4 14 12 14 11 22 20 10 12 10 13 2' });
+      } else if (name === 'compact') {
+        add('rect', { x: '3', y: '8', width: '18', height: '8', rx: '4' });
+        add('line', { x1: '7', y1: '12', x2: '14', y2: '12' });
       }
-    });
+      return s;
+    };
 
-    const compStep2Btn = h('button', {
-      className: 'grim-btn on', type: 'button', style: 'width:100%;font-size:11.5px;', textContent: '⚡ Bước 2: Gắn ký ức nén & Xóa lượt cũ',
-      on: {
-        click: async () => {
-          if (rbBusy) return;
-          if (isModelGenerating()) { showToast('AI đang trả lời — đợi xong rồi nén nhé!'); return; }
-          const summary = (compTa.value || '').trim();
-          if (!summary) { showToast('Hãy chạy Bước 1 (hoặc dán bản tóm tắt vào khung) trước!'); return; }
-          const p = getCompressPlan();
-          if (p.compressEnd < 2) { showToast('Không có đủ lượt cũ để xóa.'); return; }
-          const modeLabel = savedPref.compTarget === 'sys' ? 'chèn vào cuối System Instructions rồi xóa Lượt #1 → #' + p.compressEnd : 'gắn vào Lượt #1 rồi xóa Lượt #2 → #' + p.compressEnd;
-          if (!confirm(`⚠️ Xác nhận NÉN PHIÊN TẠI CHỖ?\n• Sẽ ${modeLabel}\n• Giữ nguyên ${p.baseStory.length - p.compressEnd} lượt mới nhất ở cuối phiên\n• Tự sao lưu dự phòng toàn văn các lượt bị xóa vào bộ nhớ.\n\nTiếp tục?`)) return;
+    const hubTiles = {};
+    const HUB_CATALOG = {
+      lag:       { ico: 'lag',       lbl: 'Gọn luồng',  tip: 'Bật/tắt Gọn luồng chống lag', toggle: true,  fn: () => { const next = !(CFG.antiLag || antiLagSessionAuto); CFG.antiLag = next; antiLagSessionAuto = false; antiLagUserDisabled = !next; antiLagExtra = 0; antiLagTempAll = false; saveCfg(); applyAntiLag(); updateHubTileStates(); showToast(next ? `Đã gọn luồng, giữ ${CFG.antiLagKeep} tin mới nhất.` : 'Đã tắt Gọn luồng.'); } },
+      pip:       { ico: 'pip',       lbl: 'Giữ phiên',  tip: 'Mở cửa sổ Mèo PiP giữ phiên chạy nền', toggle: true,  fn: togglePiP },
+      drafts:    { ico: 'drafts',    lbl: 'Bản nháp',   tip: 'Mở kho Bản nháp đã lưu', toggle: false, fn: openDraftsModal },
+      shareLink: { ico: 'shareLink', lbl: 'Share link', tip: 'Mở file prompt này trên Drive để chia sẻ', toggle: false, fn: () => { const cid = getChatId(); if (!cid || cid === 'root' || cid === 'new_chat') { showToast('Prompt này chưa lưu lên Drive — hãy bấm Lưu trước.'); return; } window.open(`https://drive.google.com/file/d/${encodeURIComponent(cid)}/view`, '_blank', 'noopener,noreferrer'); } },
+      upd:       { ico: 'upd',       lbl: 'Cập nhật',   tip: 'Kiểm tra bản Grimoire mới từ GitHub', toggle: false, fn: () => checkGrimUpdate(false) }
+    };
 
-          rbBusy = true; rbStop = false;
-          compStep1Btn.disabled = true; compStep2Btn.disabled = true; compStopBtn.style.display = '';
-          const cid = getChatId();
-          try {
-            const rgOld = collectTurnRangeWithThoughts(1, p.compressEnd);
-            compStatus.textContent = 'Đang trích xuất & xác minh dữ liệu các lượt cũ trước khi nén…';
-            const loadRes = await preloadTurnsContent(rgOld.list, (c, tot) => { compStatus.textContent = `Đang đọc dự phòng… ${c}/${tot}`; }, () => rbStop);
-            const snapOld = captureTurnRangeSnapshot(rgOld, loadRes.items);
-            if (rbStop || !loadRes.completed) {
-              compStatus.textContent = '⏹ Đã hủy trước khi thay đổi phiên (chưa đọc đủ tất cả các lượt cũ).';
-              return;
-            }
-            if (loadRes.unreadCount > 0) {
-              throw new Error(`Còn ${loadRes.unreadCount} lượt cũ không đọc được chữ — đã dừng nén để tránh mất dữ liệu chưa trích xuất.`);
-            }
-            const preDomCheck = verifyTurnRangeSnapshot(snapOld);
-            if (!preDomCheck.ok) {
-              throw new Error(`Hội thoại vừa thay đổi trong lúc chuẩn bị nén (${preDomCheck.reason}) — đã hủy nén an toàn!`);
-            }
-            const bakRes = saveDeletedTurnsBackup(cid, 1, p.compressEnd, loadRes.items, { op: 'compress' });
-            if (!bakRes.ok) {
-              throw new Error(`Không lưu/xác minh được bản trích xuất dự phòng (${bakRes.error}) — đã dừng nén an toàn!`);
-            }
+    const mkHubTile = (id, ico, lbl, tip, fn, keepOpen = false) => {
+      const btn = h('button', {
+        className: 'grim-hub-tile', type: 'button', title: tip || lbl, 'aria-label': tip || lbl,
+        on: { click: e => { e.stopPropagation(); if (!keepOpen) closeHub(); fn(); } }
+      },
+        h('span', { className: 'grim-hub-ic' }, makeHubSvg(ico)),
+        h('span', { className: 'grim-hub-lbl' }, lbl)
+      );
+      hubTiles[id] = btn;
+      return btn;
+    };
 
-            const memMarker = `[📦 KÝ ỨC ĐÃ NÉN: LƯỢT #1 → #${p.compressEnd}]`;
-            const memBlock = `${memMarker}\n${summary}\n\n(OOC: Đây là ký ức nén của chặng đầu câu chuyện. Hãy ghi nhớ trọn vẹn nhưng KHÔNG tóm tắt lại hay ép hồi tưởng — tiếp tục nối mạch và giữ nguyên 100% giọng văn của các lượt truyện ngay bên dưới.)`;
-            let delEls = rgOld.list.slice();
-            let prevGuardId = '';
+    const pinRow = h('div', { className: 'grim-hub-pins' });
+    const renderPinnedRow = () => {
+      pinRow.replaceChildren();
+      const ids = (Array.isArray(CFG.pinnedHubPersonal) ? CFG.pinnedHubPersonal : PERSONAL_HUB_PINS).filter(k => HUB_CATALOG[k]);
+      const cols = ids.length <= 3 ? Math.max(2, ids.length) : (ids.length === 4 ? 4 : 3);
+      pinRow.style.setProperty('grid-template-columns', `repeat(${cols}, minmax(0, 1fr))`, 'important');
+      ids.forEach(k => {
+        const it = HUB_CATALOG[k];
+        pinRow.append(mkHubTile(k, it.ico, it.lbl, it.tip, it.fn, it.toggle));
+      });
+      updateHubTileStates();
+    };
 
-            if (savedPref.compTarget === 'sys') {
-              compStatus.textContent = 'Đang gắn & xác minh ký ức nén vào cuối System Instructions…';
-              const curSi = await readSysInstructionsSafe();
-              const tagOpen = `<compressed_memory range="1-${p.compressEnd}">`;
-              const nextSi = (curSi ? curSi.trimEnd() + '\n\n' : '') + `${tagOpen}\n${summary}\n</compressed_memory>`;
-              const okSi = await writeSysInstructionsSafe(nextSi);
-              const verifySi = okSi ? await readSysInstructionsSafe() : '';
-              if (!okSi || !verifySi.includes(tagOpen)) {
-                await copyTextSafe(nextSi, '');
-                throw new Error('Không xác minh được dữ liệu trong System Instructions — đã hủy xóa lượt để bảo toàn dữ liệu (bản nối đã copy sẵn).');
-              }
-            } else {
-              // Cách 1 (mặc định): Sửa Lượt User đầu tiên làm khối Ký ức nén & đọc lại xác nhận
-              const firstUser = p.baseStory.find(x => x.isUser);
-              if (!firstUser) throw new Error('Không tìm thấy Lượt User đầu tiên để gắn ký ức nén.');
-              compStatus.textContent = 'Đang ghi & xác minh ký ức nén vào Lượt User #1…';
-              const okEdit1 = await editTurnTextProgrammatically(firstUser.el, () => memBlock);
-              await sleep(220);
-              const verifyTxt1 = extractTurnMarkdown(firstUser.el) || firstUser.el.textContent || '';
-              if (!okEdit1 || !verifyTxt1.includes('KÝ ỨC ĐÃ NÉN')) {
-                throw new Error('Không xác minh được ký ức nén ở Lượt #1 — đã hủy xóa lượt để bảo toàn dữ liệu.');
-              }
-              prevGuardId = firstUser.el.id || '';
-              // Giữ đúng cặp luân phiên User -> Model nếu lượt đầu tiên được giữ lại là User
-              const firstKept = p.baseStory[p.compressEnd];
-              const keepTurnEls = new Set([firstUser.el]);
-              if (firstKept && firstKept.isUser) {
-                const firstAiAfterU = p.baseStory.find(x => x.domIdx > firstUser.domIdx && !x.isUser && x.storyNo <= p.compressEnd);
-                if (firstAiAfterU) {
-                  compStatus.textContent = 'Đang rút gọn Lượt AI #1 thành dòng xác nhận…';
-                  const okAi1 = await editTurnTextProgrammatically(firstAiAfterU.el, () => `✅ [Đã đồng bộ ký ức nén chặng Lượt #1 → #${p.compressEnd}.]`);
-                  if (okAi1) {
-                    keepTurnEls.add(firstAiAfterU.el);
-                    prevGuardId = firstAiAfterU.el.id || prevGuardId;
-                  }
-                }
-              }
-              delEls = rgOld.list.filter(el => !keepTurnEls.has(el));
-            }
-
-            // Bước xóa lượt cũ (ngược từ dưới lên + khóa biên an toàn)
-            const rDel = await deleteTurnListSafe(delEls, {
-              prevId: prevGuardId, nextId: rgOld.nextId, cid,
-              onProg: (c, tot) => { compStatus.textContent = `Đang dọn lượt cũ ${c}/${tot}…`; },
-              isStopped: () => rbStop
-            });
-
-            // Dọn luôn cặp lệnh tóm tắt tạm ở cuối phiên nếu có và xác nhận kết quả
-            let tempWarn = '';
-            if (!rbStop && rDel.complete && compTempTurns.length) {
-              const aliveTemp = compTempTurns.filter(el => el && el.isConnected);
-              if (aliveTemp.length) {
-                compStatus.textContent = 'Đang dọn cặp lệnh tóm tắt tạm ở cuối phiên…';
-                const rTemp = await deleteTurnListSafe(aliveTemp, { cid, isStopped: () => rbStop });
-                if (!rTemp.complete) tempWarn = ` (lệnh tóm tắt tạm mới dọn ${rTemp.deleted}/${rTemp.total}: ${rTemp.reason})`;
-              }
-              compTempTurns = [];
-            }
-
-            compStatus.textContent = !rDel.complete
-              ? `⚠️ Chưa hoàn tất (${rDel.deleted}/${rDel.total} khối) · dừng vì: ${rDel.reason}`
-              : `✓ Hoàn tất nén phiên! Đã xác nhận dọn đủ ${rDel.deleted}/${rDel.total} khối cũ.${tempWarn}`;
-            showToast(rDel.complete && !tempWarn ? `📦 Nén phiên xong — đã dọn đủ ${rDel.deleted}/${rDel.expected} khối cũ!` : `⚠️ Nén phiên chưa hoàn tất (${rDel.deleted}/${rDel.expected} khối) — kiểm tra trạng thái!`);
-            scanPage(true);
-          } catch (err) {
-            compStatus.textContent = '⚠️ ' + (err && err.message ? err.message : err);
-          } finally {
-            rbBusy = false; compStep1Btn.disabled = false; compStep2Btn.disabled = false; compStopBtn.style.display = 'none';
-            refreshCompInfo();
-          }
-        }
-      }
-    });
-
-    const compPane = h('div', { style: 'display:none;flex-direction:column;gap:8px;' },
-      h('div', { className: 'grim-card' },
-        h('div', { className: 'grim-card-title' },
-          h('span', {}, '1 · CHỌN MỐC GIỮ LẠI & DỰ PHÒNG'),
-          h('button', {
-            className: 'grim-btn', type: 'button', style: 'padding:2px 7px;font-size:9.5px;', textContent: '🌿 Rẽ nhánh trước',
-            title: 'Tạo một nhánh dự phòng từ tin nhắn cuối trước khi xóa lượt cũ',
+    const openPinPicker = () => {
+      const keys = Object.keys(HUB_CATALOG);
+      const cur = new Set((CFG.pinnedHubPersonal || PERSONAL_HUB_PINS).filter(k => HUB_CATALOG[k]));
+      const box = h('div', { className: 'grim-submodal-backdrop open', 'data-pico': '1' });
+      const list = h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:6px;' });
+      const draw = () => {
+        list.replaceChildren(...keys.map(k => {
+          const on = cur.has(k);
+          return h('button', {
+            className: 'grim-btn' + (on ? ' on' : ''), type: 'button',
+            textContent: (on ? '✓ ' : '') + HUB_CATALOG[k].lbl,
             on: {
               click: () => {
-                const { story } = getStoryTurnsList();
-                const last = story[story.length - 1];
-                if (!last) { showToast('Chưa có lượt nào để rẽ nhánh.'); return; }
-                box.remove();
-                actionBranchTurn(last.el);
+                if (on) { if (cur.size <= 2) { showToast('Giữ tối thiểu 2 nút ghim.'); return; } cur.delete(k); }
+                else cur.add(k);
+                draw();
               }
             }
-          })
-        ),
-        h('div', { style: 'display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:6px;font-size:10.5px;' },
-          h('span', { style: 'font-weight:700;' }, 'Giữ nguyên cuối phiên:'),
-          ...[3, 4, 6].map(n => h('button', {
-            className: 'grim-btn' + (savedPref.compKeepPairs === n ? ' on' : ''), type: 'button', style: 'padding:2px 8px;font-size:10px;', textContent: `${n} cặp (${n * 2} tin)`,
-            on: { click: e => { savedPref.compKeepPairs = n; savePref(); Array.from(e.currentTarget.parentElement.querySelectorAll('button')).forEach(b => b.classList.remove('on')); e.currentTarget.classList.add('on'); refreshCompInfo(); } }
-          }))
-        ),
-        compInfoBox,
-        h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px;' },
-          h('button', {
-            className: 'grim-btn' + (savedPref.compTarget !== 'sys' ? ' on' : ''), type: 'button', style: 'font-size:10px;', textContent: 'Cách 1: Gắn vào Lượt #1',
-            on: { click: e => { savedPref.compTarget = 'turn1'; savePref(); e.currentTarget.classList.add('on'); e.currentTarget.nextElementSibling.classList.remove('on'); } }
-          }),
-          h('button', {
-            className: 'grim-btn' + (savedPref.compTarget === 'sys' ? ' on' : ''), type: 'button', style: 'font-size:10px;', textContent: 'Cách 2: Chèn System Prompt',
-            on: { click: e => { savedPref.compTarget = 'sys'; savePref(); e.currentTarget.classList.add('on'); e.currentTarget.previousElementSibling.classList.remove('on'); } }
-          })
-        ),
-        h('div', { style: 'display:flex;gap:5px;margin-top:7px;' }, compStep1Btn, compStopBtn),
-        compStatus
-      ),
-      h('div', { className: 'grim-card' },
-        h('div', { className: 'grim-card-title' }, '2 · KIỂM TRA KÝ ỨC NÉN & DỌN LƯỢT CŨ'),
-        compTa,
-        h('div', { style: 'margin-top:7px;' }, compStep2Btn)
-      )
-    );
-
-    const tabRbBtn = h('button', { className: 'grim-lk-tab', type: 'button', textContent: '🌱 Chuyển sinh', on: { click: () => { activeSub = 'reborn'; syncSub(); } } });
-    const tabCpBtn = h('button', { className: 'grim-lk-tab', type: 'button', textContent: '📦 Nén phiên (Giữ giọng)', on: { click: () => { activeSub = 'compress'; syncSub(); } } });
-    const syncSub = () => {
-      tabRbBtn.classList.toggle('is-on', activeSub === 'reborn');
-      tabCpBtn.classList.toggle('is-on', activeSub === 'compress');
-      rbPane.style.display = activeSub === 'reborn' ? 'flex' : 'none';
-      compPane.style.display = activeSub === 'compress' ? 'flex' : 'none';
-      if (activeSub === 'compress') refreshCompInfo();
-    };
-    syncSub();
-    updateRbValidation();
-
-    const box = h('div', { id: 'grim-recap-modal', className: 'grim-submodal-backdrop open', 'data-pico': '1' },
-      h('div', { className: 'grim-book-shell', style: 'width:min(520px,95vw);' },
+          });
+        }));
+      };
+      draw();
+      box.append(h('div', { className: 'grim-book-shell', style: 'width:min(380px,94vw);' },
         h('div', { className: 'grim-book-cover' },
           h('div', { className: 'grim-book-page' },
             h('div', { className: 'grim-page-head' },
-              h('span', {}, '🌱 Ký Ức · Nén Phiên · Chuyển Sinh'),
-              h('button', { className: 'grim-close-x', type: 'button', textContent: '×', on: { click: () => { rbStop = true; box.remove(); } } })
+              h('span', {}, 'Chọn / Rút gọn nút Ghim nhanh'),
+              h('button', { className: 'grim-close-x', textContent: '×', on: { click: () => box.remove() } })
             ),
             h('div', { className: 'grim-page-body' },
-              h('div', { className: 'grim-lk-tabs' }, tabRbBtn, tabCpBtn),
-              rbPane,
-              compPane
+              h('div', { style: 'display:flex;gap:5px;' },
+                h('button', { className: 'grim-btn', type: 'button', style: 'flex:1;font-size:10.5px;', textContent: 'Hiện đủ 5 nút', on: { click: () => { keys.forEach(k => cur.add(k)); draw(); } } }),
+                h('button', { className: 'grim-btn', type: 'button', style: 'flex:1;font-size:10.5px;', textContent: 'Rút gọn 3 nút', on: { click: () => { cur.clear(); ['lag', 'pip', 'drafts'].forEach(k => cur.add(k)); draw(); } } })
+              ),
+              list
             ),
             h('div', { className: 'grim-page-foot' },
-              h('button', { className: 'grim-save-btn', type: 'button', textContent: 'Đóng', on: { click: () => { rbStop = true; box.remove(); } } })
+              h('button', {
+                className: 'grim-save-btn', textContent: 'Lưu nút ghim',
+                on: { click: () => { CFG.pinnedHubPersonal = keys.filter(k => cur.has(k)); saveCfg(); renderPinnedRow(); box.remove(); showToast('✓ Đã cập nhật nút ghim.'); } }
+              })
             )
           )
         )
+      ));
+      box.addEventListener('pointerdown', e => { if (e.target === box) box.remove(); });
+      document.body.append(box);
+    };
+
+    const qLowLbl = h('span', {}, 'Tắt hiệu ứng');
+    const qCmpLbl = h('span', {}, 'Thu gọn ô nhập');
+
+    const hubMenu = h('div', { id: 'grim-hub-menu', 'data-pico': '1', role: 'dialog', 'aria-label': 'Grimoire Hub' },
+      h('div', { className: 'grim-hub-page' },
+        h('div', { className: 'grim-hub-head' },
+          h('span', { className: 'grim-hub-brand' }, makeHubSvg('palette'), h('span', { className: 'grim-hub-brand-txt' }, 'Grimoire')),
+          h('div', { className: 'grim-hub-nav' },
+            h('button', {
+              className: 'grim-hub-pill', type: 'button', title: 'Tìm trong truyện (Ctrl+Shift+F)', 'aria-label': 'Tìm trong truyện',
+              on: { click: () => { closeHub(); openChatSearchBar(); } }
+            }, makeHubSvg('search'), h('span', {}, 'Tìm')),
+            h('button', {
+              className: 'grim-hub-pill is-icon-only', type: 'button', title: 'Lên đầu truyện', 'aria-label': 'Lên đầu truyện',
+              on: { click: () => { closeHub(); scrollChatEdge('top'); } }
+            }, makeHubSvg('up')),
+            h('button', {
+              className: 'grim-hub-pill is-icon-only', type: 'button', title: 'Xuống cuối truyện', 'aria-label': 'Xuống cuối truyện',
+              on: { click: () => { closeHub(); scrollChatEdge('bottom'); } }
+            }, makeHubSvg('down')),
+            h('button', {
+              className: 'grim-hub-pill is-icon-only', type: 'button', title: 'Đóng', 'aria-label': 'Đóng',
+              on: { click: () => closeHub() }
+            }, makeHubSvg('close'))
+          )
+        ),
+        h('div', { className: 'grim-hub-sec-lbl' },
+          h('span', {}, 'GHIM NHANH'),
+          h('button', {
+            className: 'grim-hub-pill', type: 'button', style: 'padding:1px 7px;font-size:9px;',
+            on: { click: () => { closeHub(); openPinPicker(); } }
+          }, makeHubSvg('tools'), h('span', {}, 'Rút gọn'))
+        ),
+        pinRow,
+        h('div', { className: 'grim-hub-sec-lbl' }, h('span', {}, 'TRANG TRÍ & CÀI ĐẶT')),
+        h('div', { className: 'grim-hub-grid', style: 'grid-template-columns:repeat(3,minmax(0,1fr))!important;' },
+          mkHubTile('skinTab', 'layers', 'Theme', 'Chọn Skin (4-in-1) & Bố cục PC/Mobile', () => openModal('tabTheme')),
+          mkHubTile('theme', 'palette', 'Giao diện', 'Bảng màu, khung & ảnh nền của Skin đang dùng', () => openModal('tab1')),
+          mkHubTile('font', 'font', 'Chữ & Màu', 'Font, cỡ chữ, màu nhấn & thoại', () => openModal('tab3')),
+          mkHubTile('cast', 'cast', 'Hồ sơ', 'Tên, avatar & thư viện nhân vật', () => openModal('tab2')),
+          mkHubTile('audio', 'audio', 'Âm thanh', 'Chuông báo & đọc giọng nói TTS', () => openModal('tabAudio')),
+          mkHubTile('read', 'tools', 'Tiện ích', 'Gọn luồng, PiP, Bản nháp & Hiệu ứng', () => openModal('tabRead'))
+        ),
+        h('div', { className: 'grim-hub-quick-row' },
+          h('button', {
+            id: 'grim-hub-q-lowend', className: 'grim-hub-qbtn', type: 'button',
+            title: 'Tắt nhanh màn hình loading & hiệu ứng cho máy yếu',
+            on: { click: e => { e.stopPropagation(); toggleLowEndMode(); } }
+          }, makeHubSvg('bolt'), qLowLbl),
+          h('button', {
+            id: 'grim-hub-q-compact', className: 'grim-hub-qbtn', type: 'button',
+            title: 'Thu gọn ô nhập thành 1 thanh ngang cao ngang nút Run',
+            on: { click: e => { e.stopPropagation(); toggleCompactPrompt(); } }
+          }, makeHubSvg('compact'), qCmpLbl)
+        ),
+        h('div', { className: 'grim-hub-foot' },
+          h('span', { id: 'grim-hub-stat' }, _lastReadStatsText || `Grimoire v${APP_VER}`),
+          h('span', {}, `Grimoire v${APP_VER} · ${GRIM_AUTHOR}`)
+        )
       )
     );
-    box.addEventListener('pointerdown', e => { if (e.target === box) { rbStop = true; box.remove(); } });
-    document.body.append(box);
-  }
+    document.body.append(hubMenu);
+    renderPinnedRow();
 
-  // --- 17B.7. Che mắt nhanh (Boss Key / Mask Overlay) ---
-  let _maskEl = null, _maskOpen = false, _maskTapCnt = 0, _maskTapTs = 0;
-  function renderMaskContent() {
-    if (!_maskEl) return;
-    const mode = CFG.maskTheme || 'doc';
-    const title = mode === 'sheet' ? 'Bang_Tong_Hop_Q4_2026.xlsx — Saved' : (mode === 'wiki' ? 'Ghi chú Ôn tập & Tài liệu Tham khảo' : 'Bao_Cao_Tien_Do_Q4.docx — Tài liệu');
-    const paper = h('div', { className: 'grim-mask-paper' });
-    if (mode === 'sheet') {
-      paper.append(
-        h('h2', { style: 'margin:0 0 12px 0;font-size:18px;color:#0F172A;' }, 'Báo cáo Tổng hợp Chỉ tiêu Vận hành Quý IV'),
-        h('table', { style: 'width:100%;border-collapse:collapse;font-size:13px;' },
-          h('thead', {}, h('tr', { style: 'background:#F1F5F9;' },
-            h('th', { style: 'border:1px solid #CBD5E1;padding:8px;text-align:left;' }, 'Hạng mục'),
-            h('th', { style: 'border:1px solid #CBD5E1;padding:8px;text-align:right;' }, 'Kế hoạch'),
-            h('th', { style: 'border:1px solid #CBD5E1;padding:8px;text-align:right;' }, 'Thực đạt'),
-            h('th', { style: 'border:1px solid #CBD5E1;padding:8px;text-align:right;' }, 'Tỷ lệ')
-          )),
-          h('tbody', {},
-            ...[
-              ['Hoàn thiện hồ sơ kỹ thuật', '120', '118', '98.3%'],
-              ['Kiểm thử tích hợp định kỳ', '48', '48', '100.0%'],
-              ['Tối ưu hóa hiệu năng xử lý', '35', '33', '94.2%'],
-              ['Bàn giao tài liệu hướng dẫn', '24', '22', '91.6%']
-            ].map(r => h('tr', {},
-              h('td', { style: 'border:1px solid #E2E8F0;padding:8px;' }, r[0]),
-              h('td', { style: 'border:1px solid #E2E8F0;padding:8px;text-align:right;' }, r[1]),
-              h('td', { style: 'border:1px solid #E2E8F0;padding:8px;text-align:right;' }, r[2]),
-              h('td', { style: 'border:1px solid #E2E8F0;padding:8px;text-align:right;font-weight:700;color:#0F766E;' }, r[3])
-            ))
-          )
-        )
-      );
-    } else if (mode === 'wiki') {
-      paper.append(
-        h('h2', { style: 'margin:0 0 10px 0;font-size:20px;color:#0F172A;' }, 'Tổng quan Phương pháp Quản lý Dự án Tinh gọn'),
-        h('p', {}, '1. Chu trình lập kế hoạch lặp giúp giảm thiểu sai lệch yêu cầu và kiểm soát tiến độ từng tuần thông qua các mốc bàn giao ngắn.'),
-        h('p', {}, '2. Nguyên tắc phân tách tài liệu: mọi thay đổi đều cần ghi nhật ký phiên bản rõ ràng, đối chiếu chéo với bảng tiêu chí nghiệm thu ban đầu.'),
-        h('p', {}, '3. Đánh giá rủi ro định kỳ vào cuối mỗi giai đoạn để kịp thời phân bổ lại nguồn lực và đảm bảo ổn định hệ thống.')
-      );
-    } else {
-      paper.append(
-        h('h2', { style: 'margin:0 0 8px 0;font-size:19px;color:#0F172A;' }, 'BÁO CÁO TIẾN ĐỘ CÔNG VIỆC TUẦN'),
-        h('div', { style: 'font-size:12px;color:#64748B;margin-bottom:16px;' }, 'Cập nhật: ' + new Date().toLocaleDateString('vi-VN') + ' · Trạng thái: Đang rà soát'),
-        h('h3', { style: 'font-size:14px;margin:14px 0 6px;color:#334155;' }, 'I. Các đầu việc đã hoàn thành'),
-        h('p', {}, '• Rà soát toàn bộ danh mục dữ liệu đầu vào và chuẩn hóa định dạng bảng biểu theo quy chuẩn mới.'),
-        h('p', {}, '• Tổng hợp phản hồi từ các bộ phận liên quan, điều chỉnh lịch trình bàn giao cho giai đoạn tiếp theo.'),
-        h('h3', { style: 'font-size:14px;margin:14px 0 6px;color:#334155;' }, 'II. Kế hoạch triển khai tiếp theo'),
-        h('p', {}, '• Hoàn tất báo cáo đối chiếu số liệu và gửi bản nháp tổng hợp trước 17:00 thứ Sáu.')
-      );
+    let hubOpen = false;
+    function openHub() {
+      hubOpen = true;
+      primePiP();
+      updateReadingStatsUI();
+      updateHubTileStates();
+      hubMenu.classList.add('is-open');
+      requestAnimationFrame(placeHub);
     }
-    _maskEl.replaceChildren(
-      h('div', { className: 'grim-mask-bar' },
-        h('span', {}, '📄 ' + title),
-        h('button', { className: 'grim-mask-exit', type: 'button', title: 'Đóng màn che (Esc hoặc Alt+M)', textContent: 'Quay lại', on: { click: () => toggleBossMask(false) } })
-      ),
-      h('div', { className: 'grim-mask-body' }, paper)
-    );
-  }
-  function toggleBossMask(forceState) {
-    _maskOpen = typeof forceState === 'boolean' ? forceState : !_maskOpen;
-    if (_maskOpen) {
-      if (!_maskEl) {
-        _maskEl = h('div', { id: 'grim-mask-ov', 'data-pico': '1', role: 'dialog', 'aria-label': 'Tài liệu' });
-        document.body.append(_maskEl);
+    function closeHub() {
+      hubOpen = false;
+      hubMenu.classList.remove('is-open');
+    }
+    function placeHub() {
+      hubMenu.style.removeProperty('left');
+      hubMenu.style.removeProperty('top');
+      hubMenu.style.removeProperty('right');
+      hubMenu.style.removeProperty('bottom');
+    }
+
+    window.__grimUpdateHubStates = () => {
+      if (hubTiles.lag) hubTiles.lag.classList.toggle('is-on', !!(CFG.antiLag || antiLagSessionAuto));
+      if (hubTiles.pip) hubTiles.pip.classList.toggle('is-pip-on', isPiPActive());
+      const qLow = document.getElementById('grim-hub-q-lowend');
+      if (qLow) {
+        const lowOn = isLowEndMode();
+        qLow.classList.toggle('is-on', lowOn);
+        qLowLbl.textContent = lowOn ? 'Máy yếu: BẬT' : 'Tắt hiệu ứng';
       }
-      renderMaskContent();
-      _maskEl.classList.add('is-open');
-    } else if (_maskEl) {
-      _maskEl.classList.remove('is-open');
+      const qCmp = document.getElementById('grim-hub-q-compact');
+      if (qCmp) {
+        qCmp.classList.toggle('is-on', !!CFG.compactPrompt);
+        qCmpLbl.textContent = CFG.compactPrompt ? 'Ô nhập gọn: BẬT' : 'Thu gọn ô nhập';
+      }
+    };
+
+    const toggleHub = () => { if (hubOpen) closeHub(); else openHub(); };
+    window.__grimToggleHub = toggleHub;
+
+    document.addEventListener('pointerdown', e => {
+      if (hubOpen && !e.target.closest('#grim-hub-menu, #grim-top-launch')) closeHub();
+    }, true);
+
+    safeRun('launchTrig', syncLaunchTriggers);
+
+    return openModal;
+  }
+
+  // --- 17B.1. Chặn trình duyệt Mobile ép màu tối (light-dark() & color-scheme guard) ---
+  let _ldFixStyle = null, _ldFixSig = '';
+  function resolveLightDarkArgs(cssText) {
+    let out = '', i = 0;
+    while (i < cssText.length) {
+      const idx = cssText.indexOf('light-dark(', i);
+      if (idx < 0) { out += cssText.slice(i); break; }
+      out += cssText.slice(i, idx);
+      let depth = 0, q = '', start = idx + 11, splitAt = -1, endAt = -1;
+      for (let j = idx + 10; j < cssText.length; j++) {
+        const ch = cssText[j];
+        if (q) { if (ch === '\\') { j++; continue; } if (ch === q) q = ''; continue; }
+        if (ch === '"' || ch === "'") { q = ch; continue; }
+        if (ch === '(') depth++;
+        else if (ch === ')') {
+          depth--;
+          if (depth === 0) { endAt = j; break; }
+        } else if (ch === ',' && depth === 1 && splitAt < 0) {
+          splitAt = j;
+        }
+      }
+      if (endAt < 0 || splitAt < 0) { out += cssText.slice(idx); break; }
+      const lightPart = cssText.slice(start, splitAt).trim();
+      out += resolveLightDarkArgs(lightPart);
+      i = endAt + 1;
+    }
+    return out;
+  }
+  function syncMobileLightGuard() {
+    const head = document.head;
+    if (!head) return;
+    let csMeta = document.getElementById('grim-cs-meta');
+    let drMeta = document.getElementById('grim-dr-lock');
+    if (CFG.mode !== 'light' && CFG.mode !== 'dark') {
+      if (csMeta) csMeta.remove();
+      if (drMeta) drMeta.remove();
+      if (_ldFixStyle) { _ldFixStyle.remove(); _ldFixStyle = null; _ldFixSig = ''; }
+      if (document.body) document.body.style.removeProperty('color-scheme');
+      return;
+    }
+    const isDark = CFG.mode === 'dark';
+    const osDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const csVal = isDark ? 'dark' : 'only light';
+    if (!csMeta) { csMeta = h('meta', { id: 'grim-cs-meta', name: 'color-scheme' }); head.prepend(csMeta); }
+    if (csMeta.getAttribute('content') !== csVal) csMeta.setAttribute('content', csVal);
+    if (!drMeta) { drMeta = h('meta', { id: 'grim-dr-lock', name: 'darkreader-lock' }); head.append(drMeta); }
+    if (document.body) document.body.style.setProperty('color-scheme', csVal, 'important');
+    [document.documentElement, document.body].forEach(el => {
+      if (el && /invert/i.test(getComputedStyle(el).filter || '')) el.style.setProperty('filter', 'none', 'important');
+    });
+    if (!isDark && osDark) {
+      const sheets = Array.from(document.styleSheets || []);
+      const sig = String(sheets.length);
+      if (sig === _ldFixSig && _ldFixStyle && _ldFixStyle.isConnected) return;
+      _ldFixSig = sig;
+      const rulesOut = [];
+      const walkRules = list => {
+        for (let i = 0; i < list.length; i++) {
+          const r = list[i];
+          try {
+            if (r.style && r.selectorText && r.style.cssText.includes('light-dark(')) {
+              const decls = r.style.cssText.split(';').map(s => s.trim()).filter(s => s.includes('light-dark(')).map(resolveLightDarkArgs);
+              if (decls.length) rulesOut.push(`${r.selectorText}{${decls.join(';')}}`);
+            } else if (r.cssRules && r.cssRules.length) {
+              walkRules(r.cssRules);
+            }
+          } catch (e) {}
+        }
+      };
+      for (const sh of sheets) {
+        if (sh.ownerNode === _ldFixStyle || sh.ownerNode === styleNode) continue;
+        try { if (sh.cssRules) walkRules(sh.cssRules); } catch (e) {}
+      }
+      if (rulesOut.length) {
+        if (!_ldFixStyle) { _ldFixStyle = h('style', { id: 'grim-ld-fix' }); head.append(_ldFixStyle); }
+        _ldFixStyle.textContent = rulesOut.join('\n');
+      }
+    } else if (_ldFixStyle) {
+      _ldFixStyle.remove();
+      _ldFixStyle = null;
+      _ldFixSig = '';
     }
   }
 
-  // ==================== 18. KHỞI ĐỘNG HỆ THỐNG ====================
+  // ==================== 18. KHỞI ĐỘNG HỆ THỐNG (GRIMOIRE PERSONAL) ====================
   function boot() {
     syncResponsiveState();
     refreshAll();
     showLoadingIntro(false);
     initPixelEffects();
     buildGrimoireModal();
-    clampFloatingPositions();
     initSmartKeyboardGuard();
-    applyZenState();
-    syncFullscreenState();
-    [600, 1800, 3400].forEach(ms => setTimeout(() => {
-      safeRun('draft', checkDraftRecoveryPrompt);
-      safeRun('kaoQuickBtn', syncKaoQuickBtn);
-    }, ms));
+    safeRun('draft', checkDraftRecoveryPrompt);
+    safeRun('kaoQuickBtn', syncKaoQuickBtn);
+    safeRun('charLinkBoot', bootCharLinkCapture);
+    setTimeout(() => safeRun('readStats', updateReadingStatsUI), 900);
     setTimeout(() => {
-      safeRun('resume', checkResumeReadingPill);
-      safeRun('readStats', updateReadingStatsUI);
-      safeRun('delInflight', () => {
-        try {
-          const raw = sessionStorage.getItem(DEL_INFLIGHT_KEY);
-          if (!raw) return;
-          sessionStorage.removeItem(DEL_INFLIGHT_KEY);
-          const inf = JSON.parse(raw);
-          if (inf && inf.expected > 0) {
-            showToast(`⚠️ Thao tác xóa lượt trước đó (${inf.label || inf.cid}) bị gián đoạn khi tải lại trang (${inf.deleted || 0}/${inf.expected} khối) — hãy kiểm tra Bản trích xuất dự phòng trong Dọn rác/Xóa lượt!`, 7000);
-          }
-        } catch (e) {}
-      });
-    }, 900);
-    document.addEventListener('fullscreenchange', syncFullscreenState);
-    document.addEventListener('webkitfullscreenchange', syncFullscreenState);
-    GrimPerf.init();
+      safeRun('gmailLogInit', () => recordGmailChatSession(false));
+      safeRun('gmailNavScan', scanNavGmailSessions);
+      syncCmdSheet('main', true);
+      if (CFG.userSheetUrl) syncCmdSheet('user', true);
+    }, 1500);
+
     let grimDomGen = 1, lastScannedGen = 0, lastScanDoneTs = 0;
     const triggerCoalescedScan = (urgent = false, delay = 0) => {
       GrimSched.schedule('domScan', () => {
@@ -21785,79 +15075,65 @@ Nếu quá dài kết bằng [CÒN TIẾP]; khi xong kết bằng dòng ◆ HẾ
         lastScannedGen = grimDomGen;
         lastScanDoneTs = Date.now();
         scanPage(urgent);
+        safeRun('kaoQuickBtn', syncKaoQuickBtn);
       }, { urgent, delay });
     };
-    const bumpDomGen = (region = '') => {
-      grimDomGen++;
-      if (region) GrimPerf.recordMoEvent(region);
-      triggerCoalescedScan(false, 80);
-    };
+    const bumpDomGen = () => { grimDomGen++; triggerCoalescedScan(false, 80); };
+
     try {
       const mo = new MutationObserver(recs => {
-        let hitRegion = '';
         for (let i = 0; i < recs.length; i++) {
           const t = recs[i].target;
           const el = t && (t.nodeType === 1 ? t : t.parentElement);
-          if (el && el.closest && el.closest('[data-pico], [data-sph], #grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, #grim-toast, #grim-upd-bar, #grim-ann-bar, #grim-scrubber, #grim-scrub-tip, .grim-sys-freeze-bar')) {
-            GrimPerf.mo.ignoredOwn++;
-            continue;
-          }
-          hitRegion = GrimPerf.classifyDomRegion(el);
+          if (el && el.closest && el.closest('[data-pico], [data-sph], #grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, #grim-qa-panel, #grim-kao-ac, #grim-fx-canvas, #grim-intro, #grim-toast, #grim-tap-act, #grim-draft-bar, #grim-draft-status, #grim-syscmd-bar, #grim-scrubber, #grim-scrub-tip')) continue;
+          bumpDomGen();
           break;
         }
-        if (hitRegion) bumpDomGen(hitRegion);
       });
-      // Chỉ theo dõi childList theo vùng DOM — TUYỆT ĐỐI KHÔNG bật attributes/characterData lên toàn document
       mo.observe(document.body, { childList: true, subtree: true });
     } catch (e) {}
+
     document.addEventListener('scroll', e => {
       const scT = e.target;
-      if (!(scT instanceof Element && scT.closest('#grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, .pico-qa-panel, #grim-kao-panel, #grim-tap-act'))) {
+      if (!(scT instanceof Element && scT.closest('#grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, #grim-qa-panel, #grim-tap-act'))) {
         hideTapTurnBar();
         closeAllTurnMenus();
       }
       lastScrollTs = Date.now();
-      GrimSched.schedule('readProg', trackReadingProgressAndPos, { delay: 120 });
+      GrimSched.schedule('readProg', trackReadingProgress, { delay: 120 });
       GrimSched.schedule('scrollRefold', () => {
         const refolded = checkAntiLagAutoRefold();
         scanPage(!!refolded);
       }, { delay: 420 });
     }, { capture: true, passive: true });
+
     window.addEventListener('resize', () => {
-      bumpDomGen('nav');
-      GrimSched.schedule('resizeCast', updateVNPromptCast, { delay: 120 });
+      bumpDomGen();
+      GrimSched.schedule('resizeCast', () => { updateVNPromptCast(); syncPromptCompactControls(); syncLaunchTriggers(); }, { delay: 120 });
     }, { passive: true });
-    document.addEventListener('focusin', e => {
-      const rawT = (typeof e.composedPath === 'function' && e.composedPath()[0]) || e.target;
-      const ta = (rawT && rawT.nodeType === 1) ? rawT : (rawT && rawT.parentElement);
-      if (ta && (ta.tagName === 'TEXTAREA' || ta.isContentEditable) && isPromptInputEl(ta)) {
-        _lastChatInputEl = ta;
-      }
-    }, true);
+
     document.addEventListener('input', e => {
       lastTypeTs = Date.now();
-      const rawT = (typeof e.composedPath === 'function' && e.composedPath()[0]) || e.target;
-      const ta = (rawT && rawT.nodeType === 1) ? rawT : (rawT && rawT.parentElement);
-      if (ta && (ta.tagName === 'TEXTAREA' || ta.isContentEditable) && !ta.closest('#grim-modal-backdrop, .grim-submodal-backdrop, .pico-qa-panel, #grim-kao-panel, #grim-search-bar')) {
+      const ta = e.target;
+      if (ta && (ta.tagName === 'TEXTAREA' || ta.isContentEditable) && !ta.closest('#grim-modal-backdrop, .grim-submodal-backdrop, #grim-qa-panel')) {
         if (isPromptInputEl(ta)) _lastChatInputEl = ta;
         safeRun('kaoAc', () => updateKaoAutocomplete(ta));
         safeRun('draftSave', () => recordPromptDraft(ta));
       }
     }, true);
+
     document.addEventListener('focusout', e => {
-      const rawT = (typeof e.composedPath === 'function' && e.composedPath()[0]) || e.target;
+      const rawT = e.target;
       if (rawT && isPromptInputEl(rawT)) safeRun('draftFlush', flushPendingDraft);
     }, true);
     window.addEventListener('pagehide', () => safeRun('draftFlush', flushPendingDraft));
     window.addEventListener('beforeunload', () => safeRun('draftFlush', flushPendingDraft));
     document.addEventListener('visibilitychange', () => { if (document.hidden) safeRun('draftFlush', flushPendingDraft); });
+
     const nudgeVisibleTurnsPaint = () => {
       try {
         const sc = document.querySelector('ms-autoscroll-container');
-        if (sc) {
-          sc.style.transform = 'translateZ(0)';
-          requestAnimationFrame(() => { sc.style.transform = ''; });
-        }
+        if (sc) { sc.style.transform = 'translateZ(0)'; requestAnimationFrame(() => { sc.style.transform = ''; }); }
       } catch (e) {}
     };
     const onWakeTab = () => {
@@ -21867,7 +15143,7 @@ Nếu quá dài kết bằng [CÒN TIẾP]; khi xong kết bằng dòng ◆ HẾ
       checkGenTransition();
       if (!isModelGenerating()) styleFinishedLastTurn();
       scanPage(true);
-      setTimeout(() => { if (!document.hidden) { nudgeVisibleTurnsPaint(); if (!isModelGenerating()) styleFinishedLastTurn(); scanPage(true); } }, 450);
+      setTimeout(() => { if (!document.hidden) { nudgeVisibleTurnsPaint(); if (!isModelGenerating()) styleFinishedLastTurn(); scanPage(true); } }, 120);
     };
     document.addEventListener('visibilitychange', onWakeTab);
     window.addEventListener('focus', onWakeTab);
@@ -21875,43 +15151,25 @@ Nếu quá dài kết bằng [CÒN TIẾP]; khi xong kết bằng dòng ◆ HẾ
 
     scanPage(true);
     setTimeout(() => scanPage(true), 250);
-    safeRun('charLinkBoot', bootCharLinkCapture);
-    setTimeout(() => safeRun('rebornDock', checkPendingRebornDock), 900);
-    setTimeout(() => {
-      syncCmdSheet('main', true);
-      if (CFG.userSheetUrl) syncCmdSheet('user', true);
-      safeRun('gmailRec', () => { recordGmailChatSession(false); scanNavGmailSessions(); });
-      safeRun('rebornDock', checkPendingRebornDock);
-      initUpdateCheck();
-    }, 1800);
+    setTimeout(initUpdateCheck, 1800);
 
     document.addEventListener('keydown', e => {
-      // Alt+M hoặc Ctrl+Shift+M: bật/tắt Che mắt nhanh
-      if ((e.altKey || ((e.ctrlKey || e.metaKey) && e.shiftKey)) && e.key.toLowerCase() === 'm') {
-        e.preventDefault(); e.stopPropagation();
-        toggleBossMask();
-        return;
-      }
-      // Ctrl+Shift+F: mở Tìm kiếm trong hội thoại
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'f') {
         e.preventDefault(); e.stopPropagation();
         openChatSearchBar();
         return;
       }
-      // Escape đóng lần lượt: Màn che -> Autocomplete -> Menu/Thanh tin -> Kaomoji -> Tìm kiếm -> Hub -> Modal
       if (e.key === 'Escape') {
-        if (_maskOpen) { e.preventDefault(); toggleBossMask(false); return; }
         if (kaoAcState) { e.preventDefault(); closeKaoAc(); return; }
         if (tapActEl && tapActEl.classList.contains('is-open')) { e.preventDefault(); hideTapTurnBar(); return; }
         if (document.querySelector('.grim-turn-head.is-menu-open')) { e.preventDefault(); closeAllTurnMenus(); return; }
-        if (kaoPanelOpen) { e.preventDefault(); closeKaoPanel(); return; }
+        if (qaOpen) { e.preventDefault(); closeQaPanel(); return; }
         if (searchBarEl && searchBarEl.classList.contains('is-open')) { e.preventDefault(); searchBarEl.classList.remove('is-open'); return; }
         const hub = document.getElementById('grim-hub-menu');
         if (hub && hub.classList.contains('is-open')) { e.preventDefault(); hub.classList.remove('is-open'); return; }
         const bd = document.getElementById('grim-modal-backdrop');
         if (bd && bd.classList.contains('open')) { e.preventDefault(); bd.classList.remove('open'); return; }
       }
-      // Điều hướng hộp gợi ý gõ tắt Kaomoji
       if (kaoAcState && !e.isComposing) {
         const len = kaoAcState.list.length;
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -21920,7 +15178,7 @@ Nếu quá dài kết bằng [CÒN TIẾP]; khi xong kết bằng dòng ◆ HẾ
           updateKaoAutocomplete(kaoAcState.ta);
           return;
         }
-        if (e.key === 'Tab' || (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.shiftKey)) {
+        if ((e.key === 'Tab' || e.key === 'Enter') && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
           e.preventDefault(); e.stopPropagation();
           pickKaoAc(kaoAcState.idx);
           return;
@@ -21935,13 +15193,8 @@ Nếu quá dài kết bằng [CÒN TIẾP]; khi xong kết bằng dòng ◆ HẾ
         }
       }
     }, true);
+
     document.addEventListener('click', e => {
-      // Tự bắt nút Rerun gốc để lưu Swipe
-      const rrBtn = e.target.closest && e.target.closest('button.rerun-button, button[aria-label*="Rerun" i], button[aria-label*="Regenerate" i]');
-      if (rrBtn && !rrBtn.closest('[data-pico]')) {
-        const rTurn = rrBtn.closest('ms-chat-turn');
-        if (rTurn) safeRun('swipeSnap', () => swipeSnapshotBeforeRerun(rTurn));
-      }
       const b = e.target.closest('button.run-button, ms-run-button button, button[aria-label*="Run" i], button[type="submit"]');
       if (b && !b.disabled && !/stop|dừng|cancel/i.test((b.textContent || '') + ' ' + (b.getAttribute('aria-label') || ''))) {
         const ta = findActiveInput();
@@ -21951,18 +15204,16 @@ Nếu quá dài kết bằng [CÒN TIẾP]; khi xong kết bằng dòng ◆ HẾ
         }
         resetGenTimer(); playSound('send');
       }
-
-      setTimeout(() => safeRun('sysFreeze', syncSysPromptFreeze), 110);
-      // Chỉ hiện nút Sửa / Copy / Xoá khi bấm vào khung phản hồi
+      setTimeout(() => { safeRun('sysFreeze', syncSysPromptFreeze); safeRun('launchTrig', syncLaunchTriggers); }, 110);
       const target = e.target instanceof Element ? e.target : e.target?.parentElement;
       if (!target) return;
+      if (qaOpen && !target.closest('#grim-qa-panel, #grim-kao-quick-btn, #grim-hub-menu')) closeQaPanel();
       if (!target.closest('.grim-turn-head, #grim-tap-act')) closeAllTurnMenus();
       if (tapActEl && tapActEl.classList.contains('is-open') && !target.closest('#grim-tap-act')) {
         if (!target.closest('ms-chat-turn')) hideTapTurnBar();
       }
-      if (kaoPanelOpen && !target.closest('#grim-kao-panel, #grim-kao-quick-btn, #grim-hub-menu')) closeKaoPanel();
-      if (target.closest('#grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, #grim-zen-bar, #grim-fs-exit, #grim-antilag-bar, .pico-qa-panel, .pico-qa-fab, #grim-kao-panel, #grim-kao-quick-btn, #grim-tap-act, #grim-fab, #grim-scrubber, #grim-draft-bar, .cdk-overlay-container')) return;
-      if (CFG.zenMode || CFG.showTurnActions === false) return;
+      if (target.closest('#grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu, #grim-qa-panel, #grim-antilag-bar, #grim-upd-bar, #grim-top-launch, #grim-prompt-compact-btn, #grim-kao-quick-btn, #grim-search-bar, #grim-draft-bar, #grim-syscmd-bar, #grim-kao-ac, #grim-scrubber, .grim-sys-freeze-bar, .grim-turn-head, .grim-turn-foot, #grim-tap-act, .y2k-th-del-top')) return;
+      if (CFG.showTurnActions === false) return;
       const clickedTurn = target.closest('ms-chat-turn');
       document.querySelectorAll('ms-chat-turn.grim-turn-active').forEach(el => {
         if (el !== clickedTurn) el.classList.remove('grim-turn-active');
@@ -21971,7 +15222,7 @@ Nếu quá dài kết bằng [CÒN TIẾP]; khi xong kết bằng dòng ◆ HẾ
         clickedTurn.classList.add('grim-turn-active');
         if ((CFG.turnActPos || 'tap') === 'tap') {
           const selTxt = (window.getSelection && window.getSelection().toString().trim()) || '';
-          const hitInteractive = target.closest('a, button, input, textarea, select, ms-code-block .code-block-header, mat-expansion-panel-header, .grim-turn-head, .grim-turn-foot');
+          const hitInteractive = target.closest('a, button, input, textarea, select, ms-code-block .code-block-header, mat-expansion-panel-header, summary');
           if (!selTxt && !hitInteractive && !clickedTurn.classList.contains('grim-turn-editing')) {
             if (tapActTurn === clickedTurn && tapActEl && tapActEl.classList.contains('is-open')) hideTapTurnBar();
             else showTapTurnBar(clickedTurn, e.clientX, e.clientY);
@@ -21981,25 +15232,13 @@ Nếu quá dài kết bằng [CÒN TIẾP]; khi xong kết bằng dòng ◆ HẾ
         }
       } else {
         hideTapTurnBar();
-        // Chạm nhanh 2 hoặc 3 lần vào chỗ trống để bật Che mắt nhanh
-        if (CFG.maskGesture !== 'off' && !target.closest('button, a, input, textarea, select, [role="button"], nav, header, ms-toolbar, ms-prompt-box, ms-prompt-input')) {
-          const nowM = Date.now();
-          _maskTapCnt = (nowM - _maskTapTs < 460) ? (_maskTapCnt + 1) : 1;
-          _maskTapTs = nowM;
-          const need = CFG.maskGesture === 'triple' ? 3 : 2;
-          if (_maskTapCnt >= need) { _maskTapCnt = 0; toggleBossMask(true); }
-        }
       }
     }, true);
 
     setInterval(() => {
       if (GRIM_PAUSED || document.hidden) return;
       checkGenTransition();
-      if (location.pathname !== _gmailLastPath) {
-        _gmailLastPath = location.pathname;
-        setTimeout(() => safeRun('gmailPath', () => { recordGmailChatSession(false); scanNavGmailSessions(); checkPendingRebornDock(); }), 1400);
-      }
-      safeRun('rebornDock', checkPendingRebornDock);
+      safeRun('draft', checkDraftRecoveryPrompt);
       const now = Date.now();
       const lastT = document.querySelector('ms-chat-turn:last-of-type');
       const needStyleLast = !!(pendingFinishStyle || (lastT && !isTurnContentStyled(lastT)));
