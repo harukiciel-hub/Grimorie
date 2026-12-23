@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         ✨ Grimoire Kaomoji & Shortcut Addon (v4.0.0)
+// @name         ✨ Grimoire Kaomoji & Shortcut Addon (v4.0.1)
 // @author       @Mèo-xù
 // @namespace    https://aistudio.google.com/
-// @version      4.0.0
+// @version      4.0.1
 // @updateURL    https://raw.githubusercontent.com/harukiciel-hub/Grimorie/main/grimoire.user.js
 // @downloadURL  https://raw.githubusercontent.com/harukiciel-hub/Grimorie/main/grimoire.user.js
 // @description  Addon độc lập chạy song song Cat Painting: 769 Kaomoji (gõ tắt · tự thoát Markdown · ngữ điệu ẩn), Lệnh System, Share lệnh Google Sheets, Kho Link Char & Sổ Chat theo tài khoản, Lưu nháp & Khôi phục. (by @Mèo-xù)
@@ -27,7 +27,7 @@
 
   const LS_CFG = 'kao_addon_cfg_v1';
   const LEGACY_LS_CFG = 'grimoireVN_cfg_v20';
-  const APP_VER = '4.0.0';
+  const APP_VER = '4.0.1';
   const THEME_ID = 'grimoire';
   const GRIM_CMD_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1TEer1YYCKYD7_rvQX2mgQDGV3zRdf_84L_psYu4Liio/edit?gid=0#gid=0';
   const GH_BASE = 'https://raw.githubusercontent.com/harukiciel-hub/Grimorie/main/';
@@ -273,8 +273,10 @@
     try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return true; }
   }
 
-  function injectAddonCSS() {
+  let _lastAddonDark = null;
+  function injectAddonCSS(force = false) {
     let st = document.getElementById('kao-addon-style');
+    const created = !st;
     if (!st) {
       st = document.createElement('style');
       st.id = 'kao-addon-style';
@@ -282,6 +284,8 @@
       (document.head || document.documentElement).appendChild(st);
     }
     const dark = isDarkScreen();
+    if (!force && !created && _lastAddonDark === dark) return;
+    _lastAddonDark = dark;
     const bgSolid = dark ? 'rgba(20, 21, 34, 0.96)' : 'rgba(252, 250, 246, 0.97)';
     const cardSolid = dark ? 'rgba(30, 32, 48, 0.92)' : 'rgba(244, 241, 234, 0.95)';
     const inputBg = dark ? 'rgba(13, 14, 24, 0.92)' : 'rgba(255, 255, 255, 0.96)';
@@ -749,7 +753,7 @@
     return chunks.every(n => !(n.textContent || '').trim());
   }
 
-  let _wasRunning = false, _genSilentTicks = 0;
+  let _wasRunning = false, _genSilentTicks = 0, _kaoLastScrollTs = 0;
   function isModelGenerating() {
     const isVis = el => {
       if (!el || !el.isConnected) return false;
@@ -765,14 +769,17 @@
     const runBtns = document.querySelectorAll('button.run-button, ms-run-button button');
     for (let i = 0; i < runBtns.length; i++) {
       const b = runBtns[i];
-      if (!isVis(b)) continue;
+      if (!b || !b.isConnected) continue;
       const txt = (b.textContent || '').trim();
       const aria = (b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('mattooltip') || '');
-      if (/\b(Stop|Cancel|Dừng)\b/i.test(txt) || /\b(Stop|Cancel|Dừng)\b/i.test(aria)) return true;
-      const icons = b.querySelectorAll('mat-icon, .material-symbols-outlined, .google-symbols, .material-icons');
-      for (let j = 0; j < icons.length; j++) {
-        if (/^(stop|stop_circle|cancel)$/i.test((icons[j].textContent || '').trim())) return true;
+      let maybeStop = /\b(Stop|Cancel|Dừng)\b/i.test(txt) || /\b(Stop|Cancel|Dừng)\b/i.test(aria);
+      if (!maybeStop) {
+        const icons = b.querySelectorAll('mat-icon, .material-symbols-outlined, .google-symbols, .material-icons');
+        for (let j = 0; j < icons.length; j++) {
+          if (/^(stop|stop_circle|cancel)$/i.test((icons[j].textContent || '').trim())) { maybeStop = true; break; }
+        }
       }
+      if (maybeStop && isVis(b)) return true;
     }
     return false;
   }
@@ -2006,6 +2013,14 @@
       kaoQuickBtnEl = null;
       closeQaPanel();
       return;
+    }
+    if (kaoQuickBtnEl && kaoQuickBtnEl.isConnected) {
+      if (kaoQuickBtnEl.hasAttribute('data-grim-p-aux')) kaoQuickBtnEl.removeAttribute('data-grim-p-aux');
+      const nxt = kaoQuickBtnEl.nextElementSibling;
+      if (nxt && (nxt.id === 'grim-prompt-compact-btn' || nxt.matches('ms-run-button, button.run-button'))) {
+        kaoQuickBtnEl.classList.toggle('is-on', qaOpen);
+        return;
+      }
     }
     const promptRoot = document.querySelector('.prompt-box-container') || document.querySelector('ms-prompt-input, .prompt-input-wrapper, ms-prompt-box');
     const runBtn = promptRoot
@@ -3511,22 +3526,36 @@
     }, 1400);
     setTimeout(initUpdateCheck, 2200);
 
+    document.addEventListener('scroll', () => {
+      _kaoLastScrollTs = Date.now();
+    }, { capture: true, passive: true });
+
     let syncTm = 0;
     const scheduleSync = () => {
       if (syncTm || document.hidden) return;
+      const sinceScroll = Date.now() - _kaoLastScrollTs;
+      const delay = sinceScroll < 650 ? (700 - sinceScroll) : 420;
       syncTm = setTimeout(() => {
         syncTm = 0;
+        if (document.hidden || (Date.now() - _kaoLastScrollTs) < 550) return;
         safeRun('kaoQuickBtn', syncKaoQuickBtn);
-        safeRun('draft', checkDraftRecoveryPrompt);
-      }, 220);
+        if (!kaoQuickBtnEl || !kaoQuickBtnEl.isConnected) return;
+        if (draftBarEl && draftBarEl.classList.contains('is-show')) return;
+        const cid = getChatId();
+        if (_draftDismissedChat !== cid && Array.isArray(DRAFTS_MAP[cid]) && DRAFTS_MAP[cid].length) {
+          safeRun('draft', checkDraftRecoveryPrompt);
+        }
+      }, delay);
     };
 
     try {
       const mo = new MutationObserver(recs => {
+        if ((Date.now() - _kaoLastScrollTs) < 650) return;
+        if (kaoQuickBtnEl && kaoQuickBtnEl.isConnected) return;
         for (let i = 0; i < recs.length; i++) {
           const t = recs[i].target;
           const el = t && (t.nodeType === 1 ? t : t.parentElement);
-          if (el && el.closest && el.closest('[data-kao], #kao-qa-panel, #kao-ac, #kao-toast, #kao-draft-bar, #kao-draft-status, #kao-syscmd-bar, #kao-upd-bar, .kao-submodal-backdrop')) continue;
+          if (el && el.closest && el.closest('[data-kao], [data-pico], [data-sph], ms-chat-turn, ms-autoscroll-container, #kao-qa-panel, #kao-ac, #kao-toast, #kao-draft-bar, #kao-draft-status, #kao-syscmd-bar, #kao-upd-bar, .kao-submodal-backdrop, #grim-modal-backdrop, .grim-submodal-backdrop, #grim-hub-menu')) continue;
           scheduleSync();
           break;
         }
@@ -3534,9 +3563,17 @@
       mo.observe(document.body, { childList: true, subtree: true });
     } catch (e) {}
 
-    // Theo dõi đổi Sáng/Tối từ hệ thống hoặc Cat Painting để cập nhật lại màu bảng
+    // Theo dõi đổi Sáng/Tối từ hệ thống hoặc Cat Painting (debounce + chỉ vẽ lại khi đổi Sáng/Tối thật)
+    let cssSyncTm = 0;
+    const scheduleCssSync = () => {
+      if (cssSyncTm) return;
+      cssSyncTm = setTimeout(() => {
+        cssSyncTm = 0;
+        if (!document.hidden && (Date.now() - _kaoLastScrollTs) >= 400) injectAddonCSS(false);
+      }, 220);
+    };
     try {
-      const attrObs = new MutationObserver(() => { injectAddonCSS(); });
+      const attrObs = new MutationObserver(scheduleCssSync);
       attrObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
       if (document.body) attrObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
     } catch (e) {}
@@ -3605,7 +3642,7 @@
 
     let lastUrl = location.href;
     setInterval(() => {
-      if (document.hidden) return;
+      if (document.hidden || (Date.now() - _kaoLastScrollTs) < 750) return;
       checkGenTransition();
       safeRun('kaoQuickBtnTick', syncKaoQuickBtn);
       if (location.href !== lastUrl) {
@@ -3617,7 +3654,7 @@
           safeRun('accNavScan', scanNavGmailSessions);
         }, 1200);
       }
-    }, 1500);
+    }, 2200);
   }
 
   if (document.body) boot();
