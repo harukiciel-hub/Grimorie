@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         ✨ Grimoire Kaomoji & Shortcut Addon (v4.0.1)
+// @name         ✨ Grimoire Kaomoji & Shortcut Addon (v4.0.2)
 // @author       @Mèo-xù
 // @namespace    https://aistudio.google.com/
-// @version      4.0.1
+// @version      4.0.2
 // @updateURL    https://raw.githubusercontent.com/harukiciel-hub/Grimorie/main/grimoire.user.js
 // @downloadURL  https://raw.githubusercontent.com/harukiciel-hub/Grimorie/main/grimoire.user.js
 // @description  Addon độc lập chạy song song Cat Painting: 769 Kaomoji (gõ tắt · tự thoát Markdown · ngữ điệu ẩn), Lệnh System, Share lệnh Google Sheets, Kho Link Char & Sổ Chat theo tài khoản, Lưu nháp & Khôi phục. (by @Mèo-xù)
@@ -27,7 +27,7 @@
 
   const LS_CFG = 'kao_addon_cfg_v1';
   const LEGACY_LS_CFG = 'grimoireVN_cfg_v20';
-  const APP_VER = '4.0.1';
+  const APP_VER = '4.0.2';
   const THEME_ID = 'grimoire';
   const GRIM_CMD_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1TEer1YYCKYD7_rvQX2mgQDGV3zRdf_84L_psYu4Liio/edit?gid=0#gid=0';
   const GH_BASE = 'https://raw.githubusercontent.com/harukiciel-hub/Grimorie/main/';
@@ -505,13 +505,15 @@
       #kao-syscmd-bar { bottom: 132px !important; z-index: 2147483410 !important; }
       #kao-draft-bar.is-show, #kao-syscmd-bar.is-show { display: flex !important; }
       #kao-draft-status {
-        position: fixed !important; left: 50% !important; bottom: 56px !important; transform: translate(-50%, 6px) !important;
-        z-index: 2147483390 !important; padding: 4px 10px !important; border-radius: 999px !important;
+        position: fixed !important; right: 12px !important; left: auto !important; top: 52px; bottom: auto !important;
+        transform: translateY(4px) !important;
+        z-index: 2147483390 !important; padding: 3px 9px !important; border-radius: 999px !important;
         background: var(--kao-bg) !important; color: var(--kao-muted) !important; border: 1.2px solid var(--kao-line) !important;
-        font-family: var(--kao-code) !important; font-size: 10px !important; font-weight: 800 !important;
+        font-family: var(--kao-code) !important; font-size: 9.5px !important; font-weight: 800 !important;
+        white-space: nowrap !important; max-width: calc(100vw - 24px) !important; overflow: hidden !important; text-overflow: ellipsis !important;
         pointer-events: none !important; opacity: 0 !important; transition: opacity 0.16s ease, transform 0.16s ease !important;
       }
-      #kao-draft-status.is-show { opacity: 0.94 !important; transform: translate(-50%, 0) !important; }
+      #kao-draft-status.is-show { opacity: 0.92 !important; transform: translateY(0) !important; }
       #kao-draft-status.is-err { color: #FCA5A5 !important; border-color: rgba(239, 68, 68, 0.65) !important; }
 
       #kao-upd-bar {
@@ -2310,14 +2312,34 @@
   let _draftSaveTm = 0, _draftDismissedChat = '', _pendingDraft = null, _lastSavedDraftSig = '';
   let _sendConfirmTm = 0;
 
+  function placeDraftStatus() {
+    if (!draftStatusEl) return;
+    const vw = window.innerWidth || 360;
+    const vh = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : (window.innerHeight || 640);
+    const box = document.querySelector('.prompt-box-container, ms-prompt-box, ms-prompt-input, .prompt-input-wrapper') || findActiveInput();
+    let topPx = 52;
+    let rightPx = 12;
+    if (box && box.isConnected) {
+      const r = box.getBoundingClientRect();
+      if (r.height > 10 && r.top > 48) {
+        const pillH = draftStatusEl.offsetHeight || 22;
+        topPx = clamp(Math.round(r.top - pillH - 6), 50, Math.max(50, Math.round(vh - pillH - 10)));
+        rightPx = clamp(Math.round(vw - r.right + 4), 10, Math.max(10, vw - 160));
+      }
+    }
+    draftStatusEl.style.setProperty('top', topPx + 'px', 'important');
+    draftStatusEl.style.setProperty('right', rightPx + 'px', 'important');
+  }
+
   function showDraftStatus(state, msg) {
     if (!CFG.draftRecovery || GRIM_PAUSED || !document.body) return;
     if (!draftStatusEl) {
-      draftStatusEl = h('div', { id: 'kao-draft-status', 'data-pico': '1', role: 'status', 'aria-live': 'polite' });
+      draftStatusEl = h('div', { id: 'kao-draft-status', 'data-pico': '1', 'data-kao': '1', role: 'status', 'aria-live': 'polite' });
       document.body.append(draftStatusEl);
     }
     draftStatusEl.textContent = msg;
     draftStatusEl.classList.toggle('is-err', state === 'err');
+    placeDraftStatus();
     draftStatusEl.classList.add('is-show');
     clearTimeout(_draftStatusTm);
     const ttl = state === 'err' ? 4200 : (state === 'saving' ? 2400 : 1600);
@@ -2967,6 +2989,14 @@
           on: { click: () => { _draftDismissedChat = cid; draftBarEl.classList.remove('is-show'); } }
         })
       );
+      const pBox = document.querySelector('.prompt-box-container, ms-prompt-box, ms-prompt-input');
+      if (pBox && pBox.isConnected) {
+        const pr = pBox.getBoundingClientRect();
+        if (pr.height > 10 && pr.top > 60) {
+          const bot = clamp(Math.round((window.innerHeight || 640) - pr.top + 10), 72, Math.max(72, (window.innerHeight || 640) - 90));
+          draftBarEl.style.setProperty('bottom', bot + 'px', 'important');
+        }
+      }
       draftBarEl.classList.add('is-show');
     };
     renderDraftBar();
